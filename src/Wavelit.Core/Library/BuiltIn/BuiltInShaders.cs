@@ -750,6 +750,123 @@ public static class BuiltInShaders
         }
         """;
 
+    private const string NightCircuit = Noise + """
+
+        // Night Circuit (original): a long exposure of a street circuit at night. Cars' light trails stream through a
+        // chicane, the kerbs glow red and white, and the city's lights blur behind the track.
+        float ncTrack(float x) { return 0.16 * sin(x * 1.7 + 0.6) + 0.06 * sin(x * 3.9 - 1.2) - 0.1; }
+
+        void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+            vec2 p = focusSpace(fragCoord);
+            float t = iTime;
+            // Sky: deep blue-violet, with a warm city glow just above the track.
+            vec3 col = mix(vec3(0.05, 0.03, 0.1), vec3(0.01, 0.01, 0.03), smoothstep(-0.1, 0.6, p.y));
+            col += vec3(0.6, 0.25, 0.35) * exp(-abs(p.y - 0.15) * 7.0) * 0.12;
+            // City and grandstand lights, out of focus.
+            for (int i = 0; i < 2; i++) {
+                float fi = float(i);
+                vec2 g = p * (9.0 + fi * 7.0) + vec2(fi * 3.1 + t * 0.01, 0.0);
+                vec2 id = floor(g), gv = fract(g) - 0.5;
+                float h = hash12(id + fi * 17.0);
+                float band = smoothstep(0.3, 0.08, abs(p.y - 0.17 + fi * 0.03));
+                vec2 off = vec2(hash12(id + 2.0), hash12(id + 5.0)) - 0.5;
+                float orb = smoothstep(0.4, 0.2, length(gv - off * 0.3)) * step(0.72, h) * band;
+                vec3 hue = mix(vec3(1.0, 0.7, 0.35), vec3(0.45, 0.7, 1.0), step(0.8, h));
+                col += hue * orb * (0.09 - fi * 0.035) * (0.8 + 0.2 * sin(t * 0.5 + h * 30.0));
+            }
+            // The track bends through a chicane: dark asphalt with a faint grain.
+            float w = 0.11;
+            float across = (p.y - ncTrack(p.x)) / w;          // -1 .. 1 from one edge to the other
+            float onTrack = smoothstep(1.06, 0.98, abs(across));
+            vec3 asphalt = vec3(0.022, 0.022, 0.032) + vec3(0.012) * vnoise(p * vec2(60.0, 220.0));
+            col = mix(col, asphalt, onTrack * 0.93);
+            // Kerbs: red and white stripes along both edges.
+            float edge = smoothstep(0.93, 1.0, abs(across)) * smoothstep(1.12, 1.03, abs(across));
+            float stripe = step(0.5, fract(p.x * 26.0));
+            col += mix(vec3(0.8, 0.07, 0.05), vec3(0.8), stripe) * edge * 0.5;
+            // Light trails in four lanes: each car is a bright head with a long fading tail; the long exposure keeps a
+            // faint line where earlier cars passed.
+            for (int lane = 0; lane < 4; lane++) {
+                float fl = float(lane);
+                float d = (across - (-0.6 + fl * 0.4)) * w;
+                float core = exp(-d * d / 0.000018);
+                float bloom = exp(-d * d / 0.0004);
+                float s = p.x * 1.3 - t * (0.32 + 0.07 * fl) + fl * 0.37;
+                float car = step(0.35, hash12(vec2(floor(s), fl)));
+                float head = pow(fract(s), 6.0) * car;
+                vec3 light = mod(fl, 2.0) < 0.5 ? vec3(1.0, 0.13, 0.08) : vec3(1.0, 0.85, 0.6);
+                col += light * (core * (0.3 + 2.4 * head) + bloom * (0.07 + 0.35 * head)) * onTrack;
+            }
+            // Below the track: the trails' glow reflected faintly in the wet run-off area.
+            float below = p.y - ncTrack(p.x) + w;
+            col += vec3(0.7, 0.25, 0.3) * exp(below * 9.0) * step(below, 0.0) * 0.05 * (0.7 + 0.3 * sin(p.x * 3.0 - t * 0.4));
+            // A wet sheen: the trails glow softly in the asphalt below them.
+            col += vec3(0.5, 0.2, 0.3) * onTrack * exp(-abs(across) * 2.0) * 0.03;
+            col *= 1.0 - 0.25 * dot(p, p);
+            col = 1.0 - exp(-col * 1.3);
+            fragColor = vec4(col, 1.0);
+        }
+        """;
+
+    private const string ArcaneSurge = Noise + PointerHelpers + """
+
+        // Arcane Surge (original): a slowly turning circle of light glyphs with arcane energy spiralling around it and
+        // motes rising through it. The cursor draws the energy towards it.
+        float asRing(float r, float radius, float width) { float x = (r - radius) / width; return exp(-x * x); }
+
+        void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+            vec2 p = focusSpace(fragCoord);
+            float t = iTime;
+            vec3 col = mix(vec3(0.015, 0.01, 0.04), vec3(0.07, 0.025, 0.11), smoothstep(0.9, 0.0, length(p)));
+            // The cursor pulls the energy a little towards itself.
+            vec2 toPtr = pointerSpace() - p;
+            vec2 q = p - toPtr * iPointer.z * 0.3 * exp(-dot(toPtr, toPtr) * 8.0);
+            float r = length(q);
+            float a = atan(q.y, q.x);
+            // Energy: domain-warped noise spun into a spiral around the circle.
+            float swirl = a + r * 3.0 - t * 0.25;
+            vec2 sw = vec2(cos(swirl), sin(swirl)) * r;
+            float e = fbm(sw * 2.2 + vec2(t * 0.05, -t * 0.04) + fbm(q * 3.0 - t * 0.07));
+            float wisps = smoothstep(0.5, 0.85, e) * exp(-abs(r - 0.34) * 3.5);
+            vec3 energy = mix(vec3(0.4, 0.22, 1.0), vec3(0.12, 0.85, 0.9), smoothstep(0.15, 0.55, r));
+            col += energy * wisps * 0.9;
+            // The circle: three rings, a band of ticks, and a band of glyphs, turning slowly.
+            float ra = a - t * 0.06;
+            float gold = asRing(r, 0.32, 0.0022) + asRing(r, 0.27, 0.0016) * 0.8 + asRing(r, 0.2, 0.0013) * 0.6;
+            gold += step(0.7, fract(ra / 6.2831853 * 72.0)) * smoothstep(0.303, 0.306, r) * smoothstep(0.317, 0.314, r) * 0.6;
+            float cells = ra / 6.2831853 * 36.0;
+            float gid = floor(cells);
+            float ly = (r - 0.276) / 0.022 - 0.5;
+            if (abs(ly) < 0.5) {
+                float lx = (fract(cells) - 0.5) * 2.28;
+                float sw2 = 0.07, g = 0.0;
+                if (hash12(vec2(gid, 1.0)) > 0.35) g = max(g, smoothstep(sw2, 0.0, abs(lx)) * step(abs(ly), 0.38));
+                if (hash12(vec2(gid, 2.0)) > 0.5) g = max(g, smoothstep(sw2, 0.0, abs(ly - 0.3)) * step(abs(lx), 0.34));
+                if (hash12(vec2(gid, 4.0)) > 0.5) g = max(g, smoothstep(sw2, 0.0, abs(ly + 0.3)) * step(abs(lx), 0.34));
+                if (hash12(vec2(gid, 5.0)) > 0.55) g = max(g, smoothstep(sw2, 0.0, abs(lx - ly) * 0.7) * step(abs(lx), 0.32) * step(abs(ly), 0.36));
+                if (hash12(vec2(gid, 6.0)) > 0.7) g = max(g, smoothstep(sw2, 0.0, abs(length(vec2(lx, ly)) - 0.22)));
+                gold += g * 0.9 * (0.55 + 0.45 * sin(t * 1.3 - gid * 0.7));   // the glyphs shimmer in turn around the ring
+            }
+            // A seven-sided figure inside, turning the other way.
+            float seg = 6.2831853 / 7.0, pa = a + t * 0.04;
+            float poly = cos(floor(0.5 + pa / seg) * seg - pa) * r;
+            float px = (poly - 0.17) / 0.0016;
+            gold += exp(-px * px) * 0.7;
+            vec3 goldCol = vec3(1.0, 0.78, 0.4);
+            col += goldCol * gold * (0.75 + 0.25 * sin(t * 0.6));
+            col += mix(goldCol, energy, 0.5) * exp(-r * 7.0) * 0.12;
+            // Motes rising through the circle.
+            vec2 mg = p * 14.0 + vec2(0.0, -t * 0.6);
+            vec2 mid = floor(mg), mgv = fract(mg) - 0.5;
+            float mh = hash12(mid + 9.0);
+            float mote = step(0.8, mh) * smoothstep(0.12, 0.0, length(mgv - (vec2(hash12(mid + 1.0), hash12(mid + 2.0)) - 0.5) * 0.6));
+            col += energy * mote * 0.6 * smoothstep(0.9, 0.2, length(p)) * (0.5 + 0.5 * sin(t * 2.0 + mh * 40.0));
+            col *= 1.0 - 0.3 * dot(p, p);
+            col = 1.0 - exp(-col * 1.4);
+            fragColor = vec4(col, 1.0);
+        }
+        """;
+
     /// <summary>Mood is the Discover chip the shader also appears under (see <c>Moods</c>).</summary>
     private static readonly (string Key, string Title, string Mood, string Code)[] Definitions =
     [
@@ -772,6 +889,8 @@ public static class BuiltInShaders
         ("synthdrive", "Synthwave Drive", "neon", SynthwaveDrive),
         ("neonbars", "Neon Bars", "neon", NeonBars),
         ("resonance", "Resonant Stardust", "space", ResonantStardust),
+        ("circuit", "Night Circuit", "neon", NightCircuit),
+        ("arcane", "Arcane Surge", "anime", ArcaneSurge),
     ];
 
     /// <summary>Built-ins that react to the music (labelled "Music" in the gallery).</summary>
