@@ -76,7 +76,7 @@ public class StudioTests
     public void Lint_passes_every_built_in_overlay()
     {
         var overlays = WebOverlays();
-        Assert.Equal(13, overlays.Count);
+        Assert.Equal(17, overlays.Count);
         foreach (var (style, code) in overlays)
         {
             var problems = ShaderLint.Check(code, ShaderKind.Overlay);

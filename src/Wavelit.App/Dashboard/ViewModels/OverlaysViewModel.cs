@@ -57,19 +57,23 @@ public sealed partial class OverlaysViewModel : ObservableObject, IDisposable
         _builtIn =
         [
             new(InteractiveSettings.Off, "None", "Just your wallpaper."),
-            new("stardust", "Stardust", "Sparse drifting dust that parts around your cursor."),
-            new("fireflies", "Fireflies", "Warm glows that gather and circle the cursor."),
+            new("stardust", "Stardust", "Drifting dust in three depths, with a rare glint; it parts around your cursor."),
+            new("fireflies", "Fireflies", "Warm glows that breathe, gather and circle the cursor."),
             new("constellation", "Constellation", "Faint stars that link up as you pass."),
-            new("ripples", "Ripples", "Soft rings of light follow the cursor."),
-            new("petals", "Petals", "Sakura drifting on a breeze; the cursor makes a gust."),
-            new("snowfall", "Snowfall", "Quiet snow that eddies around the cursor."),
-            new("embers", "Embers", "Rising sparks that swirl as you move."),
-            new("bokeh", "Bokeh", "Large soft orbs that drift out of your way."),
-            new("halo", "Halo", "A soft lantern light that follows the cursor."),
+            new("ripples", "Ripples", "Lenses of water spread from where the cursor passes."),
+            new("petals", "Petals", "Sakura tumbling on a breeze; the cursor makes a gust."),
+            new("snowfall", "Snowfall", "Snow in three depths on a gusting wind; it eddies around the cursor."),
+            new("embers", "Embers", "Sparks that rise, cool from gold to red and swirl as you move."),
+            new("bokeh", "Bokeh", "Out-of-focus lights in three depths that drift out of your way."),
+            new("halo", "Halo", "A lantern light with a lens ring that follows the cursor."),
             new("silk", "Silk trail", "The cursor draws a fading ribbon of light."),
-            new("aurora", "Aurora veil", "Faint curtains of light that sway away from the cursor."),
+            new("aurora", "Aurora veil", "Two faint curtains of light that sway away from the cursor."),
             new("cinematic", "Cinematic", "Film grain, a gentle vignette and a warm light leak."),
             new("resonance", "Resonant Stardust", "Music: dust that buzzes, ripples on the beat and gathers into patterns."),
+            new("lightrays", "Light rays", "Soft shafts of light with dust drifting in them; they lean towards the cursor."),
+            new("droplets", "Droplets", "Water on misted glass; the cursor wipes a clear streak that fogs back."),
+            new("velocity", "Velocity", "Speed streaks rushing to the edges; they bend around the cursor."),
+            new("sparks", "Arc sparks", "Electric arcs that crackle and reach for the cursor; a click discharges."),
         ];
         foreach (var c in _builtIn) Cards.Add(c);
         context.Settings.Changed += OnSettingsChanged;

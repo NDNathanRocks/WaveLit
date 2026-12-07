@@ -92,7 +92,7 @@ public class MusicClockTests
         Assert.Contains("float ilMusic()", js);
         Assert.Contains("float ilBeat()", js);
         Assert.Contains("float ilAudio()", js);
-        foreach (var style in new[] { "petals", "snowfall", "embers", "stardust", "fireflies", "bokeh" })
+        foreach (var style in new[] { "petals", "snowfall", "embers", "stardust", "fireflies", "bokeh", "lightrays", "velocity", "sparks" })
         {
             var m = Regex.Match(js, @"\n    " + style + @": COMMON \+ `(.*?)`,", RegexOptions.Singleline);
             Assert.True(m.Success, style);

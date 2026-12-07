@@ -37,6 +37,7 @@ public sealed partial record InteractiveSettings(
     [
         Off, "stardust", "fireflies", "constellation", "ripples", "petals", "snowfall",
         "embers", "bokeh", "halo", "silk", "aurora", "cinematic", "resonance",
+        "lightrays", "droplets", "velocity", "sparks",
     ];
 
     /// <summary>Overlays made for music (they always listen while visible).</summary>
