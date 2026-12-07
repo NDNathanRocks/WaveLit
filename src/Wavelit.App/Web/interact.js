@@ -139,24 +139,20 @@ vec4 ilOut(vec4 light) {
     // Sparse dust drifting in three depths, with a rare glint; the cursor parts it and the wake closes softly behind.
     stardust: COMMON + `
 // Rare bright glints: a soft four-point star (diffraction spikes) that flares now and then, moving with the dust.
+// One cell is enough: a glint (spikes included) is far smaller than a cell, and stays inside it.
 float sdGlints(vec2 p, vec2 q, float t, float sz, float size, float burst) {
   const float scale = 5.0;
   vec2 drift = vec2(t * 0.016, t * 0.007);
-  vec2 id0 = floor((q + drift) * scale);
-  float g = 0.0;
-  for (int j = -1; j <= 1; j++)
-  for (int i = -1; i <= 1; i++) {
-    vec2 id = id0 + vec2(float(i), float(j));
-    float h = ilHash(id + 71.3);
-    if (h > 0.22) continue;
-    vec2 c = (id + 0.5 + (ilHash2(id + 4.4) - 0.5) * 0.7) / scale - drift;
-    vec2 v = p - ilOpen(c, size, burst);
-    float flare = pow(0.5 + 0.5 * sin(t * (0.35 + h * 0.6) + h * 90.0), 6.0);
-    float r = 0.0035 * sz, thin = r * 0.22, len = r * 7.0;
-    float spikes = exp(-abs(v.y) / thin - v.x * v.x / (len * len)) + exp(-abs(v.x) / thin - v.y * v.y / (len * len));
-    g += (ilGlow(length(v), r) + spikes * 0.55) * flare;
-  }
-  return g;
+  vec2 id = floor((q + drift) * scale);
+  float h = ilHash(id + 71.3);
+  if (h > 0.22) return 0.0;
+  vec2 c = (id + 0.5 + (ilHash2(id + 4.4) - 0.5) * 0.6) / scale - drift;
+  float r = 0.0035 * sz, thin = r * 0.22, len = r * 7.0;
+  if (length(q - c) > len * 3.0 + 0.05) return 0.0;   // far from this cell's glint: skip the forward map
+  vec2 v = p - ilOpen(c, size, burst);
+  float flare = pow(0.5 + 0.5 * sin(t * (0.35 + h * 0.6) + h * 90.0), 6.0);
+  float spikes = exp(-abs(v.y) / thin - v.x * v.x / (len * len)) + exp(-abs(v.x) / thin - v.y * v.y / (len * len));
+  return (ilGlow(length(v), r) + spikes * 0.55) * flare;
 }
 void mainImage(out vec4 o, in vec2 fc) {
   vec2 p = ilSpace(fc), q = p;
@@ -304,7 +300,7 @@ void mainImage(out vec4 o, in vec2 fc) {
   o = ilOut(vec4(wavelitTint.rgb * ls.x * k, (ls.x + ls.y * 0.7) * k));
 }`,
 
-    // Sakura petals in three depths, tumbling in 3-D on a breeze; the cursor makes a gust.
+    // Sakura petals in three depths, tumbling in 3-D on a breeze; the cursor makes a gust through the near two.
     petals: COMMON + `
 // A sakura petal at v (petal units, tip up): < 0 inside. A rounded teardrop with the notch at its tip.
 float ptShape(vec2 v) {
@@ -313,135 +309,143 @@ float ptShape(vec2 v) {
   float notch = length(v - vec2(0.0, 1.08)) - 0.3;
   return max(d, -notch);
 }
-void mainImage(out vec4 o, in vec2 fc) {
-  vec2 p = ilSpace(fc);
-  float amt = ilAmount(), t = ilMusic(), sz = ilSize();
+// One petal from cell in layer fl (0 = near: large, a little out of focus .. 2 = far: small, crisp).
+vec4 ptPetal(vec2 p, vec2 cell, float fl, float scale, vec2 motion, float t, float sz, float amt, bool gust) {
+  vec2 key = cell + fl * 41.0;
+  float h = ilHash(key);
+  if (h > (0.1 + 0.26 * amt) * (1.0 - 0.2 * fl)) return vec4(0.0);
+  vec2 pos = (cell + 0.5 + (ilHash2(key + 2.7) - 0.5) * 0.7) / scale + motion;
+  pos.x += 0.025 * sin(t * (0.6 + h) + h * 20.0);
+  float r = (0.016 + 0.01 * h) * sz * (1.3 - fl * 0.3);
+  if (gust) pos += ilPush(pos, 0.14, 0.6 / scale);
+  if (length(p - pos) > r * 3.4) return vec4(0.0);   // beyond the petal's reach
+  // 3-D tumble: it turns about its long axis (narrowing to an edge, showing its back) while it spins.
+  float turn = cos(t * (0.9 + h * 1.3) + h * 17.0);
+  vec2 v = ilRot(t * (0.35 + h) * (h > 0.05 ? 1.0 : -1.0) + h * 6.28) * (p - pos) / r;
+  v.x /= 0.35 + 0.65 * abs(turn);
+  float soft = fl < 0.5 ? 0.4 : 0.12;
+  float body = smoothstep(soft, -soft, ptShape(v));
+  // Two tones: pale at the heart, deepening towards the tip; the back is a shade darker; a faint centre vein.
   vec3 tint = wavelitTint.rgb;
   vec3 pale = mix(tint, vec3(1.0, 0.96, 0.97), 0.55), deep = tint * vec3(1.0, 0.82, 0.88);
-  vec3 col = vec3(0.0);
-  float a = 0.0;
-  for (int layer = 0; layer < 3; layer++) {
-    float fl = float(layer);                       // 0 = near (large, a little out of focus) .. 2 = far (small, crisp)
-    float scale = 3.2 + fl * 2.6;
-    vec2 motion = vec2(t * (0.034 - fl * 0.006), -t * (0.05 - fl * 0.009));
-    vec2 id = floor((p - motion) * scale);
-    for (int y = -1; y <= 1; y++)
-    for (int x = -1; x <= 1; x++) {
-      vec2 cell = id + vec2(float(x), float(y));
-      vec2 key = cell + fl * 41.0;
-      float h = ilHash(key);
-      if (h > (0.1 + 0.26 * amt) * (1.0 - 0.2 * fl)) continue;
-      vec2 jit = ilHash2(key + 2.7) - 0.5;
-      vec2 pos = (cell + 0.5 + jit * 0.7) / scale + motion;
-      pos.x += 0.025 * sin(t * (0.6 + h) + h * 20.0);
-      pos += ilPush(pos, 0.14, 0.6 / scale);
-      float r = (0.016 + 0.01 * h) * sz * (1.3 - fl * 0.3);
-      // 3-D tumble: it turns about its long axis (narrowing to an edge, showing its back) while it spins.
-      float turn = cos(t * (0.9 + h * 1.3) + h * 17.0);
-      vec2 v = ilRot(t * (0.35 + h) * (h > 0.05 ? 1.0 : -1.0) + h * 6.28) * (p - pos) / r;
-      v.x /= 0.35 + 0.65 * abs(turn);
-      float soft = fl < 0.5 ? 0.4 : 0.12;
-      float body = smoothstep(soft, -soft, ptShape(v));
-      if (body <= 0.0) continue;
-      // Two tones: pale at the heart, deepening towards the tip; the back is a shade darker; a faint centre vein.
-      vec3 shade = mix(pale, deep, smoothstep(-0.6, 1.0, v.y));
-      shade *= (turn > 0.0 ? vec3(1.0) : vec3(0.86, 0.8, 0.84)) * (0.88 + 0.12 * abs(turn));
-      shade *= 1.0 - 0.12 * exp(-v.x * v.x * 140.0) * smoothstep(1.0, -0.6, v.y);
-      float w = body * (0.95 - fl * 0.2) * (fl < 0.5 ? 0.8 : 1.0);
-      col += shade * w;
-      a += w;
-    }
+  vec3 shade = mix(pale, deep, smoothstep(-0.6, 1.0, v.y));
+  shade *= (turn > 0.0 ? vec3(1.0) : vec3(0.86, 0.8, 0.84)) * (0.88 + 0.12 * abs(turn));
+  shade *= 1.0 - 0.12 * exp(-v.x * v.x * 140.0) * smoothstep(1.0, -0.6, v.y);
+  float w = body * (0.95 - fl * 0.2) * (fl < 0.5 ? 0.8 : 1.0);
+  return vec4(shade * w, w);
+}
+vec2 ptMotion(float fl, float t) { return vec2(t * (0.034 - fl * 0.006), -t * (0.05 - fl * 0.009)); }
+void mainImage(out vec4 o, in vec2 fc) {
+  vec2 p = ilSpace(fc);
+  float amt = ilAmount(), t = ilMusic(), sz = ilSize();
+  vec4 light = vec4(0.0);
+  vec2 m0 = ptMotion(0.0, t), m1 = ptMotion(1.0, t), m2 = ptMotion(2.0, t);
+  vec2 id0 = floor((p - m0) * 3.2), id1 = floor((p - m1) * 5.8), id2 = floor((p - m2) * 8.4);
+  for (int y = -1; y <= 1; y++)
+  for (int x = -1; x <= 1; x++) {
+    vec2 c = vec2(float(x), float(y));
+    light += ptPetal(p, id0 + c, 0.0, 3.2, m0, t, sz, amt, true);
+    light += ptPetal(p, id1 + c, 1.0, 5.8, m1, t, sz, amt, true);
+    light += ptPetal(p, id2 + c, 2.0, 8.4, m2, t, sz, amt, false);   // the far one drifts on, out of the cursor's reach
   }
   float k = 0.75 + 0.35 * amt;
-  o = ilOut(vec4(col * k, a * k));
+  o = ilOut(light * k);
 }`,
 
-    // Snow in three depths (soft near flakes, crisp far ones) on gusting wind, a few catching the light; the cursor stirs eddies.
+    // Snow in three depths (soft near flakes, crisp far ones) on gusting wind, a few catching the light; the cursor stirs
+    // eddies in the near two.
     snowfall: COMMON + `
+// One flake from cell (layer fl). Near layers feel the cursor; far flakes never leave their cell.
+vec4 snFlake(vec2 p, vec2 cell, float fl, float scale, vec2 motion, float depth, float t, float sz, float amt, bool near) {
+  vec2 key = cell + fl * 57.0;
+  float h = ilHash(key);
+  if (h > (0.13 + 0.3 * amt) * (1.0 - 0.45 * depth * depth)) return vec4(0.0);
+  vec2 pos = (cell + 0.5 + (ilHash2(key + 4.2) - 0.5) * 0.7) / scale + motion;
+  pos.x += 0.02 * depth * sin(t * (0.5 + h * 0.6) + h * 30.0);
+  float r = (0.003 + 0.0028 * h) * sz * (0.6 + 2.2 * depth * depth);
+  if (near) {
+    pos = ilSwirl(pos, 0.12, 1.4 * min(ilResponse(), 1.5));
+    if (length(p - pos) > r + 0.4 / scale) return vec4(0.0);   // the push moves it at most 0.4 / scale
+    pos += ilPush(pos, 0.1, 0.4 / scale);
+  }
+  float flake = smoothstep(r, r * mix(0.6, 0.0, depth), length(p - pos));
+  float sparkle = step(h, 0.035) * pow(0.5 + 0.5 * sin(t * (1.7 + h * 9.0) + h * 70.0), 16.0);
+  float w = flake * (0.95 - 0.45 * depth * depth) * (1.0 + 1.5 * sparkle);
+  return vec4(mix(wavelitTint.rgb, vec3(1.0), sparkle) * w, w);
+}
+// Wind: slow gusts shift a whole layer sideways (nearer layers more), so the fall breathes.
+vec2 snMotion(float depth, float t) {
+  float wind = (ilNoise(vec2(t * 0.06, 1.3)) - 0.5) * 0.8 * depth + t * 0.008 * depth;
+  return vec2(wind, -t * (0.04 + 0.035 * depth));
+}
 void mainImage(out vec4 o, in vec2 fc) {
   vec2 p = ilSpace(fc);
   float amt = ilAmount(), t = ilMusic(), sz = ilSize();
-  vec3 tint = wavelitTint.rgb;
-  vec3 col = vec3(0.0);
-  float a = 0.0;
-  for (int layer = 0; layer < 3; layer++) {
-    float fl = float(layer);
-    float scale = 4.5 + fl * 3.2;
-    float depth = 1.0 - fl * 0.4;                  // 1 = near (big, soft, quick) .. 0.2 = far (tiny, crisp, slow)
-    // Wind: slow gusts shift the whole layer sideways (nearer layers more), so the fall breathes.
-    float wind = (ilNoise(vec2(t * 0.06, 1.3)) - 0.5) * 0.8 * depth + t * 0.008 * depth;
-    vec2 motion = vec2(wind, -t * (0.04 + 0.035 * depth));
+  vec4 light = vec4(0.0);
+  for (int layer = 0; layer < 2; layer++) {        // near (1) and middle (0.6): a 3x3 search, they can be pushed
+    float fl = float(layer), scale = 4.5 + fl * 3.2, depth = 1.0 - fl * 0.4;
+    vec2 motion = snMotion(depth, t);
     vec2 id = floor((p - motion) * scale);
     for (int y = -1; y <= 1; y++)
-    for (int x = -1; x <= 1; x++) {
-      vec2 cell = id + vec2(float(x), float(y));
-      vec2 key = cell + fl * 57.0;
-      float h = ilHash(key);
-      if (h > (0.13 + 0.3 * amt) * (1.0 - 0.45 * depth * depth)) continue;
-      vec2 pos = (cell + 0.5 + (ilHash2(key + 4.2) - 0.5) * 0.7) / scale + motion;
-      pos.x += 0.02 * depth * sin(t * (0.5 + h * 0.6) + h * 30.0);
-      pos = ilSwirl(pos, 0.12, 1.4 * min(ilResponse(), 1.5));
-      pos += ilPush(pos, 0.1, 0.4 / scale);
-      float r = (0.003 + 0.0028 * h) * sz * (0.6 + 2.2 * depth * depth);
-      float flake = smoothstep(r, r * mix(0.6, 0.0, depth), length(p - pos));
-      float sparkle = step(h, 0.035) * pow(0.5 + 0.5 * sin(t * (1.7 + h * 9.0) + h * 70.0), 16.0);
-      float w = flake * (0.95 - 0.45 * depth * depth) * (1.0 + 1.5 * sparkle);
-      col += mix(tint, vec3(1.0), sparkle) * w;
-      a += w;
-    }
+    for (int x = -1; x <= 1; x++)
+      light += snFlake(p, id + vec2(float(x), float(y)), fl, scale, motion, depth, t, sz, amt, true);
   }
+  vec2 farMotion = snMotion(0.2, t);               // far (0.2): its own cell only
+  light += snFlake(p, floor((p - farMotion) * 10.9), 2.0, 10.9, farMotion, 0.2, t, sz, amt, false);
   float k = 0.7 + 0.4 * amt;
-  o = ilOut(vec4(col * k, a * k));
+  o = ilOut(light * k);
 }`,
 
-    // Sparks riding the heat: each flares white-gold, cools through orange to deep red, streaking along its path; they swirl around the cursor.
+    // Sparks riding the heat: each flares white-gold, cools through orange to deep red, streaking along its path; the
+    // near ones swirl around the cursor.
     embers: COMMON + `
-void mainImage(out vec4 o, in vec2 fc) {
-  vec2 p = ilSpace(fc);
-  float amt = ilAmount(), t = ilMusic(), sz = ilSize();
+// One spark from cell (layer fl, rising at 'rise'). Near sparks feel the cursor.
+vec4 emSpark(vec2 p, vec2 cell, float fl, float scale, float rise, float t, float sz, float amt, bool near) {
+  vec2 key = cell + 7.7 + fl * 23.0;
+  float h = ilHash(key);
+  if (h > (0.08 + 0.2 * amt) * (1.0 - 0.5 * fl)) return vec4(0.0);
+  vec2 pos = (cell + 0.5 + (ilHash2(key) - 0.5) * 0.7) / scale + vec2(0.0, t * rise);
+  float ph = t * (0.9 + h) + h * 40.0;
+  // Sway, flicker in the draught, and slow turbulence that varies with height.
+  pos.x += 0.03 * sin(ph) + 0.012 * sin(t * 3.1 + h * 7.0) + 0.01 * sin(pos.y * 23.0 + t * 0.9 + h * 5.0);
+  if (near) {
+    pos = ilSwirl(pos, 0.1, 1.8 * min(ilResponse(), 1.5));
+    pos += ilPush(pos, 0.1, 0.5 / scale);
+  }
   vec3 tint = wavelitTint.rgb;
   vec3 hot = mix(tint, vec3(1.0, 0.95, 0.78), 0.65), cool = tint * vec3(0.8, 0.32, 0.22);
-  vec3 col = vec3(0.0);
-  float a = 0.0;
-  for (int layer = 0; layer < 2; layer++) {
-    float fl = float(layer);
-    float scale = 8.0 + fl * 5.0;
-    float rise = 0.06 - fl * 0.015;
-    vec2 motion = vec2(0.0, t * rise);
-    vec2 id = floor((p - motion) * scale);
-    for (int y = -1; y <= 1; y++)
-    for (int x = -1; x <= 1; x++) {
-      vec2 cell = id + vec2(float(x), float(y));
-      vec2 key = cell + 7.7 + fl * 23.0;
-      float h = ilHash(key);
-      if (h > (0.08 + 0.2 * amt) * (1.0 - 0.5 * fl)) continue;
-      vec2 pos = (cell + 0.5 + (ilHash2(key) - 0.5) * 0.7) / scale + motion;
-      float ph = t * (0.9 + h) + h * 40.0;
-      pos.x += 0.03 * sin(ph) + 0.012 * sin(t * 3.1 + h * 7.0) + 0.02 * (ilNoise(pos * 6.0 + t * 0.3) - 0.5);
-      pos = ilSwirl(pos, 0.1, 1.8 * min(ilResponse(), 1.5));
-      pos += ilPush(pos, 0.1, 0.5 / scale);
-      // Life: flare, cool, fade; then the next one rises from the same cell.
-      float age = fract(t * (0.09 + 0.07 * h) + h * 7.3);
-      float life = smoothstep(0.0, 0.08, age) * (1.0 - smoothstep(0.55, 1.0, age));
-      vec3 heat = age < 0.35 ? mix(hot, tint, age / 0.35) : mix(tint, cool, (age - 0.35) / 0.65);
-      float flicker = 0.75 + 0.25 * sin(t * (9.0 + h * 7.0) + h * 13.0);
-      // Stretched along its direction of travel (mostly up, leaning with the sway).
-      vec2 dir = normalize(vec2(0.015 * cos(ph) * (0.9 + h), rise + 1e-3));
-      vec2 v = p - pos;
-      vec2 lv = vec2(dot(v, vec2(dir.y, -dir.x)), dot(v, dir));
-      float r = (0.0028 + 0.002 * h) * sz * (1.0 - fl * 0.3);
-      float d = length(lv * vec2(1.0, 0.5));
-      float spark = (smoothstep(r, 0.0, d) * 1.3 + 0.3 * exp(-d * d / (r * r * 14.0))) * life * flicker * (1.0 - fl * 0.35);
-      col += heat * spark;
-      a += spark;
-    }
+  // Life: flare, cool, fade; then the next one rises from the same cell.
+  float age = fract(t * (0.09 + 0.07 * h) + h * 7.3);
+  float life = smoothstep(0.0, 0.08, age) * (1.0 - smoothstep(0.55, 1.0, age));
+  vec3 heat = age < 0.35 ? mix(hot, tint, age / 0.35) : mix(tint, cool, (age - 0.35) / 0.65);
+  float flicker = 0.75 + 0.25 * sin(t * (9.0 + h * 7.0) + h * 13.0);
+  // Stretched along its direction of travel (mostly up, leaning with the sway).
+  vec2 dir = normalize(vec2(0.015 * cos(ph) * (0.9 + h), rise + 1e-3));
+  vec2 v = p - pos;
+  vec2 lv = vec2(dot(v, vec2(dir.y, -dir.x)), dot(v, dir));
+  float r = (0.0028 + 0.002 * h) * sz * (1.0 - fl * 0.3);
+  float d = length(lv * vec2(1.0, 0.5));
+  float spark = (smoothstep(r, 0.0, d) * 1.3 + 0.3 * exp(-d * d / (r * r * 14.0))) * life * flicker * (1.0 - fl * 0.35);
+  return vec4(heat * spark, spark);
+}
+void mainImage(out vec4 o, in vec2 fc) {
+  vec2 p = ilSpace(fc);
+  float amt = ilAmount(), t = ilMusic(), sz = ilSize();
+  vec4 light = vec4(0.0);
+  vec2 idNear = floor((p - vec2(0.0, t * 0.06)) * 8.0);
+  vec2 idFar = floor((p - vec2(0.0, t * 0.045)) * 13.0);
+  for (int y = -1; y <= 1; y++)
+  for (int x = -1; x <= 1; x++) {
+    vec2 c = vec2(float(x), float(y));
+    light += emSpark(p, idNear + c, 0.0, 8.0, 0.06, t, sz, amt, true);
+    light += emSpark(p, idFar + c, 1.0, 13.0, 0.045, t, sz, amt, false);   // the far layer rises behind the cursor's reach
   }
   float k = 0.65 + 0.45 * amt;
-  o = ilOut(vec4(col * k, a * k));
+  o = ilOut(light * k);
 }`,
 
-    // Out-of-focus lights through a six-bladed aperture in three depths, with a bright rim and a slight colour fringe;
-    // they drift out of the cursor's way and slide a little against it (parallax).
+    // Out-of-focus lights through a six-bladed aperture in two depths, with a bright rim and a slight colour fringe;
+    // the near ones drift out of the cursor's way, and both slide a little against it (parallax).
     bokeh: COMMON + `
 // Light through a six-bladed aperture: a softly rounded hexagon of radius r (< 0 inside).
 float bkShape(vec2 v, float r) {
@@ -449,45 +453,46 @@ float bkShape(vec2 v, float r) {
   float hex = max(dot(a, vec2(0.8660254, 0.5)), a.y) - r;
   return mix(hex, length(v) - r * 1.02, 0.6);
 }
+// One orb from cell; near = 1 (large, soft, pushed by the cursor) or 0 (far: smaller, crisper).
+vec4 bkOrb(vec2 p, vec2 cell, float near, float scale, vec2 motion, float t, float sz, float amt, bool push) {
+  vec2 key = cell + 1.3 + (1.0 - near) * 38.0;
+  float h = ilHash(key);
+  if (h > (0.2 + 0.3 * amt) * (0.7 + 0.3 * near)) return vec4(0.0);
+  vec2 pos = (cell + 0.5 + (ilHash2(key + 6.6) - 0.5) * 0.5) / scale + motion;
+  pos += 0.03 * vec2(sin(t * 0.13 + h * 9.0), cos(t * 0.11 + h * 7.0));
+  float r = (0.03 + 0.04 * h) * sz * (0.5 + 0.8 * near);
+  if (push) {
+    if (length(p - pos) > r * 1.2 + 0.08) return vec4(0.0);   // the push moves it at most 0.08: it can't reach p
+    pos += ilPush(pos, 0.2, 0.08);
+  }
+  vec2 v = ilRot(1.3 - near) * (p - pos);
+  float blur = r * (0.07 + 0.2 * near);
+  float shape = bkShape(v, r);
+  // A slight chromatic fringe: red focuses a touch wider, blue a touch tighter.
+  // (The shape's distance is linear in r, so a radius 2.5% wider or narrower is the same field shifted.)
+  vec3 disc = smoothstep(vec3(blur), vec3(-blur), shape - vec3(0.025, 0.0, -0.025) * r);
+  float rim = smoothstep(-r * 0.3, -blur * 0.5, shape) * disc.g;
+  float breathe = 0.65 + 0.35 * sin(t * 0.3 + h * 20.0);
+  vec3 hue = wavelitTint.rgb * (0.75 + 0.25 * cos(6.2831 * (h + vec3(0.0, 0.2, 0.4))));
+  float w = (0.15 + 0.05 * near) * breathe;
+  return vec4(hue * (disc * w + rim * 0.09 * breathe), disc.g * w + rim * 0.09 * breathe);
+}
 void mainImage(out vec4 o, in vec2 fc) {
   vec2 p = ilSpace(fc);
   float amt = ilAmount(), t = ilMusic(), sz = ilSize();
-  vec3 col = vec3(0.0);
-  float a = 0.0;
   vec2 par = ilPtr() * ilPresence() * 0.02;
-  for (int layer = 0; layer < 3; layer++) {
-    float fl = float(layer);
-    float scale = 2.4 + fl * 1.3;
-    float near = 1.0 - fl * 0.5;                   // 1 = near (large, soft) .. 0 = far (small, crisper)
-    vec2 motion = vec2(t * 0.01, t * 0.006) * (0.6 + 0.4 * near) - par * near;
-    vec2 id = floor((p - motion) * scale);
-    for (int y = -1; y <= 1; y++)
-    for (int x = -1; x <= 1; x++) {
-      vec2 cell = id + vec2(float(x), float(y));
-      vec2 key = cell + 1.3 + fl * 19.0;
-      float h = ilHash(key);
-      if (h > (0.12 + 0.22 * amt) * (0.55 + 0.45 * near)) continue;
-      vec2 pos = (cell + 0.5 + (ilHash2(key + 6.6) - 0.5) * 0.5) / scale + motion;
-      pos += 0.03 * vec2(sin(t * 0.13 + h * 9.0), cos(t * 0.11 + h * 7.0));
-      pos += ilPush(pos, 0.2, 0.08);
-      float r = (0.03 + 0.04 * h) * sz * (0.5 + 0.8 * near);
-      vec2 v = ilRot(0.3 + fl) * (p - pos);
-      float blur = r * (0.07 + 0.2 * near);
-      float shape = bkShape(v, r);
-      // A slight chromatic fringe: red focuses a touch wider, blue a touch tighter.
-      vec3 disc = vec3(smoothstep(blur, -blur, bkShape(v, r * 1.025)), smoothstep(blur, -blur, shape),
-        smoothstep(blur, -blur, bkShape(v, r * 0.975)));
-      if (disc.r <= 0.0) continue;
-      float rim = smoothstep(-r * 0.3, -blur * 0.5, shape) * disc.g;
-      float breathe = 0.65 + 0.35 * sin(t * 0.3 + h * 20.0);
-      vec3 hue = wavelitTint.rgb * (0.75 + 0.25 * cos(6.2831 * (h + vec3(0.0, 0.2, 0.4))));
-      float w = (0.15 + 0.05 * near) * breathe;
-      col += hue * (disc * w + rim * 0.09 * breathe);
-      a += disc.g * w + rim * 0.09 * breathe;
-    }
+  vec2 drift = vec2(t * 0.01, t * 0.006);
+  vec2 mNear = drift - par, mFar = drift * 0.6;
+  vec2 idNear = floor((p - mNear) * 2.4), idFar = floor((p - mFar) * 4.4);
+  vec4 light = vec4(0.0);
+  for (int y = -1; y <= 1; y++)
+  for (int x = -1; x <= 1; x++) {
+    vec2 c = vec2(float(x), float(y));
+    light += bkOrb(p, idNear + c, 1.0, 2.4, mNear, t, sz, amt, true);
+    light += bkOrb(p, idFar + c, 0.0, 4.4, mFar, t, sz, amt, false);
   }
   float k = 0.7 + 0.4 * amt;
-  o = ilOut(vec4(col * k, a * k));
+  o = ilOut(light * k);
 }`,
 
     // A soft lantern light that follows the cursor: a lens ring with a spectral rim, a faint reflected ghost and a glowing wake.

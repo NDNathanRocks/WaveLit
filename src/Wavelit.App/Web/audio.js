@@ -41,7 +41,7 @@
   };
   let config = { sensitivity: 0.5, reduceFlashing: true };
   let demoTimer = 0;
-  let sampledAt = -1;   // performance.now() of the last sample() (several layers per frame share it)
+  let sampledAt = -1;   // performance.now() of the last sample(); a repeat call at the same instant reuses it
 
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const gain = () => 0.6 + clamp01(Number(config.sensitivity)) * 0.8;   // 0.6 .. 1.4, 1 at the default
@@ -137,7 +137,7 @@
   /** Uniform values for this moment (see the header). */
   function sample() {
     const now = performance.now();
-    if (now === sampledAt) return out;   // several layers in one frame share one sample
+    if (now === sampledAt) return out;   // same instant: nothing to advance
     sampledAt = now;
     step(now);
     spectrum.set(state.bands);
