@@ -564,6 +564,9 @@ void mainImage(out vec4 o, in vec2 fc) {
   }
 
   const RESPONSE = { none: 0, gentle: 1, playful: 1.7 };
+  // Overlays render at up to 0.75 of the window's resolution (cheap, and soft light hides it); film grain must be
+  // pixel-sharp whatever the render scale, or it turns into blotches.
+  const FIXED_SCALE = { cinematic: 1 };
   const num = (v, fallback) => (v !== undefined && v !== null && Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : fallback);
 
   // One overlay canvas above the wallpaper. Runs at the wallpaper's own rate (Pristine by default), raised
@@ -589,19 +592,30 @@ void mainImage(out vec4 o, in vec2 fc) {
     // particle overlays move on the music clock (ilMusic: petals fall faster on a kick, snow drifts with the volume).
     // Density never changes, so no particle pops in or out; silence leaves the user's settings as they are.
     const music = !!settings.music && !!window.WavelitAudio;
+    const swelled = new Float32Array(4);
     const musicStyle = () => {
       const s = window.WavelitAudio.sample();
       const lift = s.presence * (0.55 * s.audio[3] + 0.4 * s.beat[0]);
-      return [uniforms[0] * (1 + 0.28 * lift), uniforms[1], uniforms[2],
-        Math.min(1, uniforms[3] * (1 - 0.25 * s.presence + 0.5 * lift))];
+      swelled[0] = uniforms[0] * (1 + 0.28 * lift);
+      swelled[1] = uniforms[1];
+      swelled[2] = uniforms[2];
+      swelled[3] = Math.min(1, uniforms[3] * (1 - 0.25 * s.presence + 0.5 * lift));
+      return swelled;
     };
     const canvas = document.createElement('canvas');
     canvas.className = 'layer overlay interactive';
     container.appendChild(canvas);
+    // Rebuilt only when the page's options or the cursor activity change (this runs every frame).
+    let cached = null, cachedFrom = null, cachedActive = null;
     const layerOptions = () => {
       const o = getOptions();
-      const active = uniforms[2] > 0 && window.WavelitPointer && window.WavelitPointer.isActive();
-      return Object.assign({}, o, { fps: active ? Math.max(60, o.fps || 30) : o.fps || 30, scale: Math.min(o.scale || 1, 0.75) });
+      const active = !!(uniforms[2] > 0 && window.WavelitPointer && window.WavelitPointer.isActive());
+      if (o !== cachedFrom || active !== cachedActive) {
+        cachedFrom = o;
+        cachedActive = active;
+        cached = Object.assign({}, o, { fps: active ? Math.max(60, o.fps || 30) : o.fps || 30, scale: FIXED_SCALE[style] || Math.min(o.scale || 1, 0.75) });
+      }
+      return cached;
     };
     const program = {
       name: 'overlay-' + style,

@@ -41,6 +41,7 @@
   };
   let config = { sensitivity: 0.5, reduceFlashing: true };
   let demoTimer = 0;
+  let sampledAt = -1;   // performance.now() of the last sample() (several layers per frame share it)
 
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const gain = () => 0.6 + clamp01(Number(config.sensitivity)) * 0.8;   // 0.6 .. 1.4, 1 at the default
@@ -66,6 +67,7 @@
     target.bpm = Number(msg.bpm) > 0 ? Number(msg.bpm) : 0;
     target.count = Number(msg.n) | 0;
     state.received = now;
+    sampledAt = -1;
     if (Number.isFinite(Number(msg.mt))) {
       // Never let the clock run backwards: a frame that lands behind our extrapolation is simply held.
       state.musicExtra = Math.max(musicExtra(now), Number(msg.mt));
@@ -129,23 +131,27 @@
   }
 
   const spectrum = new Float32Array(BANDS), peaks = new Float32Array(BANDS);
+  // Reused on every call (callers upload the values straight away): no garbage per frame.
+  const out = { audio: new Float32Array(4), beat: new Float32Array(4), spectrum, peaks, centroid: 0.5, presence: 0, music: new Float32Array(4) };
 
   /** Uniform values for this moment (see the header). */
   function sample() {
     const now = performance.now();
+    if (now === sampledAt) return out;   // several layers in one frame share one sample
+    sampledAt = now;
     step(now);
     spectrum.set(state.bands);
     peaks.set(state.peaks);
     const stale = now - state.received > STALE_MS;
-    return {
-      audio: [state.s[0], state.s[1], state.s[2], state.s[3]],
-      beat: [state.pulse * state.presence, Math.min((now - state.lastBeat) / 1000, 1e4), target.bpm, target.count],
-      spectrum,
-      peaks,
-      centroid: state.centroid,
-      presence: state.presence,
-      music: [musicExtra(now), stale ? 1 : state.pace, state.pulse * state.presence, state.presence],
-    };
+    const pulse = state.pulse * state.presence;
+    out.audio.set(state.s);
+    const b = out.beat;
+    b[0] = pulse; b[1] = Math.min((now - state.lastBeat) / 1000, 1e4); b[2] = target.bpm; b[3] = target.count;
+    out.centroid = state.centroid;
+    out.presence = state.presence;
+    const m = out.music;
+    m[0] = musicExtra(now); m[1] = stale ? 1 : state.pace; m[2] = pulse; m[3] = state.presence;
+    return out;
   }
 
   /** Music is playing (or fading out): audio renderers keep full rate while this is true. */

@@ -287,13 +287,22 @@ internal sealed class WallpaperHost : IDisposable
     public PointerSample? LastPointer => _lastPointer;
 
     /// <summary>Sends one music analysis (AudioFeed, ~60 a second while playing; one frame once it goes quiet).</summary>
-    public void SendAudio(AudioFrame f)
+    public void SendAudio(AudioFrame f) => SendAudio(f, null);
+
+    /// <summary>As <see cref="SendAudio(AudioFrame)"/>, with the message already serialised once for every window.</summary>
+    public void SendAudio(AudioFrame f, string? json)
     {
         if (_kind is null or WallpaperKind.Web || f.Silent && _lastAudioSilent) return;
         _lastAudioSilent = f.Silent;
+        PostJson(json ?? AudioMessage(f));
+    }
+
+    /// <summary>The page message for one audio frame (JSON).</summary>
+    public static string AudioMessage(AudioFrame f)
+    {
         var bands = new double[f.Bands.Length];
         for (int i = 0; i < bands.Length; i++) bands[i] = Math.Round(f.Bands[i], 3);
-        Post(new
+        return JsonSerializer.Serialize(new
         {
             type = "audio",
             b = bands,
@@ -304,7 +313,7 @@ internal sealed class WallpaperHost : IDisposable
             silent = f.Silent,
             mt = Math.Round(f.MusicExtra, 3),   // the music clock (MusicClock): shared by every Extend slice
             pace = Math.Round(f.Pace, 3),
-        });
+        }, Json);
     }
 
     private static readonly System.Text.RegularExpressions.Regex PointerUniforms =
@@ -605,9 +614,15 @@ internal sealed class WallpaperHost : IDisposable
     private void Post(object message)
     {
         if (_disposed || _web.CoreWebView2 is null || _kind == WallpaperKind.Web && _ready is null) return;
+        PostJson(JsonSerializer.Serialize(message, Json));
+    }
+
+    private void PostJson(string json)
+    {
+        if (_disposed || _web.CoreWebView2 is null || _kind == WallpaperKind.Web && _ready is null) return;
         try
         {
-            _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
+            _web.CoreWebView2.PostWebMessageAsJson(json);
         }
         catch (Exception ex) when (ex is InvalidOperationException or COMException)
         {
@@ -658,6 +673,10 @@ internal sealed class WallpaperHost : IDisposable
                     break;
                 case "overlayError":
                     _logger.LogWarning("Overlay failed on host {Key}: {Message}", Key, message);
+                    break;
+                case "warning":
+                    // A message the page couldn't handle; the wallpaper keeps showing.
+                    _logger.LogWarning("Renderer warning on host {Key}: {Message}", Key, message);
                     break;
                 case "stats":
                     _logger.LogInformation("Frame stats on host {Key}: {Stats}", Key,

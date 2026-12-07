@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wavelit host harness</title>
+  <link rel="stylesheet" href="../../src/Wavelit.App/Web/host.css">
+</head>
+<body>
+  <div id="stage"></div>
+  <!-- chrome.webview stub: window.__send(msg) delivers a message to host.js as WebView2 would; posts are collected. -->
+  <script>
+    window.__posted = [];
+    window.__listeners = [];
+    window.chrome = { webview: {
+      postMessage: (m) => window.__posted.push(m),
+      addEventListener: (type, fn) => { if (type === 'message') window.__listeners.push(fn); },
+    } };
+    window.__send = (msg) => window.__listeners.forEach(fn => fn({ data: msg }));
+  </script>
+  <script src="../../src/Wavelit.App/Web/pointer.js"></script>
+  <script src="../../src/Wavelit.App/Web/audio.js"></script>
+  <script src="../../src/Wavelit.App/Web/shader-runtime.js"></script>
+  <script src="../../src/Wavelit.App/Web/effects.js"></script>
+  <script src="../../src/Wavelit.App/Web/interact.js"></script>
+  <script src="../../src/Wavelit.App/Web/widgets.js"></script>
+  <script src="../../src/Wavelit.App/Web/host.js"></script>
+</body>
+</html>

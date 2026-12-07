@@ -111,6 +111,11 @@ void main() {
   // Every live runtime, for the --frame-stats diagnostic.
   const live = new Set();
 
+  // Constant uniform values, shared so the render loop allocates nothing per frame.
+  const ONES = new Float32Array([1, 1, 1, 1]);
+  const NO_CLICK = new Float32Array([0, 0, 1e4, 0]);
+  const REAL_TIME = new Float32Array([0, 1, 0, 0]);
+
   class ShaderRuntime {
     constructor(canvas, program, getOptions, getPixelSize, getView, getTime) {
       this.canvas = canvas;
@@ -132,6 +137,10 @@ void main() {
       this.tick = 0;
       this.rendered = [];     // timestamps of recent rendered frames (frame stats)
       this.guard = { level: 0, late: 0, total: 0, windowStart: 0, cleanSince: 0, lastRendered: 0 };
+      // Scratch buffers reused every frame (no garbage at 60-144 fps per window and layer).
+      this.chRes = new Float32Array(12);
+      this.chTime = new Float32Array(4);
+      this.date = new Float32Array(4);
       live.add(this);
 
       const overlay = !!program.overlay;
@@ -142,8 +151,14 @@ void main() {
       if (!gl) throw new Error('WebGL 2 is not available on this PC (check your graphics drivers).');
       this.gl = gl;
 
-      this.onLost = (e) => { e.preventDefault(); this.stop(); };
-      this.onRestored = () => { this.build(); if (this.wantRunning) this.start(); };
+      // A GPU reset (driver update, TDR, some resumes) loses the context: halt the loop but remember whether it should
+      // run, so it picks up again once the context is restored (stop() would forget that).
+      this.onLost = (e) => { e.preventDefault(); this.halt(); };
+      this.onRestored = () => {
+        if (this.disposed) return;
+        try { this.build(); } catch (err) { console.warn('Wavelit: rebuild after GPU reset failed', err); return; }
+        if (this.wantRunning) this.start();
+      };
       canvas.addEventListener('webglcontextlost', this.onLost);
       canvas.addEventListener('webglcontextrestored', this.onRestored);
 
@@ -365,6 +380,11 @@ void main() {
 
     stop() {
       this.wantRunning = false;
+      this.halt();
+    }
+
+    /** Cancels the frame loop without changing whether it should run (context loss). */
+    halt() {
       this.running = false;
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = 0;
@@ -444,8 +464,10 @@ void main() {
       const gl = this.gl;
       const space = this.canvasSpace();
       const d = new Date();
-      const date = [d.getFullYear(), d.getMonth(), d.getDate(),
-        d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000];
+      const date = this.date;
+      date[0] = d.getFullYear(); date[1] = d.getMonth(); date[2] = d.getDate();
+      date[3] = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
+      this.chTime.fill(this.time);
       const ptr = this.usesPointer && window.WavelitPointer ? window.WavelitPointer.sample(space.k, space.canvasHeight) : null;
       const tint = this.program.tint ? this.program.tint() : null;
       // program.music === false: an overlay whose "Move with the music" is off keeps real time (no clock jump).
@@ -460,7 +482,8 @@ void main() {
         gl.viewport(0, 0, w, h);
         gl.useProgram(pass.prog);
 
-        const chRes = new Float32Array(12);
+        const chRes = this.chRes;
+        chRes.fill(0);
         for (let ch = 0; ch < 4; ch++) {
           gl.activeTexture(gl.TEXTURE0 + ch);
           gl.bindTexture(gl.TEXTURE_2D, this.black);
@@ -497,7 +520,7 @@ void main() {
         if (L.delta) gl.uniform1f(L.delta, dt);
         if (L.rate) gl.uniform1f(L.rate, this.fpsEstimate);
         if (L.frame) gl.uniform1i(L.frame, this.frameIndex);
-        if (L.chTime) gl.uniform1fv(L.chTime, [this.time, this.time, this.time, this.time]);
+        if (L.chTime) gl.uniform1fv(L.chTime, this.chTime);
         if (L.chRes) gl.uniform3fv(L.chRes, chRes);
         // Buffers work in window pixels, the image pass in canvas pixels; the cursor follows suit.
         const shift = image ? [0, 0] : offset;
@@ -510,10 +533,10 @@ void main() {
           if (ptr) gl.uniform4f(L.pointer, ptr.pointer[0] - shift[0], ptr.pointer[1] - shift[1], ptr.pointer[2], ptr.pointer[3]);
           else gl.uniform4f(L.pointer, 0, 0, 0, 0);
         }
-        if (L.click) gl.uniform4fv(L.click, ptr ? ptr.click : [0, 0, 1e4, 0]);
+        if (L.click) gl.uniform4fv(L.click, ptr ? ptr.click : NO_CLICK);
         if (L.trail && ptr) gl.uniform4fv(L.trail, ptr.trail);
-        if (L.tint) gl.uniform4fv(L.tint, tint || [1, 1, 1, 1]);
-        if (L.style) gl.uniform4fv(L.style, style || [1, 1, 1, 1]);
+        if (L.tint) gl.uniform4fv(L.tint, tint || ONES);
+        if (L.style) gl.uniform4fv(L.style, style || ONES);
         if (L.date) gl.uniform4fv(L.date, date);
         if (snd) {
           if (L.audio) gl.uniform4fv(L.audio, snd.audio);
@@ -522,7 +545,7 @@ void main() {
           if (L.peaks) gl.uniform4fv(L.peaks, snd.peaks);
           if (L.centroid) gl.uniform1f(L.centroid, snd.centroid);
           if (L.presence) gl.uniform1f(L.presence, snd.presence);
-          if (L.music) gl.uniform4fv(L.music, snd.music || [0, 1, 0, 0]);
+          if (L.music) gl.uniform4fv(L.music, snd.music || REAL_TIME);
         } else {
           if (L.beat) gl.uniform4f(L.beat, 0, 1e4, 0, 0);
           if (L.music) gl.uniform4f(L.music, 0, 1, 0, 0);

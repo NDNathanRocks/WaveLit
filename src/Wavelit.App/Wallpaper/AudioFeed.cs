@@ -36,6 +36,7 @@ internal sealed class AudioFeed : IDisposable
     private bool _sentSilence;
     private bool _disposed;
     private float[] _mono = [];
+    private readonly float[] _zeros = new float[AudioAnalyzer.FftSize];   // silence fill, reused
 
     public AudioFeed(Dispatcher dispatcher, Func<IEnumerable<WallpaperHost>> hosts, ILogger logger)
     {
@@ -98,7 +99,7 @@ internal sealed class AudioFeed : IDisposable
                 if (gap > 0.05)
                 {
                     int samples = Math.Min(AudioAnalyzer.FftSize, (int)(gap * _analyzer.SampleRate));
-                    if (samples > 0) _analyzer.Push(new float[samples]);
+                    if (samples > 0) _analyzer.Push(_zeros.AsSpan(0, samples));
                     _lastData = now;
                 }
                 frame = _analyzer.Analyze(now);
@@ -112,8 +113,9 @@ internal sealed class AudioFeed : IDisposable
 
         if (frame.Silent && _sentSilence) return;   // one quiet frame is enough; the page eases to idle
         _sentSilence = frame.Silent;
+        string? json = null;   // serialised once and shared by every window (Extend on two monitors: one serialisation)
         foreach (var host in _hosts())
-            if (host.NeedsAudio && host.State == Core.Playback.PlaybackState.Playing) host.SendAudio(frame);
+            if (host.NeedsAudio && host.State == Core.Playback.PlaybackState.Playing) host.SendAudio(frame, json ??= WallpaperHost.AudioMessage(frame));
     }
 
     private static string? DefaultDeviceId()

@@ -100,13 +100,19 @@
 
   const smootherstep = (v) => v * v * v * (v * (v * 6 - 15) + 10);
 
+  // Reused on every call: callers upload the values straight away, so nothing is allocated per frame.
+  const out = {
+    pointer: new Float32Array(4), click: new Float32Array(4), trail: new Float32Array(TRAIL * 4), mouse: new Float32Array(4),
+  };
+
   // Uniform values for one renderer. k = render pixels per canvas unit, canvasHeight in canvas units.
   function sample(k, canvasHeight) {
     const now = Date.now();
     step(now);
     const fx = (x) => x * k;
     const fy = (y) => (canvasHeight - y) * k;
-    const trail = new Float32Array(TRAIL * 4);
+    const trail = out.trail;
+    trail.fill(0);
     for (let i = 0; i < state.trail.length; i++) {
       const p = state.trail[state.trail.length - 1 - i];   // newest first
       trail[i * 4] = fx(p.x);
@@ -114,14 +120,16 @@
       trail[i * 4 + 2] = (now - p.t) / 1000;
       trail[i * 4 + 3] = p.s;
     }
-    const click = state.click
-      ? [fx(state.click.x), fy(state.click.y), (now - state.click.t) / 1000, 1]
-      : [0, 0, 1e4, 0];
-    const press = state.press || { x: state.x, y: state.y };
-    const mouse = state.down
-      ? [fx(state.x), fy(state.y), fx(press.x), fy(press.y)]
-      : [fx(state.x), fy(state.y), -fx(press.x), -fy(press.y)];
-    return { pointer: [fx(state.x), fy(state.y), smootherstep(state.presence), state.energy], click, trail, mouse };
+    const c = out.click;
+    if (state.click) { c[0] = fx(state.click.x); c[1] = fy(state.click.y); c[2] = (now - state.click.t) / 1000; c[3] = 1; }
+    else { c[0] = 0; c[1] = 0; c[2] = 1e4; c[3] = 0; }
+    const px = state.press ? state.press.x : state.x, py = state.press ? state.press.y : state.y;
+    const sign = state.down ? 1 : -1;
+    const m = out.mouse;
+    m[0] = fx(state.x); m[1] = fy(state.y); m[2] = sign * fx(px); m[3] = sign * fy(py);
+    const p = out.pointer;
+    p[0] = fx(state.x); p[1] = fy(state.y); p[2] = smootherstep(state.presence); p[3] = state.energy;
+    return out;
   }
 
   window.WavelitPointer = {

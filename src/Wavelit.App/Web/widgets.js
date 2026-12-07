@@ -18,6 +18,7 @@
   const LEAN = 0.012;          // of the short side, at full presence and a cursor on the far edge
   const PULSE = 0.03;          // scale swell on a full beat
   const IDLE_CHECK_MS = 250;
+  const MIN_FRAME_MS = 15;      // ~60 updates a second at most, even on a 144 Hz display (the motion is slow)
   // Must match WidgetFonts.All in Wavelit.Core (a test checks the ids).
   const FONTS = {
     segoe: "'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', sans-serif",
@@ -153,14 +154,16 @@
 
     // ---- motion: lean towards the cursor, pulse with the music
     const motion = opts && opts.motion && (opts.motion.follow || opts.motion.pulse) && typeof opts.getView === 'function' ? opts.motion : null;
-    let raf = 0, idle = 0, paused = false, lastPulse = 0;
+    let raf = 0, idle = 0, paused = false, lastPulse = 0, lastDrawn = 0;
     const centre = (w) => ({ x: (w.area.x + clamp(w.x, 0, 1, 0.5) * w.area.width) / k, y: (w.area.y + clamp(w.y, 0, 1, 0.4) * w.area.height) / k });
     const rest = () => { for (const { el } of items) if (el.style.transform !== el.dataset.base) el.style.transform = el.dataset.base; };
     const active = () => (motion.follow && window.WavelitPointer && window.WavelitPointer.isActive())
       || (motion.pulse && window.WavelitAudio && window.WavelitAudio.isActive());
-    function frame() {
+    function frame(now) {
       raf = 0;
       if (paused || !motion) return;
+      if (now && now - lastDrawn < MIN_FRAME_MS) { raf = requestAnimationFrame(frame); return; }
+      lastDrawn = now || 0;
       if (!active()) { rest(); idle = setTimeout(() => { idle = 0; if (!paused) frame(); }, IDLE_CHECK_MS); return; }
       const v = opts.getView();
       let cursor = null;

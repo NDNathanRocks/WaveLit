@@ -475,7 +475,7 @@ public sealed class WallpaperService : IAsyncDisposable
             if (entry.Decision == decision) continue;
             entry.Decision = decision;
             changed = true;
-            _logger.LogDebug("Host {Key} â†’ {State} ({Reason})", entry.Host.Key, decision.State, decision.Reason);
+            _logger.LogDebug("Host {Key} → {State} ({Reason})", entry.Host.Key, decision.State, decision.Reason);
             try
             {
                 await entry.Host.SetStateAsync(decision.State);
@@ -506,7 +506,7 @@ public sealed class WallpaperService : IAsyncDisposable
             h.Host.Monitors.Select(m => m.Id).ToList(),
             h.Host.LoadedItemId ?? h.DesiredItemId,
             h.Decision.State,
-            h.LoadTask is not null ? "Loadingâ€¦" : h.Decision.Reason,
+            h.LoadTask is not null ? "Loading…" : h.Decision.Reason,
             h.Error)).ToList();
         _snapshot = new WallpaperSnapshot(_monitors, hosts, _userPaused, desktopAvailable);
         try

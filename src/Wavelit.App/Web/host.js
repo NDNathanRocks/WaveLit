@@ -472,6 +472,8 @@
     current = null;
     stage.replaceChildren();
     resetClock(0);
+    // A new wallpaper starts with no trail or click from the previous one.
+    if (window.WavelitPointer) window.WavelitPointer.reset();
     if (!next) { syncWidgets(true); return; }
     current = next;
     next.mount(stage);
@@ -486,6 +488,9 @@
     else localStart = performance.now();
     paused = value;
   }
+
+  // Only these messages replace what's showing; an error while handling any other leaves the wallpaper alone.
+  const LOADS = new Set(['video', 'shader', 'image']);
 
   const isRect = (r) => r && [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.width > 0 && r.height > 0;
 
@@ -569,8 +574,13 @@
           break;
       }
     } catch (err) {
-      swap(null);
-      post({ type: 'error', id: msg.id, message: describe(err) });
+      if (LOADS.has(msg.type)) {
+        swap(null);
+        post({ type: 'error', id: msg.id, message: describe(err) });
+      } else {
+        // e.g. a malformed audio frame or a resize mid-teardown: log it, keep the wallpaper.
+        post({ type: 'warning', message: `${msg.type}: ${describe(err)}` });
+      }
     }
   }
 
