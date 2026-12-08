@@ -19,6 +19,7 @@
   const TRAIL = 16;
   const TRAIL_STEP_MS = 33;      // trail sampled from the smooth path ~30 times a second
   const TRAIL_LIFE = 1.4;        // seconds a trail point keeps acting
+  const TAPER = 4;               // a point fades out over its last 4 slots before it leaves a full trail
   const PRESENCE_TIME = 0.5;     // seconds to fade the cursor's influence in or out
   const SPRING = 34;             // rad/s; critically damped, settles in ~4/SPRING ≈ 120 ms
   const SUBSTEP = 1 / 240;       // spring integration step (stable for any frame rate)
@@ -33,8 +34,8 @@
     presence: 0,
     energy: 0,
     eased: 0,                // Date.now() of the last step
-    lastTrail: 0,
-    trail: [],               // { x, y, t, s }
+    slots: 0,                // trail clock: +1 per TRAIL_STEP_MS while the cursor moves, frozen while it rests
+    trail: [],               // { x, y, t, s, slot }
     click: null,             // { x, y, t }
     press: null,             // { x, y } of the current press (Shadertoy iMouse.zw)
     lastActivity: -1e12,
@@ -81,19 +82,24 @@
       }
     }
 
-    const target = state.over ? 1 : 0;
+    // Eases towards 1 over the desktop and 0 away from it, and rests there. (Comparing 'target > presence' stepped
+    // back down from exactly 1, so presence flickered just below 1 and the cursor counted as active forever.)
     const s = elapsed / PRESENCE_TIME;
-    state.presence = target > state.presence ? Math.min(1, state.presence + s) : Math.max(0, state.presence - s);
+    state.presence = state.over ? Math.min(1, state.presence + s) : Math.max(0, state.presence - s);
 
     const speed = Math.hypot(state.vx, state.vy);
     const strength = state.over ? Math.min(1, speed / FULL_SPEED) : 0;
     state.energy += (strength - state.energy) * Math.min(1, elapsed * 3);
-    if (now - state.lastTrail >= TRAIL_STEP_MS) {
-      state.lastTrail = now;
-      if (strength > 0.02) {
-        state.trail.push({ x: state.x, y: state.y, t: now, s: strength });
-        if (state.trail.length > TRAIL) state.trail.shift();
+    // The trail clock runs only while the cursor moves; a point is added each time it passes a whole slot, and the
+    // oldest leaves once it is TRAIL slots old. Its strength tapers to zero over its last TAPER slots (sample), so
+    // a point never vanishes at full strength (that popped ~30 times a second while the cursor moved).
+    if (strength > 0.02) {
+      const before = Math.floor(state.slots);
+      state.slots += elapsed * 1000 / TRAIL_STEP_MS;
+      if (Math.floor(state.slots) !== before) {
+        state.trail.push({ x: state.x, y: state.y, t: now, s: strength, slot: Math.floor(state.slots) });
       }
+      while (state.trail.length && state.slots - state.trail[0].slot >= TRAIL) state.trail.shift();
     }
     while (state.trail.length && (now - state.trail[0].t) / 1000 > TRAIL_LIFE) state.trail.shift();
   }
@@ -115,10 +121,11 @@
     trail.fill(0);
     for (let i = 0; i < state.trail.length; i++) {
       const p = state.trail[state.trail.length - 1 - i];   // newest first
+      const left = (TRAIL - (state.slots - p.slot)) / TAPER;   // slots until it leaves, in taper widths
       trail[i * 4] = fx(p.x);
       trail[i * 4 + 1] = fy(p.y);
       trail[i * 4 + 2] = (now - p.t) / 1000;
-      trail[i * 4 + 3] = p.s;
+      trail[i * 4 + 3] = p.s * (left >= 1 ? 1 : left <= 0 ? 0 : smootherstep(left));
     }
     const c = out.click;
     if (state.click) { c[0] = fx(state.click.x); c[1] = fy(state.click.y); c[2] = (now - state.click.t) / 1000; c[3] = 1; }
@@ -144,11 +151,13 @@
     /** Forget everything (wallpaper changed). */
     reset() {
       state.trail = [];
+      state.slots = 0;
       state.click = null;
       state.press = null;
       state.energy = 0;
       state.vx = 0;
       state.vy = 0;
+      if (state.target) { state.x = state.target.x; state.y = state.target.y; }   // no glide left over either
     },
   };
 })();

@@ -12,7 +12,9 @@ public static class WebHosts
 
 /// <summary>Renderer-neutral shader description consumed by Web/shader-runtime.js.</summary>
 /// <param name="Params">Slider values for a shader that declares <c>// @params</c> (null = its defaults).</param>
-public sealed record ShaderProgram(string Name, IReadOnlyList<ShaderPass> Passes, IReadOnlyList<double>? Params = null);
+/// <param name="Calm">A scene measured to change little between frames: with nothing interacting, the page may render it
+/// on every 2nd display refresh (see the frame clock in shader-runtime.js). Unknown shaders stay false (full rate).</param>
+public sealed record ShaderProgram(string Name, IReadOnlyList<ShaderPass> Passes, IReadOnlyList<double>? Params = null, bool Calm = false);
 
 /// <param name="Type">"image", "buffer" or "common".</param>
 /// <param name="OutputId">For buffers: id other passes use to sample this buffer.</param>

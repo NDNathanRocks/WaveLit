@@ -87,11 +87,13 @@ vec2 ilPush(vec2 pos, float radius, float limit) {
   vec2 d = vec2(0.0);
   vec2 v = pos - ilPtr();
   d += normalize(v + 1e-5) * iPointer.z * exp(-dot(v, v) / (radius * radius));
-  for (int i = 0; i < 16; i += 4) {
+  // Every trail point, at a quarter of the weight each: reading every 4th point made the push jump each time a
+  // point was added (the set read shifted along the path ~30 times a second).
+  for (int i = 0; i < 16; i++) {
     vec4 tp = iTrail[i];
     if (tp.w <= 0.0) continue;
     vec2 w = pos - ilSpace(tp.xy);
-    d += normalize(w + 1e-5) * tp.w * ilEnv(tp.z, 1.4) * exp(-dot(w, w) / (radius * radius));
+    d += normalize(w + 1e-5) * 0.25 * tp.w * ilEnv(tp.z, 1.4) * exp(-dot(w, w) / (radius * radius));
   }
   if (iClick.w > 0.0 && iClick.z < 1.6) {
     vec2 c = pos - ilSpace(iClick.xy);
@@ -281,11 +283,11 @@ void mainImage(out vec4 o, in vec2 fc) {
   vec2 q = ilSpace(fc);
   float amt = ilAmount(), sz = ilSize(), resp = min(ilResponse(), 1.5);
   vec2 ls = vec2(0.0);
-  for (int i = 0; i < 16; i += 2) {
+  for (int i = 0; i < 16; i++) {
     vec4 tp = iTrail[i];
     if (tp.w <= 0.0) continue;
     float d = length(q - ilSpace(tp.xy));
-    ls += rpRing(d, tp.z * 0.16 * sz, 0.005 + tp.z * 0.007) * tp.w * ilEnv(tp.z, 1.4) * 0.4;
+    ls += rpRing(d, tp.z * 0.16 * sz, 0.005 + tp.z * 0.007) * tp.w * ilEnv(tp.z, 1.4) * 0.2;
   }
   if (iClick.w > 0.0 && iClick.z < 2.2) {
     float d = length(q - ilSpace(iClick.xy));
@@ -517,11 +519,11 @@ void mainImage(out vec4 o, in vec2 fc) {
   float ghost = pres * 0.05 * exp(-dot(gv, gv) / (0.0012 * sz * sz));
   col += tint * vec3(0.8, 0.9, 1.0) * ghost;
   a += ghost;
-  for (int i = 0; i < 16; i += 3) {
+  for (int i = 0; i < 16; i++) {
     vec4 tp = iTrail[i];
     if (tp.w <= 0.0) continue;
     vec2 w = p - ilSpace(tp.xy);
-    float wake = 0.08 * tp.w * ilEnv(tp.z, 1.0) * exp(-dot(w, w) / (0.004 * sz * sz));
+    float wake = 0.03 * tp.w * ilEnv(tp.z, 1.0) * exp(-dot(w, w) / (0.004 * sz * sz));
     col += tint * wake;
     a += wake;
   }
@@ -552,7 +554,9 @@ void mainImage(out vec4 o, in vec2 fc) {
     vec4 tp = iTrail[i];
     if (tp.w <= 0.0) break;
     vec2 cur = ilSpace(tp.xy);
-    float fade = 1.0 - smoothstep(0.0, 1.2, tp.z);
+    // Fades out by 0.5 s: while the cursor moves, points leave the trail after 0.53 s or more, so the ribbon's tail
+    // never snaps off.
+    float fade = 1.0 - smoothstep(0.0, 0.5, tp.z);
     float w = 0.0045 * sz * (0.35 + 0.65 * fade);
     float s = ilSeg(p, prev, cur) / w;
     float g = (exp(-s * s) + 0.18 * exp(-s * s / 16.0)) * fade * smoothstep(0.0, 0.1, tp.z + 0.05);
@@ -779,11 +783,13 @@ void mainImage(out vec4 o, in vec2 fc) {
   float mist = 0.035 + 0.05 * amt;
   float wiped = 0.0;
   if (ilResponse() > 0.0) {
-    for (int k = 0; k < 16; k += 2) {
+    // Every point (every 2nd made the wiped path step as points were added); the wipe settles by 0.5 s, before a
+    // point leaves the trail, so it never snaps back.
+    for (int k = 0; k < 16; k++) {
       vec4 tp = iTrail[k];
       if (tp.w <= 0.0) continue;
       vec2 w = p - ilSpace(tp.xy);
-      wiped = max(wiped, exp(-dot(w, w) / (0.0014 * sz * sz * min(ilResponse(), 1.5))) * ilEnv(tp.z, 1.4));
+      wiped = max(wiped, exp(-dot(w, w) / (0.0014 * sz * sz * min(ilResponse(), 1.5))) * ilEnv(tp.z, 0.5));
     }
   }
   float keep = (1.0 - wiped) * (0.7 + 0.4 * amt);
@@ -914,6 +920,11 @@ void mainImage(out vec4 o, in vec2 fc) {
   // Overlays render at up to 0.75 of the window's resolution (cheap, and soft light hides it); film grain must be
   // pixel-sharp whatever the render scale, or it turns into blotches.
   const FIXED_SCALE = { cinematic: 1 };
+  // Overlays that change little between frames with the cursor away and no music (measured at 1080p: 99.9% of pixels
+  // change by at most 15/255 per 1/37.5 s), so the page may render them at its calm rate. Petals, Snowfall and
+  // Velocity move too fast for that; Studio overlays are unknown, so they always run at full rate.
+  const CALM = new Set(['stardust', 'fireflies', 'constellation', 'ripples', 'embers', 'bokeh', 'halo', 'silk', 'aurora',
+    'cinematic', 'resonance', 'lightrays', 'droplets', 'sparks']);
   const num = (v, fallback) => (v !== undefined && v !== null && Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : fallback);
 
   // One overlay canvas above the wallpaper. Runs at the wallpaper's own rate (Pristine by default), raised
@@ -967,6 +978,7 @@ void mainImage(out vec4 o, in vec2 fc) {
     const program = {
       name: 'overlay-' + style,
       overlay: true,
+      calm: CALM.has(style),
       tint: () => [tint[0], tint[1], tint[2], amount],
       style: music ? musicStyle : () => uniforms,
       // Audio overlays (resonance, Studio music overlays) always listen; the others only with "Move with the music".

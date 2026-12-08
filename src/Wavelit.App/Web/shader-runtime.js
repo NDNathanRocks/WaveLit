@@ -111,6 +111,62 @@ void main() {
   // Every live runtime, for the --frame-stats diagnostic.
   const live = new Set();
 
+  // One frame clock for the whole page. Every layer (wallpaper, overlay, living-still effects, widget motion) counts
+  // the same display refreshes, so layers that render every N-th refresh all render on the same ones: the page then
+  // presents one frame per rendered frame. Separate counters drifted out of step (an overlay rebuilt while the
+  // wallpaper ran rendered on the other refreshes), and the page presented on nearly every refresh.
+  //
+  // Smart frame rate: while nothing on the page is interacting (cursor away, music not driving any layer, widgets at
+  // rest) and every running layer is a calm scene (program.calm: measured to change little between frames), the page
+  // renders on every 2nd refresh at least. It goes back to full rate on the first refresh of any interaction, and
+  // waits CALM_AFTER_MS of quiet before calming down again.
+  const CALM_AFTER_MS = 1500;
+  const clock = {
+    tick: 0,
+    vsync: 0,            // measured display refresh interval (ms)
+    stamp: -1,           // the rAF timestamp of the current tick
+    calm: false,
+    quietSince: 0,
+    awakeUntil: 0,
+    /** Counts one refresh per rAF timestamp, however many loops call it in that frame. */
+    advance(now) {
+      if (now === this.stamp) return;
+      if (this.stamp > 0) {
+        const d = now - this.stamp;
+        if (d > 2 && (!this.vsync || d < this.vsync * 1.6)) this.vsync = this.vsync ? this.vsync * 0.95 + d * 0.05 : d;
+      }
+      this.stamp = now;
+      this.tick++;
+      let quiet = now >= this.awakeUntil, any = false;
+      if (quiet) {
+        for (const r of live) {
+          if (!r.running) continue;
+          any = true;
+          if (!r.isCalm()) { quiet = false; break; }
+        }
+      }
+      if (!quiet || !any) { this.calm = false; this.quietSince = 0; return; }
+      if (!this.quietSince) this.quietSince = now;
+      this.calm = now - this.quietSince >= CALM_AFTER_MS;
+    },
+    /** How many refreshes apart frames at `fps` are (in calm mode at least 2). */
+    divisor(fps) {
+      const n = Math.max(1, Math.round(1000 / fps / (this.vsync || 1000 / 60)));
+      return this.calm ? Math.max(2, n) : n;
+    },
+    /** For loops outside the shader runtimes: true on the refreshes a layer at `fps` should draw. */
+    due(now, fps) {
+      this.advance(now);
+      return this.tick % this.divisor(fps) === 0;
+    },
+    /** Something is moving on the page (widget motion): stay at full rate for a moment. */
+    wake(now, ms) {
+      this.awakeUntil = Math.max(this.awakeUntil, now + ms);
+      this.calm = false;
+      this.quietSince = 0;
+    },
+  };
+
   // Constant uniform values, shared so the render loop allocates nothing per frame.
   const ONES = new Float32Array([1, 1, 1, 1]);
   const NO_CLICK = new Float32Array([0, 0, 1e4, 0]);
@@ -132,9 +188,6 @@ void main() {
       this.fpsEstimate = 30;
       this.disposed = false;
       this.onFrame = (t) => this.frame(t);
-      this.vsync = 0;         // measured display refresh interval (ms)
-      this.lastTick = 0;
-      this.tick = 0;
       this.rendered = [];     // timestamps of recent rendered frames (frame stats)
       this.guard = { level: 0, late: 0, total: 0, windowStart: 0, cleanSince: 0, lastRendered: 0 };
       // Scratch buffers reused every frame (no garbage at 60-144 fps per window and layer).
@@ -373,7 +426,6 @@ void main() {
       if (this.running || this.disposed) return;
       this.running = true;
       this.lastFrame = 0;
-      this.lastTick = 0;
       this.guard.lastRendered = 0;   // a pause is not a late frame
       this.raf = requestAnimationFrame(this.onFrame);
     }
@@ -390,23 +442,27 @@ void main() {
       this.raf = 0;
     }
 
+    /** True while this layer could run at the calm rate (see clock). */
+    isCalm() {
+      if (!this.program.calm) return false;
+      if (this.usesPointer && window.WavelitPointer && window.WavelitPointer.isActive()) return false;
+      if (this.usesAudio && this.program.music !== false && window.WavelitAudio && window.WavelitAudio.sample().presence > 0.02) return false;
+      return true;
+    }
+
     frame(now) {
       if (!this.running) return;
       this.raf = requestAnimationFrame(this.onFrame);
+      clock.advance(now);
       const opts = this.getOptions();
       // A cursor-reactive shader follows the cursor at 60 fps while it's on the desktop, then drops back.
       const lively = this.usesPointer && window.WavelitPointer && window.WavelitPointer.isActive();
       const fps = Math.max(10, lively ? Math.max(60, opts.fps || 30) : opts.fps || 30);
-      // Even pacing: render on every N-th display refresh, N = refresh / target. A time threshold would
-      // land on an uneven mix of refreshes (at 143 Hz, "60 fps" became ~48 fps with judder).
-      if (this.lastTick) {
-        const d = now - this.lastTick;
-        if (d > 2 && (!this.vsync || d < this.vsync * 1.6)) this.vsync = this.vsync ? this.vsync * 0.95 + d * 0.05 : d;
-      }
-      this.lastTick = now;
-      const divisor = Math.max(1, Math.round(1000 / fps / (this.vsync || 1000 / 60)));
-      if (++this.tick % divisor !== 0) return;
-      this.watch(now, divisor * (this.vsync || 1000 / 60));
+      // Even pacing: render on every N-th display refresh, N = refresh / target, counted on the page's shared clock.
+      // A time threshold would land on an uneven mix of refreshes (at 143 Hz, "60 fps" became ~48 fps with judder).
+      const divisor = clock.divisor(fps);
+      if (clock.tick % divisor !== 0) return;
+      this.watch(now, divisor * (clock.vsync || 1000 / 60));
       this.rendered.push(now);
       if (this.rendered.length > 600) this.rendered.splice(0, this.rendered.length - 600);
       // iTime follows the page's wallpaper timeline (shared between Extend slices).
@@ -580,7 +636,8 @@ void main() {
         fps: Math.round(10000 / mean) / 10,
         meanMs: Math.round(mean * 100) / 100,
         p95JitterMs: Math.round(dev[Math.floor(dev.length * 0.95)] * 100) / 100,
-        refreshHz: this.vsync ? Math.round(10000 / this.vsync) / 10 : null,
+        refreshHz: clock.vsync ? Math.round(10000 / clock.vsync) / 10 : null,
+        calm: clock.calm,
         frames: t.length,
         resolution: GUARD_STEPS[this.guard.level],   // < 1 while the adaptive guard has eased resolution down
       };
@@ -618,5 +675,6 @@ void main() {
 
   window.WavelitShaderRuntime = ShaderRuntime;
   window.WavelitShaderParams = parseParams;
+  window.WavelitFrameClock = clock;
   window.WavelitFrameStats = () => Array.from(live).map(r => r.frameStats()).filter(Boolean);
 })();

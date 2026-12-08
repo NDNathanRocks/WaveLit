@@ -3,6 +3,7 @@
 //   node tools/headless/render-builtins.mjs <outDir> <key> [key ...] [--time 12.5] [--size 480x307]
 //   node tools/headless/render-builtins.mjs <outDir> --file my.glsl [--with Noise,PointerHelpers]   (try out new GLSL)
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { loadBuiltIns } from './builtins.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { open } from './cdp.mjs';
@@ -17,20 +18,11 @@ const withLibs = opt('--with', 'Noise,PointerHelpers').split(',').filter(Boolean
 const [outDir, ...keys] = args;
 if (!outDir || (!keys.length && !file)) { console.error('usage: render-builtins.mjs <outDir> <key ...> | --file x.glsl'); process.exit(2); }
 
-// C# raw string constants: name -> resolved GLSL (concatenations of other constants followed by a """ literal).
-const cs = readFileSync(path.join(here, '../../src/Wavelit.Core/Library/BuiltIn/BuiltInShaders.cs'), 'utf8').replace(/\r\n/g, '\n');
-const consts = {};
-for (const m of cs.matchAll(/(?:private|internal|public) const string (\w+) = ((?:\w+ \+ )*)"""\n([\s\S]*?)\n([ \t]*)""";/g)) {
-  const indent = m[4].length;
-  const body = m[3].split('\n').map(l => l.slice(Math.min(indent, l.length - l.trimStart().length))).join('\n');
-  const parts = m[2].split('+').map(s => s.trim()).filter(Boolean);
-  consts[m[1]] = parts.map(p => consts[p] ?? (() => { throw new Error('unknown constant ' + p); })()).join('') + body;
-}
-const defs = Object.fromEntries([...cs.matchAll(/\("(\w+)", "[^"]*", "\w+", (\w+)\)/g)].map(m => [m[1], m[2]]));
+const { consts, source } = loadBuiltIns();
 
 const jobs = file
   ? [{ name: path.basename(file, path.extname(file)), code: withLibs.map(l => consts[l]).join('\n') + '\n' + readFileSync(file, 'utf8') }]
-  : keys.map(k => { if (!defs[k]) throw new Error('no built-in ' + k); return { name: k, code: consts[defs[k]] }; });
+  : keys.map(k => ({ name: k, code: source(k) }));
 
 mkdirSync(outDir, { recursive: true });
 const page = await open(path.join(here, 'harness.html'), { width, height });

@@ -29,4 +29,15 @@ public class Round10Tests
             }
         Assert.True(bad.Count == 0, "Double-encoded text in: " + string.Join(", ", bad));
     }
+
+    /// <summary>Only built-ins measured as calm may render at the calm rate; every other shader runs at full rate.</summary>
+    [Fact]
+    public void Calm_built_ins_exist_and_others_are_full_rate()
+    {
+        foreach (var key in Library.BuiltIn.BuiltInShaders.CalmKeys)
+            Assert.True(Library.BuiltIn.BuiltInShaders.Program(key)?.Calm, key);
+        foreach (var key in new[] { "warp", "synthdrive", "circuit", "arcane" })
+            Assert.False(Library.BuiltIn.BuiltInShaders.Program(key)!.Calm, key);
+        Assert.False(new Library.ShaderProgram("pasted", []).Calm);
+    }
 }

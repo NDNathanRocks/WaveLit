@@ -9,8 +9,11 @@ import { pathToFileURL } from 'node:url';
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 export { sleep };
 
-/** Opens `file` in headless Chrome. Returns { evaluate(expr), send(method, params), close() }. */
-export async function open(file, { width = 800, height = 600 } = {}) {
+/**
+ * Opens `file` in headless Chrome. Returns { evaluate(expr), send(method, params), close() }.
+ * gpu: true renders on the real graphics card (ANGLE D3D11) instead of SwiftShader, for real timings.
+ */
+export async function open(file, { width = 800, height = 600, gpu = false } = {}) {
   const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe']
     .find(existsSync);
   if (!chrome) throw new Error('Chrome not found');
@@ -18,7 +21,8 @@ export async function open(file, { width = 800, height = 600 } = {}) {
   const profile = mkdtempSync(path.join(tmpdir(), 'wavelit-headless-'));
   const proc = spawn(chrome, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
-    '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files', '--disable-web-security',
+    ...(gpu ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+    '--allow-file-access-from-files', '--disable-web-security',
     '--no-first-run', '--disable-gpu-watchdog', 'about:blank',
   ], { stdio: 'ignore' });
 

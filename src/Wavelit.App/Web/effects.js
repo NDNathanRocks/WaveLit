@@ -125,7 +125,10 @@ void mainImage(out vec4 o, in vec2 fc) {
 
     frame(now) {
       this.raf = requestAnimationFrame(this.onFrame);
-      if (now - this.last < 45) return; // ~20 updates/s is plenty for a movement this slow
+      // ~20 updates/s is plenty for a movement this slow; counted on the page's frame clock, so the drift moves on
+      // the same refreshes as the overlays above it (never an extra frame in between).
+      const clock = window.WavelitFrameClock;
+      if (clock ? !clock.due(now, 20) : now - this.last < 45) return;
       this.last = now;
       this.apply();
     }
@@ -157,7 +160,9 @@ void mainImage(out vec4 o, in vec2 fc) {
     const canvas = document.createElement('canvas');
     canvas.className = 'layer overlay';
     container.appendChild(canvas);
-    const program = { name, overlay: true, passes: [{ type: 'image', code, inputs: [] }] };
+    // Only Fireflies changes little enough between frames for the calm rate (measured like the overlays in interact.js);
+    // Snow, Rain and Dust move fast and always run at full rate.
+    const program = { name, overlay: true, calm: name === 'fireflies', passes: [{ type: 'image', code, inputs: [] }] };
     const runtime = new window.WavelitShaderRuntime(canvas, program, getOptions, getPixelSize, getView, timeline);
     return {
       start: () => runtime.start(),

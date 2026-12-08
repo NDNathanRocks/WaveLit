@@ -162,9 +162,14 @@
     function frame(now) {
       raf = 0;
       if (paused || !motion) return;
-      if (now && now - lastDrawn < MIN_FRAME_MS) { raf = requestAnimationFrame(frame); return; }
+      // Drawn on the page's frame clock, on the same refreshes as the wallpaper (an extra frame in between would make
+      // the whole page present again); without it, at most ~66 times a second.
+      const clock = window.WavelitFrameClock;
+      if (now && (clock ? !clock.due(now, 60) : now - lastDrawn < MIN_FRAME_MS)) { raf = requestAnimationFrame(frame); return; }
       lastDrawn = now || 0;
       if (!active()) { rest(); idle = setTimeout(() => { idle = 0; if (!paused) frame(); }, IDLE_CHECK_MS); return; }
+      // Moving widgets keep the page at full rate.
+      if (clock && now) clock.wake(now, 300);
       const v = opts.getView();
       let cursor = null;
       if (motion.follow && window.WavelitPointer) {

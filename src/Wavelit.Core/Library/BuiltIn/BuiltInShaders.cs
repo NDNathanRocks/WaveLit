@@ -898,6 +898,14 @@ public static class BuiltInShaders
 
     public const string DefaultItemId = "builtin-aurora";
 
+    /// <summary>
+    /// Built-ins calm enough to render at the page's calm rate while nothing interacts: at 1080p, 99.9% of pixels change
+    /// by at most 15/255 between frames 1/37.5 s apart (measured on 2026-12-08 with a headless render). Synthwave Sunset,
+    /// Warp Stars, Topographic, Synthwave Drive, Neon Bars, Night Circuit and Arcane Surge move faster: always full rate.
+    /// </summary>
+    public static readonly IReadOnlyList<string> CalmKeys =
+        ["aurora", "liquid", "nebula", "silk", "bokeh", "ocean", "rainglass", "lava", "mesh", "clouds", "ink", "skyline", "moonlake", "resonance"];
+
     public static IReadOnlyList<WallpaperItem> Items { get; } = Definitions.Select(d => new WallpaperItem
     {
         Id = "builtin-" + d.Key,
@@ -920,6 +928,6 @@ public static class BuiltInShaders
     public static ShaderProgram? Program(string key)
     {
         var def = Definitions.FirstOrDefault(d => d.Key == key);
-        return def.Code is null ? null : new ShaderProgram(def.Title, [new ShaderPass("image", def.Code, null, [])]);
+        return def.Code is null ? null : new ShaderProgram(def.Title, [new ShaderPass("image", def.Code, null, [])], Calm: CalmKeys.Contains(key));
     }
 }
