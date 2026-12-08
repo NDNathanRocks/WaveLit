@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "name": "Synthwave Drive",
+  "author": "Wavelit",
+  "description": "Neon highway that pulses with your music, with a glowing clock.",
+  "wallpaper": {
+    "kind": "Shader",
+    "source": "builtin",
+    "title": "Synthwave Drive",
+    "author": "Wavelit",
+    "authorUrl": null,
+    "pageUrl": null,
+    "license": "Included with Wavelit",
+    "thumbnailUrl": null,
+    "remoteUrl": null,
+    "width": null,
+    "height": null,
+    "durationSeconds": null,
+    "sourceRef": null,
+    "shaderId": "synthdrive",
+    "shaderCode": null,
+    "effect": null,
+    "madeWith": null,
+    "imageEntry": null
+  },
+  "overlays": [
+    {
+      "style": "bokeh",
+      "amount": 0.35,
+      "color": "auto",
+      "clickBursts": true,
+      "size": 0.5,
+      "speed": 0.5,
+      "response": "gentle",
+      "opacity": 1,
+      "music": true
+    }
+  ],
+  "customOverlays": {},
+  "widgets": {
+    "on": true,
+    "items": [
+      {
+        "id": "clock",
+        "kind": "clock",
+        "monitorId": null,
+        "x": 0.5,
+        "y": 0.4,
+        "align": "center",
+        "font": "bahnschrift",
+        "weight": 300,
+        "size": 14,
+        "color": "#FF5AD9",
+        "opacity": 0.92,
+        "spacing": 0,
+        "upper": false,
+        "italic": false,
+        "effect": "glow",
+        "format": "24",
+        "text": null
+      },
+      {
+        "id": "date",
+        "kind": "date",
+        "monitorId": null,
+        "x": 0.5,
+        "y": 0.54,
+        "align": "center",
+        "font": "bahnschrift",
+        "weight": 400,
+        "size": 2,
+        "color": "#6DF3FF",
+        "opacity": 0.92,
+        "spacing": 0.4,
+        "upper": true,
+        "italic": false,
+        "effect": "glow",
+        "format": "long",
+        "text": null
+      }
+    ],
+    "followCursor": false,
+    "pulseWithMusic": false
+  }
+}

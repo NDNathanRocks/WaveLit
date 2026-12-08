@@ -10,8 +10,174 @@
     <local:NoticeSeverityConverter x:Key="NoticeSeverity" />
     <local:InverseBoolConverter x:Key="InverseBool" />
 
+    <!-- ============================================================ Design tokens (round 11)
+         One calm, cool-neutral dark surface ramp and one accent (applied in App.xaml.cs). No gradients on the app's
+         chrome: depth comes from three surface steps and hairline strokes, so the wallpapers are the colourful part. -->
+    <Color x:Key="WlBase">#0B0C10</Color>
+    <Color x:Key="WlSurface">#111218</Color>
+    <Color x:Key="WlRaised">#17181F</Color>
+    <Color x:Key="WlRaisedHover">#1D1E27</Color>
+    <SolidColorBrush x:Key="WlBaseBrush" Color="{StaticResource WlBase}" />
+    <SolidColorBrush x:Key="WlSurfaceBrush" Color="{StaticResource WlSurface}" />
+    <SolidColorBrush x:Key="WlRaisedBrush" Color="{StaticResource WlRaised}" />
+    <SolidColorBrush x:Key="WlRaisedHoverBrush" Color="{StaticResource WlRaisedHover}" />
+    <SolidColorBrush x:Key="WlStrokeBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="WlStrokeStrongBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="WlMutedBrush" Color="#8D90A0" />
+    <SolidColorBrush x:Key="WlScrimBrush" Color="#C80B0C10" />
+
+    <!-- WPF-UI's theme brushes, re-pointed at the ramp above so every existing card, button and input follows it. -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="{StaticResource WlBase}" />
+    <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="{StaticResource WlSurface}" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="{StaticResource WlRaised}" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="{StaticResource WlRaisedHover}" />
+    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#1F2029" />
+    <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#272833" />
+    <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#1A1B23" />
+    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#16FFFFFF" />
+    <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#10FFFFFF" />
+    <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#A3A6B4" />
+    <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#7C7F8E" />
+
+    <FontFamily x:Key="WlDisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+
+    <!-- Keyboard focus (Tab) only; a mouse click doesn't draw it. -->
+    <Style x:Key="WlFocusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-2" RadiusX="9" RadiusY="9" StrokeThickness="2" Stroke="{DynamicResource FocusStrokeColorOuterBrush}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Navigation rail: quiet rows, a small accent bar and a soft fill on the current page. -->
+    <Style x:Key="NavItemStyle" TargetType="ListBoxItem">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource WlFocusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <StackPanel>
+                        <TextBlock x:Name="Group" Text="{Binding Group}" Margin="14,18,0,6" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{StaticResource WlMutedBrush}" Visibility="Collapsed" />
+                        <Border x:Name="Row" Height="38" CornerRadius="8" Margin="0,1" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <Grid>
+                                <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" Margin="1,0,0,0"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0" />
+                                <StackPanel Orientation="Horizontal" Margin="14,0,8,0" VerticalAlignment="Center">
+                                    <ui:SymbolIcon x:Name="Icon" Symbol="{Binding Icon}" FontSize="18" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock x:Name="Label" Text="{Binding Label}" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding HasGroup}" Value="True">
+                            <Setter TargetName="Group" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="#0DFFFFFF" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="#14FFFFFF" />
+                            <Setter TargetName="Bar" Property="Opacity" Value="1" />
+                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                            <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- "Advanced": expert settings, collapsed by default (a quiet row with a chevron, not a card). -->
+    <Style x:Key="AdvancedExpander" TargetType="Expander">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <StackPanel>
+                        <ToggleButton x:Name="Toggle" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      Cursor="Hand" Focusable="True" HorizontalAlignment="Stretch" AutomationProperties.Name="{TemplateBinding Header}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="B" Padding="14,12" CornerRadius="10" Background="#0AFFFFFF" BorderBrush="{StaticResource WlStrokeBrush}" BorderThickness="1">
+                                        <DockPanel>
+                                            <ui:SymbolIcon x:Name="Chevron" DockPanel.Dock="Right" Symbol="ChevronDown20" FontSize="16" RenderTransformOrigin="0.5,0.5"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                                
+                                            </ui:SymbolIcon>
+                                            <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Wrench24" FontSize="18" Margin="0,0,12,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" FontWeight="SemiBold" FontSize="14" />
+                                                <TextBlock Text="For tinkerers. Everything works without touching these." FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="B" Property="Background" Value="#12FFFFFF" />
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Chevron" Property="Symbol" Value="ChevronUp20" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="Content" Visibility="Collapsed" Margin="0,8,0,0" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Content" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A raised surface (cards, panels). -->
+    <Style x:Key="Surface" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource WlRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource WlStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="18" />
+    </Style>
+
+    <!-- Small uppercase label above a group of things ("TRY A SETUP"). -->
+    <Style x:Key="Eyebrow" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource WlMutedBrush}" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+
+    <!-- A tag pill on setup cards. -->
+    <Style x:Key="Tag" TargetType="Border">
+        <Setter Property="Background" Value="#14FFFFFF" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+
     <Style x:Key="PageTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontFamily" Value="{StaticResource WlDisplayFont}" />
+        <Setter Property="FontSize" Value="30" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
@@ -24,9 +190,10 @@
     </Style>
 
     <Style x:Key="SectionHeader" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="{StaticResource WlDisplayFont}" />
+        <Setter Property="FontSize" Value="16" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,24,0,8" />
+        <Setter Property="Margin" Value="0,28,0,10" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
@@ -134,13 +301,13 @@
     </Style>
 
     <DataTemplate x:Key="WallpaperCard" DataType="{x:Type vm:CardViewModel}">
-        <Border x:Name="Root" Width="280" Height="214" CornerRadius="10"
+        <Border x:Name="Root" Width="280" Height="214" CornerRadius="12"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                 ToolTip="{Binding Attribution}">
             <Grid>
                 <Grid.Clip>
-                    <RectangleGeometry Rect="0,0,278,212" RadiusX="9" RadiusY="9" />
+                    <RectangleGeometry Rect="0,0,278,212" RadiusX="11" RadiusY="11" />
                 </Grid.Clip>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="156" />
@@ -270,5 +437,43 @@
                 </StackPanel>
             </StackPanel>
         </Border>
+    </DataTemplate>
+    <!-- A setup card (Home and Community): a big preview, the name, who made it, and one action. -->
+    <DataTemplate x:Key="SetupCardTemplate" DataType="{x:Type vm:SetupCard}">
+        <Border x:Name="Root" Width="300" Margin="0,0,16,16" CornerRadius="12" Background="{StaticResource WlRaisedBrush}"
+                BorderBrush="{StaticResource WlStrokeBrush}" BorderThickness="1" ClipToBounds="False">
+            <StackPanel>
+                <Grid Height="169">
+                    <Grid.Clip>
+                        <RectangleGeometry Rect="0,0,298,169" RadiusX="11" RadiusY="11" />
+                    </Grid.Clip>
+                    <Rectangle Fill="#15161D" />
+                    <Image Source="{Binding Preview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <ui:ProgressRing IsIndeterminate="True" Width="28" Height="28"
+                                     Visibility="{Binding IsApplying, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+                <Grid Margin="14,12,12,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Byline}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource WlMutedBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <ui:Button Grid.Column="1" Appearance="Primary" Content="Use" Padding="16,6" Command="{Binding UseCommand}"
+                               AutomationProperties.Name="{Binding Name, StringFormat='Use the {0} setup'}" />
+                </Grid>
+            </StackPanel>
+            <Border.ToolTip>
+                <ToolTip Content="{Binding Description}" MaxWidth="320" />
+            </Border.ToolTip>
+        </Border>
+        <DataTemplate.Triggers>
+            <Trigger SourceName="Root" Property="IsMouseOver" Value="True">
+                <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource WlStrokeStrongBrush}" />
+                <Setter TargetName="Root" Property="Background" Value="{StaticResource WlRaisedHoverBrush}" />
+            </Trigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 </ResourceDictionary>

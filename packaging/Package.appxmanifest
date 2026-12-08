@@ -62,6 +62,15 @@
             <desktop:ExecutionAlias Alias="wavelit.exe" />
           </uap3:AppExecutionAlias>
         </uap3:Extension>
+        <!-- Shared setups: double-clicking a .wavelit file opens it in Wavelit, which asks before applying it. -->
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="wavelitsetup">
+            <uap:DisplayName>Wavelit setup</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/x-wavelit">.wavelit</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
         <!-- Start with Windows (Settings → Start with Windows). Off until the user turns it on; Windows shows it in
              Settings → Apps → Startup. TaskId must match StartupRegistration.TaskId. -->
         <desktop:Extension Category="windows.startupTask" Executable="Wavelit.exe" EntryPoint="Windows.FullTrustApplication">

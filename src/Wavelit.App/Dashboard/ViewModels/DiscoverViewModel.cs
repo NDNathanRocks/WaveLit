@@ -274,6 +274,10 @@ public sealed partial class DiscoverViewModel : ObservableObject, IDisposable
     {
         try { return await work(); }
         catch (LibrarySourceException ex) { errors.Add(ex.Message); return null; }
+        catch (OperationCanceledException) { throw; }
+        // Anything else stays with its own source: the other sources' results still show (one slow source used to
+        // abort the whole page).
+        catch (Exception ex) { errors.Add(ex.Message); return null; }
     }
 
     private sealed record ShaderIds(IReadOnlyList<string> Ids, int Total);

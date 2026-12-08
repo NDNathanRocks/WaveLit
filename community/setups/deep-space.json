@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "name": "Deep Space",
+  "author": "Wavelit",
+  "description": "A slow nebula with stardust that parts around the cursor and soft light rays.",
+  "wallpaper": {
+    "kind": "Shader",
+    "source": "builtin",
+    "title": "Nebula",
+    "author": "Wavelit",
+    "authorUrl": null,
+    "pageUrl": null,
+    "license": "Included with Wavelit",
+    "thumbnailUrl": null,
+    "remoteUrl": null,
+    "width": null,
+    "height": null,
+    "durationSeconds": null,
+    "sourceRef": null,
+    "shaderId": "nebula",
+    "shaderCode": null,
+    "effect": null,
+    "madeWith": null,
+    "imageEntry": null
+  },
+  "overlays": [
+    {
+      "style": "stardust",
+      "amount": 0.5,
+      "color": "auto",
+      "clickBursts": true,
+      "size": 0.5,
+      "speed": 0.5,
+      "response": "gentle",
+      "opacity": 1,
+      "music": false
+    },
+    {
+      "style": "lightrays",
+      "amount": 0.3,
+      "color": "auto",
+      "clickBursts": true,
+      "size": 0.5,
+      "speed": 0.5,
+      "response": "gentle",
+      "opacity": 1,
+      "music": false
+    }
+  ],
+  "customOverlays": {},
+  "widgets": {
+    "on": true,
+    "items": [
+      {
+        "id": "clock",
+        "kind": "clock",
+        "monitorId": null,
+        "x": 0.97,
+        "y": 0.065,
+        "align": "right",
+        "font": "segoe",
+        "weight": 300,
+        "size": 3.4,
+        "color": "#FFFFFF",
+        "opacity": 0.92,
+        "spacing": 0,
+        "upper": false,
+        "italic": false,
+        "effect": "shadow",
+        "format": "24",
+        "text": null
+      },
+      {
+        "id": "date",
+        "kind": "date",
+        "monitorId": null,
+        "x": 0.97,
+        "y": 0.11,
+        "align": "right",
+        "font": "segoe",
+        "weight": 400,
+        "size": 1.35,
+        "color": "#FFFFFF",
+        "opacity": 0.8,
+        "spacing": 0,
+        "upper": false,
+        "italic": false,
+        "effect": "shadow",
+        "format": "weekday",
+        "text": null
+      }
+    ],
+    "followCursor": false,
+    "pulseWithMusic": false
+  }
+}

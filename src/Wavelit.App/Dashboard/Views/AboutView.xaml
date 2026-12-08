@@ -34,6 +34,16 @@
                 </ui:CardControl.Header>
                 <ui:Button Content="shadertoy.com" Appearance="Transparent" Command="{Binding OpenLinkCommand}" CommandParameter="https://www.shadertoy.com" />
             </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon WeatherPartlyCloudyDay24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Weather" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                   Text="Forecasts from the Norwegian Meteorological Institute (MET Norway), CC BY 4.0. Place search by OpenStreetMap Nominatim, © OpenStreetMap contributors (ODbL)." />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:Button Content="api.met.no" Appearance="Transparent" Command="{Binding OpenLinkCommand}" CommandParameter="https://api.met.no" />
+            </ui:CardControl>
             <ui:CardControl Icon="{ui:SymbolIcon Code24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
                     <StackPanel>

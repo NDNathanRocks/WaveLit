@@ -1,6 +1,6 @@
 # Wavelit Privacy Policy
 
-_Last updated: 13 November 2026_
+_Last updated: 8 December 2026_
 
 Wavelit is a live-wallpaper app for Windows. This policy explains what data it handles.
 
@@ -35,7 +35,23 @@ The clock, date, greeting and title you put on the desktop are drawn by Wavelit 
 
 If you choose a taskbar option on the Desktop page (icon alignment), Wavelit changes Windows' own per-user taskbar settings. It first saves your previous values in `taskbar-original.json` in the same folder, and puts them back when you turn the option off or quit Wavelit (unless you chose "Keep after quitting"). Wavelit can also apply a see-through taskbar look by editing the appearance section of **TranslucentTB**'s own settings file (only when you pick a look); your original TranslucentTB settings are saved first, and "Undo my changes" restores them. Nothing is injected into Windows Explorer and no administrator rights are used. The Microsoft Store version doesn't offer these taskbar options, because Windows keeps Store apps from changing other apps' settings.
 
+**Notes and to-do lists** you put on the desktop are kept only in Wavelit's settings file on your PC.
+
+**The focus timer** runs on your PC; its state (phase, time left, sessions done today) is kept in the same settings file.
+
+**The weather widget** only works after you pick a place by typing a city name. That search text is sent to OpenStreetMap's Nominatim service to find the place. The place's name and its coordinates (rounded to about 1 km) are then kept in your settings, and every 30 minutes, while a weather widget is on, those rounded coordinates are sent to the Norwegian Meteorological Institute (MET Norway) to get the forecast. Wavelit never detects your location by itself.
+
+**The "Now playing" widget** reads the title, artist and cover art of whatever media app is playing (through Windows' own media controls), only while that widget is on, and shows it on your desktop. Its buttons send play, pause, next and previous to that app. Nothing about what you play is stored or sent anywhere.
+
 If you turn on **Start with Windows** in the Store version, Wavelit asks Windows to register its startup task, which you can see and switch off under Settings → Apps → Startup.
+
+## Sharing setups and the Community page
+
+**Share setup** saves a `.wavelit` file where you choose. It contains the setup's name, your wallpaper (a reference to a built-in or online wallpaper, the shader code, or your picture file if the wallpaper is a picture on your PC), your overlays, your widgets and the text in them (for example your to-do list), and a small picture of your wallpaper with its widgets (your icons and windows aren't in it). Your weather place isn't included. Check your to-do list and other widget text before sharing the file. Videos from your PC and web pages are never included. Wavelit doesn't upload the file anywhere: you decide whom to send it to.
+
+**Share yours** on the Community page also opens a submission form on GitHub in your browser. Nothing is sent until you submit that form yourself, and submissions on GitHub are public.
+
+**The Community page** downloads the list of shared setups, their previews and the setups you choose to use from the project's GitHub repository (`raw.githubusercontent.com`). These are plain downloads: nothing about you is sent besides the usual web request. Every setup you open, from the Community page or from a file, is checked by Wavelit before anything is applied, and Wavelit asks you first.
 
 ## Reporting AI-made content
 
@@ -57,6 +73,9 @@ Wavelit only connects to these services when you use the matching feature. Like 
 | Pollinations (`image.pollinations.ai`) | You create with **Quick try** | Your prompt and the image size |
 | Cloudflare Workers AI (`api.cloudflare.com`) | You create with **Cloudflare** (pictures or shaders) | Your prompt and options, the image size, for shaders Wavelit's shader instructions plus the previous shader code and its error messages when fixing or refining, and your Cloudflare account ID and token |
 | Anthropic (`api.anthropic.com`) | You make a live wallpaper or overlay with **Claude** in the Studio, or test your key in Settings | Your prompt and options, Wavelit's shader instructions, the previous shader code and its error messages when fixing or refining, and your Anthropic API key. Anthropic bills your own account. |
+| OpenStreetMap Nominatim (`nominatim.openstreetmap.org`) | You search for a place for the weather widget | Your search text |
+| MET Norway (`api.met.no`) | A weather widget is on (every 30 minutes) | The place's coordinates, rounded to about 1 km |
+| GitHub (`raw.githubusercontent.com`) | You open the Community page | Nothing besides the download request |
 | Hugging Face (`huggingface.co`) | You download the optional Local AI pack | A normal file download (no prompts, nothing about you) |
 | Web pages you add | You set a web page as wallpaper | Normal web browsing requests to that site |
 
@@ -64,7 +83,7 @@ Wavelit only connects to these services when you use the matching feature. Like 
 
 **"Any AI chat"** in the Studio sends nothing: Wavelit copies a prompt to your clipboard, and you choose where to paste it. No screenshots, files or other data are ever sent to an AI service, and AI-written shaders are only run as graphics code on your PC after Wavelit has checked them.
 
-These services have their own privacy policies: [Wallhaven](https://wallhaven.cc/privacy), [Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy), [NASA](https://www.nasa.gov/privacy/), [Openverse](https://openverse.org/privacy), [Pixabay](https://pixabay.com/service/privacy/), [Pexels](https://www.pexels.com/privacy-policy/), [Shadertoy](https://www.shadertoy.com/terms), [Pollinations](https://pollinations.ai), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Anthropic](https://www.anthropic.com/legal/privacy) and [Hugging Face](https://huggingface.co/privacy).
+These services have their own privacy policies: [Wallhaven](https://wallhaven.cc/privacy), [Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy), [NASA](https://www.nasa.gov/privacy/), [Openverse](https://openverse.org/privacy), [Pixabay](https://pixabay.com/service/privacy/), [Pexels](https://www.pexels.com/privacy-policy/), [Shadertoy](https://www.shadertoy.com/terms), [Pollinations](https://pollinations.ai), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Anthropic](https://www.anthropic.com/legal/privacy), [OpenStreetMap](https://osmfoundation.org/wiki/Privacy_Policy), [MET Norway](https://www.met.no/en/About-us/privacy), [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Hugging Face](https://huggingface.co/privacy).
 
 ## Children
 

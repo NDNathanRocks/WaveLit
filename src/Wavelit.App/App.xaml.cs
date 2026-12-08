@@ -44,13 +44,16 @@ public partial class App : Application
         bool quitRequested = e.Args.Contains("--quit"); // used by installers/uninstallers
         bool snapshotRequested = e.Args.Contains("--snapshot"); // diagnostics: logs/snapshot.png of every wallpaper
         bool statsRequested = e.Args.Contains("--frame-stats"); // diagnostics: frame pacing of every wallpaper, to the log
+        // A double-clicked .wavelit setup (Explorer passes its path; the Store build's file association does the same).
+        string? setupPath = e.Args.FirstOrDefault(a => a.EndsWith(Wavelit.Core.Sharing.SetupFile.Extension, StringComparison.OrdinalIgnoreCase) && File.Exists(a));
         _singleInstance = new SingleInstance();
         if (!_singleInstance.IsFirst || quitRequested || snapshotRequested || statsRequested)
         {
             if (!_singleInstance.IsFirst)
                 SingleInstance.SignalFirstInstance(quitRequested ? SingleInstance.QuitCommand
                     : snapshotRequested ? SingleInstance.SnapshotCommand
-                    : statsRequested ? SingleInstance.FrameStatsCommand : SingleInstance.ActivateCommand);
+                    : statsRequested ? SingleInstance.FrameStatsCommand
+                    : setupPath is not null ? SingleInstance.OpenPrefix + Path.GetFullPath(setupPath) : SingleInstance.ActivateCommand);
             _singleInstance.Dispose();
             Shutdown();
             return;
@@ -85,7 +88,7 @@ public partial class App : Application
             });
         }
         var wallpapers = _services.GetRequiredService<WallpaperService>();
-        _tray = new TrayService(wallpapers, _services.GetRequiredService<LibraryStore>(), OpenDashboard, () => _ = QuitAsync());
+        _tray = new TrayService(wallpapers, _services.GetRequiredService<LibraryStore>(), () => OpenDashboard(), () => _ = QuitAsync());
         bool startWithWindows = settings.Current.StartWithWindows;
         // Settings change on any thread; the tray notification belongs on the UI thread.
         settings.Changed += (_, s) =>
@@ -104,6 +107,7 @@ public partial class App : Application
             if (command == SingleInstance.QuitCommand) _ = QuitAsync();
             else if (command == SingleInstance.SnapshotCommand) _ = wallpapers.SaveSnapshotAsync();
             else if (command == SingleInstance.FrameStatsCommand) wallpapers.LogFrameStats();
+            else if (command.StartsWith(SingleInstance.OpenPrefix, StringComparison.Ordinal)) OpenDashboard(command[SingleInstance.OpenPrefix.Length..]);
             else OpenDashboard();
         }));
         _ = _services.GetRequiredService<LibraryActions>().TrimCacheAsync();
@@ -111,10 +115,13 @@ public partial class App : Application
         if (e.Args.Contains("--soak")) StartSoakLog(paths, wallpapers);
         _services.GetRequiredService<CreateService>().ClearPending();
         _services.GetRequiredService<SetupMemoryService>();
+        var live = _services.GetRequiredService<WidgetLiveService>();
+        live.PhaseEnded += (_, n) => _tray.Inform(n.Title, n.Message);
         _services.GetRequiredService<DayNightService>().Start();
         _services.GetRequiredService<LocalAiService>().ResumeIfWanted();
+        _pendingSetup = setupPath;
         if (firstRun) ShowWelcome(paths);
-        else if (!e.Args.Contains(StartupRegistration.BackgroundArg) && !StartedByWindows()) OpenDashboard();
+        else if (setupPath is not null || (!e.Args.Contains(StartupRegistration.BackgroundArg) && !StartedByWindows())) OpenDashboard(setupPath);
 
         SessionEnding += (_, _) => _ = QuitAsync();
     }
@@ -177,6 +184,11 @@ public partial class App : Application
         services.AddSingleton<StudioHistory>();
         services.AddSingleton<ShaderStudioServices>();
         services.AddSingleton<SetupMemoryService>();
+        services.AddSingleton<Wavelit.Core.Desktop.WeatherClient>();
+        services.AddSingleton<MediaSessionWatcher>();
+        services.AddSingleton<WidgetLiveService>();
+        services.AddSingleton<CommunityService>();
+        services.AddSingleton<SetupSharing>();
         services.AddSingleton<DayNightService>();
         services.AddSingleton<TaskbarService>();
 
@@ -189,7 +201,10 @@ public partial class App : Application
             var ctx = new DashboardContext(wallpapers, sp.GetRequiredService<ThumbnailLoader>(),
                 sp.GetRequiredService<LibraryActions>(), sp.GetRequiredService<SettingsStore>(), sp.GetRequiredService<LibraryStore>());
             var localAi = sp.GetRequiredService<LocalAiService>();
+            var community = new CommunityViewModel(ctx, sp.GetRequiredService<CommunityService>(), new SetupActions(ctx, sp.GetRequiredService<SetupSharing>()));
             return new MainViewModel(ctx,
+                new HomeViewModel(ctx, community, wallpapers),
+                community,
                 new DiscoverViewModel(ctx, sp.GetServices<IWallpaperSource>(), sp.GetRequiredService<ShadertoyClient>(), sp.GetRequiredService<CreateService>()),
                 new StudioViewModel(ctx,
                     new CreateViewModel(ctx, sp.GetRequiredService<CreateService>(), new LocalAiViewModel(localAi, paths), sp.GetRequiredService<SecretStore>()),
@@ -197,7 +212,7 @@ public partial class App : Application
                 new LibraryViewModel(ctx, wallpapers),
                 new DisplaysViewModel(ctx, wallpapers),
                 new OverlaysViewModel(ctx, paths),
-                new DesktopViewModel(ctx, sp.GetRequiredService<TaskbarService>(), paths),
+                new DesktopViewModel(ctx, sp.GetRequiredService<TaskbarService>(), paths, sp.GetRequiredService<WeatherClient>()),
                 new SettingsViewModel(ctx, sp.GetRequiredService<SecretStore>(), sp.GetRequiredService<PexelsClient>(),
                     sp.GetRequiredService<ShadertoyClient>(), sp.GetRequiredService<MediaCache>(), paths,
                     sp.GetServices<IWallpaperSource>().OfType<PixabaySource>().Single(), sp.GetRequiredService<IHttpClientFactory>(),
@@ -251,6 +266,19 @@ public partial class App : Application
                 c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
             })
             .RemoveAllLoggers();
+        // MET Norway and Nominatim both require an identifying User-Agent (it names the app and its repository).
+        services.AddHttpClient(Wavelit.Core.Desktop.WeatherClient.HttpClientName, c =>
+            {
+                c.Timeout = TimeSpan.FromSeconds(15);
+                c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+            })
+            .RemoveAllLoggers();
+        services.AddHttpClient(CommunityService.HttpClientName, c =>
+            {
+                c.Timeout = TimeSpan.FromSeconds(30);
+                c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+            })
+            .RemoveAllLoggers();
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
@@ -266,9 +294,13 @@ public partial class App : Application
         welcome.Show();
     }
 
-    private void OpenDashboard()
+    private string? _pendingSetup;
+
+    private void OpenDashboard(string? setupPath = null)
     {
         if (_shuttingDown || _services is null) return;
+        setupPath ??= _pendingSetup;
+        _pendingSetup = null;
         if (_dashboard is null)
         {
             _dashboard = new DashboardWindow(_services.GetRequiredService<Func<MainViewModel>>()());
@@ -282,6 +314,7 @@ public partial class App : Application
         }
         if (_dashboard.WindowState == WindowState.Minimized) _dashboard.WindowState = WindowState.Normal;
         _dashboard.Activate();
+        if (setupPath is not null && File.Exists(setupPath)) _ = _dashboard.OpenSetupAsync(setupPath);
     }
 
     private async Task QuitAsync()

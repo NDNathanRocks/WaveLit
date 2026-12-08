@@ -44,7 +44,13 @@ public sealed partial record DesktopWidget(
     string? Text = null)
 {
     public const string Clock = "clock", Date = "date", Title = "title", Greeting = "greeting", Divider = "divider";
-    public static readonly IReadOnlyList<string> Kinds = [Clock, Date, Title, Greeting, Divider];
+    /// <summary>Card widgets (round 11): a note or checklist, the focus timer, the weather and what's playing.</summary>
+    public const string Note = "note", Timer = "timer", Weather = "weather", Music = "music";
+    public static readonly IReadOnlyList<string> Kinds = [Clock, Date, Title, Greeting, Divider, Note, Timer, Weather, Music];
+    /// <summary>Widgets drawn as a soft card (they have buttons or several lines).</summary>
+    public static readonly IReadOnlyList<string> CardKinds = [Note, Timer, Weather, Music];
+    public static readonly IReadOnlyList<string> WeatherFormats = ["c", "f"];
+    public const int MaxNote = 1000;
     public static readonly IReadOnlyList<string> Aligns = ["left", "center", "right"];
     public static readonly IReadOnlyList<string> Effects = ["none", "shadow", "glow"];
     public static readonly IReadOnlyList<string> ClockFormats = ["24", "24s", "12", "12s", "stack"];
@@ -52,6 +58,9 @@ public sealed partial record DesktopWidget(
     public const int MaxText = 80;
 
     [JsonIgnore] public bool ShowsSeconds => Kind == Clock && Format.EndsWith('s');
+    [JsonIgnore] public bool IsCard => CardKinds.Contains(Kind);
+    /// <summary>The widget has buttons the user clicks on the desktop (checkboxes, timer, player controls).</summary>
+    [JsonIgnore] public bool WantsClicks => Kind is Timer or Music || Kind == Note && (Text ?? "").Split('\n').Any(l => Checklist.IsBox(l, out _));
 
     public DesktopWidget Normalize()
     {
@@ -60,9 +69,12 @@ public sealed partial record DesktopWidget(
         {
             Clock => ClockFormats.Contains(Format) ? Format : "24",
             Date => DateFormats.Contains(Format) ? Format : "long",
+            Timer => FocusTimer.Presets.Any(p => p.Id == Format) ? Format : "classic",
+            Weather => WeatherFormats.Contains(Format) ? Format : "c",
             _ => "",
         };
-        string? text = Text is null ? null : Text.Length > MaxText ? Text[..MaxText] : Text;
+        int max = kind == Note ? MaxNote : MaxText;
+        string? text = Text is null ? null : Text.Length > max ? Text[..max] : Text;
         return this with
         {
             Id = IdPattern().IsMatch(Id ?? "") ? Id! : "w" + Guid.NewGuid().ToString("N")[..8],
@@ -117,13 +129,21 @@ public static class WidgetFonts
 /// <param name="Taskbar">Taskbar preferences.</param>
 /// <param name="FollowCursor">Widgets lean gently towards the cursor while it is over the desktop (uses the cursor feed; off by default).</param>
 /// <param name="PulseWithMusic">Widgets swell softly on the beat of whatever is playing (uses the audio feed; off by default).</param>
+/// <param name="Place">Where weather widgets show the weather for (null until the user picks a city).</param>
+/// <param name="Focus">The focus timer's state (shared by every timer widget).</param>
 public sealed record DesktopSettings(bool WidgetsOn = false, string Theme = "halo", IReadOnlyList<DesktopWidget>? Widgets = null,
-    TaskbarSettings? Taskbar = null, bool FollowCursor = false, bool PulseWithMusic = false)
+    TaskbarSettings? Taskbar = null, bool FollowCursor = false, bool PulseWithMusic = false,
+    WeatherPlace? Place = null, FocusState? Focus = null)
 {
     public const int MaxWidgets = 12;
 
-    /// <summary>Widgets are shown and want the cursor.</summary>
-    [JsonIgnore] public bool UsesPointer => WidgetsOn && FollowCursor && Items.Count > 0;
+    /// <summary>Widgets are shown and want the cursor (to lean towards it, or for their buttons).</summary>
+    [JsonIgnore] public bool UsesPointer => WidgetsOn && Items.Count > 0 && (FollowCursor || WantsClicks);
+    /// <summary>Some shown widget has buttons (clicks on the desktop must reach the page).</summary>
+    [JsonIgnore] public bool WantsClicks => WidgetsOn && Items.Any(w => w.WantsClicks);
+    [JsonIgnore] public bool ShowsWeather => WidgetsOn && Items.Any(w => w.Kind == DesktopWidget.Weather);
+    [JsonIgnore] public bool ShowsMusic => WidgetsOn && Items.Any(w => w.Kind == DesktopWidget.Music);
+    [JsonIgnore] public bool ShowsTimer => WidgetsOn && Items.Any(w => w.Kind == DesktopWidget.Timer);
     /// <summary>Widgets are shown and listen to the music.</summary>
     [JsonIgnore] public bool UsesAudio => WidgetsOn && PulseWithMusic && Items.Count > 0;
 
@@ -142,6 +162,8 @@ public sealed record DesktopSettings(bool WidgetsOn = false, string Theme = "hal
             Theme = WidgetThemes.Ids.Contains(Theme) ? Theme : "custom",
             Widgets = items,
             Taskbar = (Taskbar ?? new()).Normalize(),
+            Place = Place is { IsValid: true } p ? p.Rounded() : null,
+            Focus = FocusTimer.Normalize(Focus),
         };
     }
 
@@ -180,6 +202,7 @@ public static class WidgetThemes
         ("neon", "Neon", "A glowing magenta clock with a cyan date."),
         ("mono", "Terminal", "Consolas, bottom-left, with seconds."),
         ("minimal", "Corner", "A small time and date in the top-right corner."),
+        ("focus", "Focus desk", "Clock, focus timer, to-do list, weather and what's playing."),
     ];
 
     public static IReadOnlyList<string> Ids { get; } = All.Select(t => t.Id).ToList();
@@ -208,6 +231,16 @@ public static class WidgetThemes
             new("title", DesktopWidget.Title, X: 0.05, Y: 0.79, Align: "left", Font: "mono", Weight: 400, Size: 1.6, Opacity: 0.7, Text: "~ wavelit"),
             new("clock", DesktopWidget.Clock, X: 0.05, Y: 0.84, Align: "left", Font: "mono", Weight: 400, Size: 4.6, Format: "24s"),
             new("date", DesktopWidget.Date, X: 0.05, Y: 0.895, Align: "left", Font: "mono", Weight: 400, Size: 1.6, Format: "iso", Opacity: 0.75),
+        ],
+        "focus" =>
+        [
+            new("clock", DesktopWidget.Clock, X: 0.06, Y: 0.16, Align: "left", Font: "segoe", Weight: 200, Size: 9, Format: "24"),
+            new("date", DesktopWidget.Date, X: 0.062, Y: 0.25, Align: "left", Font: "segoe", Weight: 400, Size: 1.7, Upper: true, Spacing: 0.3, Format: "long", Opacity: 0.85),
+            new("timer", DesktopWidget.Timer, X: 0.062, Y: 0.42, Align: "left", Font: "segoe", Weight: 400, Size: 1.5, Format: "classic"),
+            new("note", DesktopWidget.Note, X: 0.062, Y: 0.66, Align: "left", Font: "segoe", Weight: 400, Size: 1.45,
+                Text: "Today\n[ ] Plan the week\n[ ] Inbox to zero\n[x] Set up Wavelit"),
+            new("weather", DesktopWidget.Weather, X: 0.94, Y: 0.12, Align: "right", Font: "segoe", Weight: 400, Size: 1.5, Format: "c"),
+            new("music", DesktopWidget.Music, X: 0.94, Y: 0.86, Align: "right", Font: "segoe", Weight: 400, Size: 1.45),
         ],
         "minimal" =>
         [

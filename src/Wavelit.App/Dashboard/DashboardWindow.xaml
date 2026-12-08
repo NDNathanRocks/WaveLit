@@ -17,6 +17,8 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  mc:Ignorable="d">
     <ui:FluentWindow.Resources>
+        <DataTemplate DataType="{x:Type vm:HomeViewModel}"><views:HomeView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CommunityViewModel}"><views:CommunityView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DiscoverViewModel}"><views:DiscoverView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:StudioViewModel}"><views:StudioView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:CreateViewModel}"><views:CreateView /></DataTemplate>
@@ -48,37 +50,31 @@
                     <Image Source="/Assets/wavelit-256.png" Width="34" Height="34" />
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Wavelit" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Live wallpapers" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="Your desktop, alive" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>
 
-                <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" Margin="0,12,0,0"
+                <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" Margin="0,12,0,0" Appearance="Transparent"
+                           BorderBrush="{StaticResource WlStrokeBrush}" BorderThickness="1"
                            Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}"
                            Icon="{Binding PauseIcon, Converter={x:Static views:SymbolToIconConverter.Instance}}" />
 
                 <ListBox x:Name="Nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
-                         Background="Transparent" BorderThickness="0"
+                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource NavItemStyle}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          KeyboardNavigation.DirectionalNavigation="Cycle" AutomationProperties.Name="Navigation">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:NavItem}">
-                            <StackPanel Orientation="Horizontal" Margin="4,6">
-                                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="18" />
-                                <TextBlock Text="{Binding Label}" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
+                    <ListBox.Template>
+                        <ControlTemplate TargetType="ListBox">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter /></ScrollViewer>
+                        </ControlTemplate>
+                    </ListBox.Template>
                 </ListBox>
             </DockPanel>
 
             <!-- Page -->
-            <Border Grid.Column="1" CornerRadius="8,0,0,0" BorderThickness="1,1,0,0"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    Background="{DynamicResource LayerFillColorDefaultBrush}">
+            <Border Grid.Column="1" CornerRadius="12,0,0,0" BorderThickness="1,1,0,0"
+                    BorderBrush="{StaticResource WlStrokeBrush}"
+                    Background="{StaticResource WlSurfaceBrush}">
                 <Grid>
                     <ContentControl Content="{Binding SelectedNav.Page}" Focusable="False" />
                     <ui:InfoBar VerticalAlignment="Bottom" Margin="24,0,24,20" IsClosable="True"

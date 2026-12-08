@@ -106,10 +106,7 @@ public sealed class NasaSource(IHttpClientFactory http, ContentGuard guard, ILog
             var data = dataArr[0];
             string? nasaId = Str(data, "nasa_id");
             if (nasaId is null || Str(data, "media_type") != "video" || !Curation.IsScenicNasaTitle(Str(data, "title"))) continue;
-            string? thumb = null;
-            if (it.TryGetProperty("links", out var links))
-                thumb = links.EnumerateArray().Select(l => Https(Str(l, "href"))).FirstOrDefault(h => h?.EndsWith("~large.jpg", StringComparison.OrdinalIgnoreCase) == true)
-                    ?? links.EnumerateArray().Select(l => Https(Str(l, "href"))).FirstOrDefault(h => h is not null && h.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase));
+            string? thumb = it.TryGetProperty("links", out var links) ? NasaThumb(links.EnumerateArray().Select(l => Str(l, "href"))) : null;
             results.Add(new SearchResult(new WallpaperItem
             {
                 Id = "nasa-" + MediaCacheId(nasaId),
@@ -142,6 +139,18 @@ public sealed class NasaSource(IHttpClientFactory http, ContentGuard guard, ILog
             if (await ContentLengthAsync(f.Url, ct).ConfigureAwait(false) is null or <= MaxVideoBytes) sized.Add(f);
         if (sized.Count == 0) throw new LibrarySourceException("This NASA video is a long film (too large to use as a wallpaper).");
         return result with { VideoFiles = sized };
+    }
+
+    /// <summary>
+    /// The picture for a NASA card: the largest preview NASA renders (large, medium, small, thumb), never "~orig",
+    /// which can be tens of megabytes (those cards used to stay blank).
+    /// </summary>
+    internal static string? NasaThumb(IEnumerable<string?> hrefs)
+    {
+        var links = hrefs.Select(Https).OfType<string>().ToList();
+        foreach (var size in new[] { "~large.jpg", "~medium.jpg", "~small.jpg", "~thumb.jpg" })
+            if (links.FirstOrDefault(h => h.EndsWith(size, StringComparison.OrdinalIgnoreCase)) is { } hit) return hit;
+        return null;
     }
 
     internal static List<RemoteVideoFile> ParseAsset(JsonElement root)

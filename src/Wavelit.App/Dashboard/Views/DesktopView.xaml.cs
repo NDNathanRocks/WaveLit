@@ -6,6 +6,16 @@ namespace Wavelit.App.Dashboard.Views;
 
 public partial class DesktopView : UserControl
 {
+    private void OnAddClick(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (AddButton.ContextMenu is { } menu)
+        {
+            menu.PlacementTarget = AddButton;
+            menu.DataContext = DataContext;
+            menu.IsOpen = true;
+        }
+    }
+
     private DesktopViewModel? _vm;
 
     public DesktopView()

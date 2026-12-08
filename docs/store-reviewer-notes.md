@@ -44,6 +44,12 @@ Wavelit is a live-wallpaper app. It shows videos, images, animated shaders or we
 - *Studio, music:* turn on "Reacts to music" (describe) or "Moves to the music" (Overlay Designer). The preview plays a built-in demo beat; nothing is heard.
 - *Desktop page:* turn on "Widgets on the desktop", pick a theme, then drag the clock in the preview. The real desktop updates. Widgets can also lean towards the cursor and pulse with music (both optional). The taskbar section of this page is hidden in the Store build: the source build's taskbar options write Explorer's per-user settings and TranslucentTB's settings file, which MSIX virtualization redirects, so the packaged app explains where to find those settings in Windows instead. Wavelit never injects into Explorer.
 
+**Round 11 features (no key needed).**
+- *Home* is the first page: what's on the desktop now, next steps, and "Try a setup".
+- *Community*: setups (a wallpaper plus overlays plus widgets) that the maintainer has reviewed and published in the project's GitHub repository; a starter set ships inside the package, so the page also works offline. **Use** asks first, validates the setup (no web pages, no local executables, shader code must pass the same lint, URLs must be https) and can be undone from Home. **Share yours** saves a `.wavelit` file (a zip with JSON, a preview JPEG and, for picture wallpapers, the picture) and opens a GitHub issue form in the browser; nothing is uploaded by the app. The package declares a `windows.fileTypeAssociation` for `.wavelit`, so double-clicking a shared setup opens it in Wavelit (which asks before applying it).
+- *Overlays → Layers*: up to four overlays stacked.
+- *Widgets*: **Focus desk** theme, to-do list (tick items on the desktop), focus timer (start, skip and reset on the desktop; a Windows notification when a phase ends), weather (the user types a city; forecasts from MET Norway, no key) and "Now playing" (Windows' own media session API; play/pause/next/previous). Widget clicks are read only over the bare desktop, with the same `GetCursorPos` polling as the overlays (no hooks).
+
 **Capabilities.** `runFullTrust` only. No restricted capabilities are requested; Wavelit's own data stays in its package data folder.
 
 **Privacy.** No telemetry, no account. Network requests go only to the services the user uses (listed in the privacy policy). Privacy policy: https://ndnathanrocks.github.io/WaveLit/privacy-policy

@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "name": "Race Night",
+  "author": "Wavelit",
+  "description": "A street circuit at night: light trails, speed streaks and sparks on the beat.",
+  "wallpaper": {
+    "kind": "Shader",
+    "source": "builtin",
+    "title": "Night Circuit",
+    "author": "Wavelit",
+    "authorUrl": null,
+    "pageUrl": null,
+    "license": "Included with Wavelit",
+    "thumbnailUrl": null,
+    "remoteUrl": null,
+    "width": null,
+    "height": null,
+    "durationSeconds": null,
+    "sourceRef": null,
+    "shaderId": "circuit",
+    "shaderCode": null,
+    "effect": null,
+    "madeWith": null,
+    "imageEntry": null
+  },
+  "overlays": [
+    {
+      "style": "velocity",
+      "amount": 0.5,
+      "color": "auto",
+      "clickBursts": true,
+      "size": 0.5,
+      "speed": 0.5,
+      "response": "gentle",
+      "opacity": 1,
+      "music": true
+    },
+    {
+      "style": "sparks",
+      "amount": 0.35,
+      "color": "auto",
+      "clickBursts": true,
+      "size": 0.5,
+      "speed": 0.5,
+      "response": "gentle",
+      "opacity": 1,
+      "music": false
+    }
+  ],
+  "customOverlays": {},
+  "widgets": {
+    "on": true,
+    "items": [
+      {
+        "id": "clock",
+        "kind": "clock",
+        "monitorId": null,
+        "x": 0.93,
+        "y": 0.4,
+        "align": "right",
+        "font": "bahnschrift",
+        "weight": 700,
+        "size": 17,
+        "color": "#FFFFFF",
+        "opacity": 0.92,
+        "spacing": -0.02,
+        "upper": false,
+        "italic": false,
+        "effect": "shadow",
+        "format": "stack",
+        "text": null
+      },
+      {
+        "id": "date",
+        "kind": "date",
+        "monitorId": null,
+        "x": 0.93,
+        "y": 0.61,
+        "align": "right",
+        "font": "bahnschrift",
+        "weight": 400,
+        "size": 2.2,
+        "color": "#FFFFFF",
+        "opacity": 0.85,
+        "spacing": 0.18,
+        "upper": true,
+        "italic": false,
+        "effect": "shadow",
+        "format": "compact",
+        "text": null
+      }
+    ],
+    "followCursor": false,
+    "pulseWithMusic": false
+  }
+}

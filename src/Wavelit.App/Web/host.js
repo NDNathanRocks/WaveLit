@@ -13,9 +13,10 @@
   let view = null;
   let framing = null;   // framing editor: { zoom, x, y } (centre as a fraction of the canvas), or automatic
   let current = null;
-  let interactive = null;   // the interactive layer (interact.js) over whatever is showing
   let widgets = null;       // desktop widgets (widgets.js) over everything
   let widgetsKey = null;
+  let widgetData = {};      // live values for the card widgets (focus timer, weather, music), kept across rebuilds
+  let pointerDown = false;
   let paused = false;
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -415,29 +416,63 @@
 
   // ---------------------------------------------------------------- interactive layer
 
-  // Keeps the interactive layer in line with the options: created over any wallpaper, recreated when
-  // its settings change, gone when it's off or nothing is showing.
-  function syncInteractive() {
-    const wanted = current && options.interactive && options.interactive.style !== 'off' ? options.interactive : null;
-    const key = wanted ? JSON.stringify(wanted) : null;
-    if (interactive && interactive.key === key) return;
-    if (interactive) {
-      try { interactive.dispose(); } catch (e) { /* already torn down */ }
-      interactive = null;
-    }
-    if (!wanted || !window.WavelitInteractive) return;
-    try {
-      interactive = window.WavelitInteractive.create(wanted, stage, timeline, getOptions, getView, getPixelSize);
-    } catch (err) {
-      // An overlay that can't run (e.g. a Studio overlay this GPU rejects) never takes the wallpaper down with it.
-      interactive = null;
-      const failed = stage.querySelector('canvas.overlay');
-      if (failed) failed.remove();
-      post({ type: 'overlayError', message: describe(err) });
-      return;
-    }
-    if (interactive && !paused) interactive.start();
+  // The overlay layers (up to 4, bottom first): each its own runtime on the page's shared frame clock, created over
+  // any wallpaper, rebuilt only when its own settings change, gone when off or when nothing is showing. One failing
+  // layer (e.g. a Studio overlay this GPU rejects) is dropped on its own and never takes the wallpaper down.
+  const MAX_LAYERS = 4;
+  let layers = [];   // [{ key, handle }]
+
+  function wantedLayers() {
+    if (!current) return [];
+    const list = Array.isArray(options.overlays) ? options.overlays : options.interactive ? [options.interactive] : [];
+    return list.filter(l => l && typeof l.style === 'string' && l.style !== 'off').slice(0, MAX_LAYERS);
   }
+
+  function syncInteractive() {
+    const wanted = wantedLayers();
+    const keys = wanted.map(l => JSON.stringify(l));
+    if (keys.length === layers.length && keys.every((k, i) => layers[i].key === k)) return;
+    // Keep the layers whose settings are unchanged (in any position); dispose the rest.
+    const keep = new Map();
+    for (const l of layers) {
+      if (keys.includes(l.key) && !keep.has(l.key)) keep.set(l.key, l);
+      else disposeLayer(l);
+    }
+    const next = [];
+    wanted.forEach((settings, i) => {
+      const key = keys[i];
+      let layer = keep.get(key);
+      if (layer) { keep.delete(key); next.push(layer); return; }
+      if (!window.WavelitInteractive) return;
+      const before = new Set(stage.querySelectorAll('canvas.overlay'));
+      try {
+        const handle = window.WavelitInteractive.create(settings, stage, timeline, getOptions, getView, getPixelSize);
+        if (!handle) return;
+        layer = { key, handle };
+        next.push(layer);
+        if (!paused) handle.start();
+      } catch (err) {
+        for (const c of stage.querySelectorAll('canvas.overlay')) if (!before.has(c)) c.remove();
+        post({ type: 'overlayError', message: describe(err) });
+      }
+    });
+    for (const l of keep.values()) disposeLayer(l);
+    layers = next;
+    // Stack in order: the first layer sits just above the wallpaper, the last on top.
+    for (const l of layers) if (l.handle.runtime && l.handle.runtime.canvas) stage.appendChild(l.handle.runtime.canvas);
+  }
+
+  function disposeLayer(l) {
+    try { l.handle.dispose(); } catch (e) { /* already torn down */ }
+  }
+
+  // The layers as one handle (start/stop/resize/dispose), so the rest of the page treats them as one overlay.
+  const interactiveAll = {
+    start() { for (const l of layers) l.handle.start(); },
+    stop() { for (const l of layers) l.handle.stop(); },
+    resize() { for (const l of layers) l.handle.resize(); },
+    dispose() { for (const l of layers) disposeLayer(l); layers = []; },
+  };
 
   // ---------------------------------------------------------------- desktop widgets
 
@@ -455,17 +490,14 @@
     widgets = null;
     if (!list.length || !window.WavelitWidgets) return;
     // Motion (lean to the cursor, pulse with the music) needs the view to map the cursor into this window.
-    widgets = window.WavelitWidgets.render(list, document.body, k, { motion, getView });
+    widgets = window.WavelitWidgets.render(list, document.body, k, { motion, getView, data: widgetData });
     if (paused) widgets.pause();
   }
 
   // ---------------------------------------------------------------- commands
 
   function swap(next) {
-    if (interactive) {
-      try { interactive.dispose(); } catch (e) { /* already torn down */ }
-      interactive = null;
-    }
+    interactiveAll.dispose();
     if (current) {
       try { current.dispose(); } catch (e) { /* already torn down */ }
     }
@@ -508,7 +540,7 @@
         case 'resize':
           if (msg.width > 0 && msg.height > 0) pixelSize = { width: msg.width, height: msg.height };
           if (current) current.resize();
-          if (interactive) interactive.resize();
+          interactiveAll.resize();
           syncWidgets(false);
           break;
         case 'view': {
@@ -525,7 +557,7 @@
           // Leaving Extend: carry on from the current moment instead of jumping back to zero.
           if (wasSynced && !isSynced()) resetClock(now);
           if (current) current.resize();
-          if (interactive) interactive.resize();
+          interactiveAll.resize();
           break;
         }
         case 'video':
@@ -551,17 +583,34 @@
         case 'pause':
           setPaused(true);
           if (current) current.pause();
-          if (interactive) interactive.stop();
+          interactiveAll.stop();
           if (widgets) widgets.pause();
           break;
         case 'resume':
           setPaused(false);
           if (current) current.resume();
-          if (interactive) interactive.start();
+          interactiveAll.start();
           if (widgets) widgets.resume();
           break;
-        case 'pointer':
-          if (window.WavelitPointer) window.WavelitPointer.update(msg);
+        case 'pointer': {
+          // Clicks reach the page for widget buttons even with click bursts off; the overlays then never see them.
+          const down = !!msg.down;
+          const pressed = down && !pointerDown && msg.over;
+          pointerDown = down;
+          if (window.WavelitPointer) window.WavelitPointer.update(options.clickBursts === false ? Object.assign({}, msg, { down: false }) : msg);
+          if (pressed && widgets && widgets.hit && Number.isFinite(msg.x) && Number.isFinite(msg.y)) {
+            const v = getView();
+            const k = getPixelSize().width / Math.max(1, window.innerWidth);
+            const target = widgets.hit((msg.x - v.viewport.x) / k, (msg.y - v.viewport.y) / k);
+            if (target) post({ type: 'widget', widget: target.id, action: target.action, line: target.line });
+          }
+          break;
+        }
+        case 'widgetData':   // live values for the card widgets
+          if (msg.data && typeof msg.data === 'object') {
+            widgetData = Object.assign({}, widgetData, msg.data);
+            if (widgets && widgets.setData) widgets.setData(msg.data);
+          }
           break;
         case 'audio':
           if (window.WavelitAudio) window.WavelitAudio.update(msg);

@@ -86,6 +86,47 @@
                 <ui:ToggleSwitch IsChecked="{Binding OnlyThisWallpaper}" AutomationProperties.Name="Only for this wallpaper" />
             </ui:CardControl>
 
+            <!-- Layers: more overlays stacked on top (round 11). -->
+            <StackPanel Visibility="{Binding HasOverlay, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Layers" Style="{StaticResource SectionHeader}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,-4,0,10"
+                           Text="Stack more overlays on top of this one: snow over fireflies, sparks over speed streaks. Up to four in all." />
+                <ItemsControl ItemsSource="{Binding Layers}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:OverlayLayerViewModel}">
+                            <Border Style="{StaticResource Surface}" Padding="14,12" Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="64" Height="40" CornerRadius="6" ClipToBounds="True" Background="#1B1F3B" Margin="0,0,14,0">
+                                        <Image Source="{Binding Style.Thumbnail}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <ComboBox Width="190" Margin="0,0,12,0" DisplayMemberPath="Name"
+                                                  ItemsSource="{Binding DataContext.LayerChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  SelectedItem="{Binding Style}" AutomationProperties.Name="{Binding Title}" />
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="Amount" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Caption}" />
+                                            <Slider Width="140" Minimum="0" Maximum="100" Value="{Binding Amount, Delay=200}" VerticalAlignment="Center"
+                                                    AutomationProperties.Name="Layer amount" />
+                                        </StackPanel>
+                                        <ComboBox Width="130" ItemsSource="{x:Static vm:OverlaysViewModel.Colors}" DisplayMemberPath="Label"
+                                                  SelectedItem="{Binding Color}" AutomationProperties.Name="Layer colour" />
+                                    </WrapPanel>
+                                    <ui:Button Grid.Column="2" Appearance="Transparent" Icon="{ui:SymbolIcon Dismiss20}" ToolTip="Remove this layer"
+                                               Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove layer" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:Button HorizontalAlignment="Left" Icon="{ui:SymbolIcon Add24}" Content="Add a layer"
+                           Command="{Binding AddLayerCommand}" IsEnabled="{Binding CanAddLayer}" />
+            </StackPanel>
+
             <StackPanel Visibility="{Binding HasOverlay, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="Fine-tune" Style="{StaticResource SectionHeader}" />
                 <ui:CardControl Icon="{ui:SymbolIcon Sparkle24}" Margin="0,0,0,4">
@@ -98,56 +139,6 @@
                     <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                             Value="{Binding Amount, Delay=200}" AutomationProperties.Name="Amount" />
                 </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon ResizeLarge24}" Margin="0,0,0,4">
-                    <ui:CardControl.Header>
-                        <TextBlock Text="Size" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </ui:CardControl.Header>
-                    <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
-                            Value="{Binding Size, Delay=200}" AutomationProperties.Name="Size" />
-                </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,4">
-                    <ui:CardControl.Header>
-                        <TextBlock Text="Speed" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </ui:CardControl.Header>
-                    <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
-                            Value="{Binding Speed, Delay=200}" AutomationProperties.Name="Speed" />
-                </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,4">
-                    <ui:CardControl.Header>
-                        <TextBlock Text="Opacity" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </ui:CardControl.Header>
-                    <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
-                            Value="{Binding Opacity, Delay=200}" AutomationProperties.Name="Opacity" />
-                </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon Color24}" Margin="0,0,0,4">
-                    <ui:CardControl.Header>
-                        <StackPanel>
-                            <TextBlock Text="Colour" FontWeight="SemiBold" />
-                            <TextBlock Text="Natural uses each overlay's own light." Style="{StaticResource Caption}" />
-                        </StackPanel>
-                    </ui:CardControl.Header>
-                    <ComboBox Width="220" ItemsSource="{Binding Colors}" DisplayMemberPath="Label"
-                              SelectedItem="{Binding SelectedColor}" AutomationProperties.Name="Colour" />
-                </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon CursorHover24}" Margin="0,0,0,4">
-                    <ui:CardControl.Header>
-                        <StackPanel>
-                            <TextBlock Text="Cursor response" FontWeight="SemiBold" />
-                            <TextBlock Text="How much the overlay reacts when your mouse is over the desktop." Style="{StaticResource Caption}" />
-                        </StackPanel>
-                    </ui:CardControl.Header>
-                    <ComboBox Width="220" ItemsSource="{Binding Responses}" DisplayMemberPath="Label"
-                              SelectedItem="{Binding SelectedResponse}" AutomationProperties.Name="Cursor response" />
-                </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon CursorClick24}" Margin="0,0,0,4">
-                    <ui:CardControl.Header>
-                        <StackPanel>
-                            <TextBlock Text="Click bursts" FontWeight="SemiBold" />
-                            <TextBlock Text="Clicking on the empty desktop sends out a little burst." Style="{StaticResource Caption}" />
-                        </StackPanel>
-                    </ui:CardControl.Header>
-                    <ui:ToggleSwitch IsChecked="{Binding ClickBursts}" AutomationProperties.Name="Click bursts" />
-                </ui:CardControl>
                 <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}" Margin="0,0,0,4">
                     <ui:CardControl.Header>
                         <StackPanel>
@@ -158,6 +149,60 @@
                     </ui:CardControl.Header>
                     <ui:ToggleSwitch IsChecked="{Binding Music}" AutomationProperties.Name="Move with the music" />
                 </ui:CardControl>
+                <Expander Margin="0,16,0,0" Style="{StaticResource AdvancedExpander}" Header="Advanced" AutomationProperties.Name="Advanced overlay settings">
+                    <StackPanel>
+                    <ui:CardControl Icon="{ui:SymbolIcon ResizeLarge24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <TextBlock Text="Size" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </ui:CardControl.Header>
+                        <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding Size, Delay=200}" AutomationProperties.Name="Size" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <TextBlock Text="Speed" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </ui:CardControl.Header>
+                        <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding Speed, Delay=200}" AutomationProperties.Name="Speed" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <TextBlock Text="Opacity" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </ui:CardControl.Header>
+                        <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding Opacity, Delay=200}" AutomationProperties.Name="Opacity" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon Color24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Colour" FontWeight="SemiBold" />
+                                <TextBlock Text="Natural uses each overlay's own light." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ComboBox Width="220" ItemsSource="{Binding Colors}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedColor}" AutomationProperties.Name="Colour" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon CursorHover24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Cursor response" FontWeight="SemiBold" />
+                                <TextBlock Text="How much the overlay reacts when your mouse is over the desktop." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ComboBox Width="220" ItemsSource="{Binding Responses}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedResponse}" AutomationProperties.Name="Cursor response" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon CursorClick24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Click bursts" FontWeight="SemiBold" />
+                                <TextBlock Text="Clicking on the empty desktop sends out a little burst." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ui:ToggleSwitch IsChecked="{Binding ClickBursts}" AutomationProperties.Name="Click bursts" />
+                    </ui:CardControl>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

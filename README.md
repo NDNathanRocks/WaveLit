@@ -27,8 +27,9 @@ Free and open source. No account, no telemetry, and ~0% GPU whenever you can't s
 | | |
 |---|---|
 | 🎵 **Music visualizers** | Synthwave Drive, Neon Bars and Resonant Stardust follow whatever your PC is playing (never the microphone), idle calmly in silence, and never flash. Any overlay can also move with the music. |
-| ✨ **Overlays** | Stardust, fireflies, petals, snow, embers, aurora and more, layered over any wallpaper and reacting gently to your cursor. Turn on "Move with the music" and petals fall faster on every kick. |
-| 🕰️ **Desktop widgets** | A Rainmeter-style clock, date, greeting and title drawn right on the wallpaper, under your icons. Six themes, a drag-and-drop editor with snapping, and optional life: they lean towards your cursor and pulse with the beat. |
+| ✨ **Overlays** | Stardust, fireflies, petals, snow, embers, aurora and more, layered over any wallpaper and reacting gently to your cursor. Stack up to four (snow over fireflies, sparks over speed streaks). Turn on "Move with the music" and petals fall faster on every kick. |
+| 🕰️ **Desktop widgets** | A clock, date, to-do list, focus (pomodoro) timer, weather and "Now playing" drawn right on the wallpaper, under your icons. Tick off to-dos, start the timer and skip tracks straight from the desktop. Themes, a drag-and-drop editor with snapping, and optional life: they lean towards your cursor and pulse with the beat. |
+| 🧩 **Setups and Community** | Share your whole desktop (wallpaper, overlays and widgets) as one `.wavelit` file, or use one from the Community page in a click (and undo it just as fast). |
 | 🪟 **Taskbar** | Centred or left icons, and a clear, tinted, glass or acrylic taskbar through [TranslucentTB](https://github.com/TranslucentTB/TranslucentTB). Your own settings come back with one click. |
 | 🎨 **Studio** | Pick what you want to make: a live wallpaper, an overlay or a picture. Build an overlay in the **Overlay Designer** from choices alone (shape, motion, cursor, music; no key or account), or describe anything in words and an AI writes it as a shader. Everything is checked for safety and speed on your own GPU before you see it, with sliders to tweak it. Bring your own Claude key, use a free Cloudflare account, or paste from any chat AI. |
 | 🖼️ **Create pictures** | Wallpapers shaped exactly like your screens, generated on your own GPU (private, unlimited) or in the cloud, then sharpened to full resolution. |
@@ -111,7 +112,12 @@ Privacy: [privacy policy](docs/privacy-policy.md). AI-made content is labelled "
 
 - Wavelit is licensed under the **GNU GPL v3** (see [LICENSE](LICENSE)). The Wavelit name and logo are not covered by the license.
 - For third-party components and models, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Online media belongs to its creators and is credited on every card.
+- Weather data from [MET Norway](https://api.met.no) (CC BY 4.0); place search by [OpenStreetMap Nominatim](https://nominatim.org) (© OpenStreetMap contributors, ODbL).
 - Built with [WPF-UI](https://github.com/lepoco/wpfui), [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon), [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet), [VirtualizingWrapPanel](https://github.com/sbaeumlisberger/VirtualizingWrapPanel), [NAudio](https://github.com/naudio/NAudio), [Serilog](https://serilog.net) and Microsoft Edge WebView2. The see-through taskbar is powered by TranslucentTB, a separate app that Wavelit configures but doesn't bundle.
+
+## Sharing a setup with the Community
+
+In Wavelit, open **Community → Share yours**. It saves your setup as a `.wavelit` file and opens the [submission form](https://github.com/NDNathanRocks/WaveLit/issues/new?template=share-setup.yml). Setups that follow the guidelines are added to [`community/`](community/) and appear in everyone's Community page. Maintainers: see [`community/README.md`](community/README.md).
 
 ## Contributing
 

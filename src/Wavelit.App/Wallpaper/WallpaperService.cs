@@ -74,6 +74,18 @@ public sealed class WallpaperService : IAsyncDisposable
     /// <summary>Raised with a user-facing message when a wallpaper fails to load or crashes.</summary>
     public event EventHandler<string>? Error;
 
+    /// <summary>A desktop click on a widget button (raised on the wallpaper thread).</summary>
+    public event EventHandler<WidgetAction>? WidgetAction;
+
+    private string? _widgetJson;
+
+    /// <summary>Live values for the card widgets (a JSON object) to every window, now and after any reload.</summary>
+    public void SetWidgetData(string json) => Post(() =>
+    {
+        _widgetJson = json;
+        foreach (var entry in _hosts.Values) entry.Host.SetWidgetData(json);
+    });
+
     /// <summary>Raised when a preview thumbnail was captured for an item (file is in the thumbnail cache).</summary>
     public event EventHandler<string>? ThumbnailCaptured;
 
@@ -213,6 +225,8 @@ public sealed class WallpaperService : IAsyncDisposable
                 host.Failed += (_, message) => OnHostFailed(entry, message);
                 host.Crashed += (_, _) => OnHostCrashed(entry);
                 host.MediaSized += (_, size) => OnMediaSized(size.ItemId, size.Width, size.Height);
+                host.WidgetAction += (_, action) => WidgetAction?.Invoke(this, action);
+                if (_widgetJson is not null) host.SetWidgetData(_widgetJson);
                 try
                 {
                     await host.InitializeAsync(_layer, spec.Bounds, _environment);
@@ -253,7 +267,8 @@ public sealed class WallpaperService : IAsyncDisposable
     private void UpdatePointerFeed()
     {
         if (_pointer is null) return;
-        _pointer.ClickBursts = _settings.Current.Interactive.ClickBursts;
+        // Clicks reach the pages for click bursts or for widget buttons (the page keeps bursts off when they're off).
+        _pointer.ClickBursts = _settings.Current.Interactive.ClickBursts || _settings.Current.Desktop.WantsClicks;
         _pointer.Enabled = !_disposed && !_userPaused
             && _hosts.Values.Any(e => e.Decision.State == PlaybackState.Playing && e.Host.NeedsPointer);
         UpdateAudioFeed();

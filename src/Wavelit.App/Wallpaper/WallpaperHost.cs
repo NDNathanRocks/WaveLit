@@ -101,6 +101,18 @@ internal sealed class WallpaperHost : IDisposable
 
     /// <summary>Raised when the renderer reports an error or crashes (message is user-facing).</summary>
     public event EventHandler<string>? Failed;
+    /// <summary>A desktop click on a widget button (validated against this window's widgets by the receiver).</summary>
+    public event EventHandler<WidgetAction>? WidgetAction;
+
+    private string? _widgetJson;
+
+    /// <summary>Live values for the card widgets (JSON object); kept and re-sent whenever the page reloads.</summary>
+    public void SetWidgetData(string json)
+    {
+        _widgetJson = json;
+        if (_widgetJson is not null) PostJson("{\"type\":\"widgetData\",\"data\":" + json + "}");
+    }
+
     /// <summary>Raised when the browser process died; the host must be recreated.</summary>
     public event EventHandler? Crashed;
     /// <summary>Raised with the pixel size of the loaded video or image (for framing and "fits your setup").</summary>
@@ -527,6 +539,7 @@ internal sealed class WallpaperHost : IDisposable
         try
         {
             if (_options is not null) Post(new { type = "options", options = PageOptions(_options) });
+            if (_widgetJson is not null) PostJson("{\"type\":\"widgetData\",\"data\":" + _widgetJson + "}");
             SendResize();
             PostView();
             PostFraming();
@@ -566,8 +579,9 @@ internal sealed class WallpaperHost : IDisposable
         muted = o.Muted,
         volume = o.Volume,
         smoothLoop = o.SmoothLoop,
-        interactive = OverlayOptions(o.OverlayOf(_itemId), o),
+        overlays = o.LayersOf(_itemId).Select(l => OverlayOptions(l, o)).ToList(),
         audio = new { sensitivity = o.Audio.Sensitivity, reduceFlashing = o.Audio.ReduceFlashing },
+        clickBursts = o.Interactive.ClickBursts,
         widgets = new { items = WidgetOptions(o), follow = o.Desktop.FollowCursor, pulse = o.Desktop.PulseWithMusic && o.Audio.Enabled },
     };
 
@@ -653,7 +667,7 @@ internal sealed class WallpaperHost : IDisposable
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);
             var root = doc.RootElement;
             string? type = root.TryGetProperty("type", out var t) ? t.GetString() : null;
-            int id = root.TryGetProperty("id", out var i) && i.TryGetInt32(out int n) ? n : 0;
+            int id = root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.Number && i.TryGetInt32(out int n) ? n : 0;
             string? message = root.TryGetProperty("message", out var m) ? m.GetString() : null;
             if (root.TryGetProperty("detail", out var detail) && detail.GetString() is { Length: > 0 } d)
                 _logger.LogWarning("Renderer error on host {Key}: {Message} ({Detail})", Key, message, d);
@@ -670,6 +684,14 @@ internal sealed class WallpaperHost : IDisposable
                         && root.TryGetProperty("width", out var mw) && mw.TryGetInt32(out int w) && w is > 0 and <= 32768
                         && root.TryGetProperty("height", out var mh) && mh.TryGetInt32(out int h) && h is > 0 and <= 32768)
                         MediaSized?.Invoke(this, (item, w, h));
+                    break;
+                case "widget":
+                    if (root.TryGetProperty("widget", out var wid) && wid.ValueKind == JsonValueKind.String
+                        && root.TryGetProperty("action", out var wact) && wact.ValueKind == JsonValueKind.String)
+                    {
+                        int? line = root.TryGetProperty("line", out var wl) && wl.ValueKind == JsonValueKind.Number && wl.TryGetInt32(out int li) ? li : null;
+                        WidgetAction?.Invoke(this, new WidgetAction(wid.GetString()!, wact.GetString()!, line));
+                    }
                     break;
                 case "overlayError":
                     _logger.LogWarning("Overlay failed on host {Key}: {Message}", Key, message);
@@ -756,3 +778,6 @@ internal sealed class WallpaperHost : IDisposable
         _source = null;
     }
 }
+
+/// <summary>A click on a widget button on the desktop: the widget's id, its action and (for checklists) the line.</summary>
+public sealed record WidgetAction(string WidgetId, string Action, int? Line);

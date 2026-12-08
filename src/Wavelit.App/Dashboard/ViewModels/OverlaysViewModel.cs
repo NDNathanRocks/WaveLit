@@ -201,6 +201,51 @@ public sealed partial class OverlaysViewModel : ObservableObject, IDisposable
     }
 
     public bool ClickBursts { get => S.ClickBursts; set => Update(i => i with { ClickBursts = value }); }
+
+    // ---------------------------------------------------------------- layers (round 11)
+
+    /// <summary>Overlays stacked on top of the main one (bottom first): Snowfall over Fireflies, Sparks over Velocity...</summary>
+    public ObservableCollection<OverlayLayerViewModel> Layers { get; } = [];
+
+    /// <summary>Styles a layer can use (every overlay except "None").</summary>
+    public IEnumerable<OverlayCard> LayerChoices => Cards.Where(c => c.Id != InteractiveSettings.Off);
+
+    public bool CanAddLayer => HasOverlay && Layers.Count < AppSettings.MaxOverlayLayers;
+    public bool HasLayers => Layers.Count > 0;
+
+    [RelayCommand]
+    private void AddLayer()
+    {
+        if (!CanAddLayer) return;
+        // A sensible partner for whatever is on: something that looks different from the layers already there.
+        var used = new HashSet<string>(Layers.Select(l => l.Style?.Id ?? "").Append(S.Style));
+        string style = new[] { "snowfall", "stardust", "lightrays", "fireflies", "bokeh", "cinematic" }.FirstOrDefault(x => !used.Contains(x)) ?? "stardust";
+        Context.Settings.Update(s => s with { OverlayLayers = [.. s.OverlayLayers, new InteractiveSettings(style, Amount: 0.3)] });
+    }
+
+    internal void UpdateLayer(int index, Func<InteractiveSettings, InteractiveSettings> change)
+        => Context.Settings.Update(s => s with
+        {
+            OverlayLayers = s.OverlayLayers.Select((l, i) => i == index ? change(l) : l).ToList(),
+        });
+
+    internal void RemoveLayer(int index)
+        => Context.Settings.Update(s => s with { OverlayLayers = s.OverlayLayers.Where((_, i) => i != index).ToList() });
+
+    private void SyncLayers()
+    {
+        var layers = Context.Settings.Current.OverlayLayers;
+        if (layers.Count == Layers.Count)
+        {
+            // Same rows: update them in place, so a slider being dragged isn't replaced under the mouse.
+            for (int i = 0; i < layers.Count; i++) Layers[i].Reset(layers[i]);
+            return;
+        }
+        Layers.Clear();
+        for (int i = 0; i < layers.Count; i++) Layers.Add(new OverlayLayerViewModel(this, i, layers[i]));
+        OnPropertyChanged(nameof(HasLayers));
+        OnPropertyChanged(nameof(CanAddLayer));
+    }
     /// <summary>The overlay swells gently with the music playing (audio overlays always do).</summary>
     public bool Music { get => S.Music; set => Update(i => i with { Music = value }); }
 
@@ -221,15 +266,63 @@ public sealed partial class OverlaysViewModel : ObservableObject, IDisposable
             OnlyThisWallpaper = own;
             SelectedCard = Cards.FirstOrDefault(c => c.Id == style) ?? Cards[0];
             foreach (var c in Cards) c.IsSelected = c == SelectedCard;
+            SyncLayers();
         }
         finally
         {
             _syncing = false;
         }
         foreach (var name in new[] { nameof(Amount), nameof(Size), nameof(Speed), nameof(Opacity), nameof(SelectedColor),
-                     nameof(SelectedResponse), nameof(ClickBursts), nameof(Music), nameof(CurrentWallpaperName), nameof(HasOverlay) })
+                     nameof(SelectedResponse), nameof(ClickBursts), nameof(Music), nameof(CurrentWallpaperName), nameof(HasOverlay),
+                     nameof(CanAddLayer), nameof(HasLayers), nameof(LayerChoices) })
             OnPropertyChanged(name);
     }
 
     public void Dispose() => Context.Settings.Changed -= OnSettingsChanged;
+}
+
+/// <summary>One stacked overlay layer on the Overlays page: its style, amount and colour.</summary>
+public sealed partial class OverlayLayerViewModel(OverlaysViewModel owner, int index, InteractiveSettings settings) : ObservableObject
+{
+    private InteractiveSettings _s = settings;
+
+    internal void Reset(InteractiveSettings s)
+    {
+        if (s == _s) return;
+        _s = s;
+        OnPropertyChanged(nameof(Style));
+        OnPropertyChanged(nameof(Amount));
+        OnPropertyChanged(nameof(Color));
+        OnPropertyChanged(nameof(Music));
+    }
+
+    public int Number => index + 2;   // the main overlay is layer 1
+    public string Title => $"Layer {Number}";
+
+    public OverlayCard? Style
+    {
+        get => owner.LayerChoices.FirstOrDefault(c => c.Id == _s.Style);
+        set { if (value is not null && value.Id != _s.Style) owner.UpdateLayer(index, l => l with { Style = value.Id }); }
+    }
+
+    public double Amount
+    {
+        get => Math.Round(_s.Amount * 100);
+        set => owner.UpdateLayer(index, l => l with { Amount = value / 100.0 });
+    }
+
+    public Choice Color
+    {
+        get => OverlaysViewModel.Colors.FirstOrDefault(c => string.Equals(c.Value, _s.Color, StringComparison.OrdinalIgnoreCase)) ?? OverlaysViewModel.Colors[0];
+        set { if (value is not null) owner.UpdateLayer(index, l => l with { Color = value.Value }); }
+    }
+
+    public bool Music
+    {
+        get => _s.Music;
+        set => owner.UpdateLayer(index, l => l with { Music = value });
+    }
+
+    [RelayCommand]
+    private void Remove() => owner.RemoveLayer(index);
 }

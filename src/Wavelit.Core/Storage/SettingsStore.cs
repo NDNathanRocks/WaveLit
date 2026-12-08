@@ -24,6 +24,9 @@ public sealed record AppSettings
     public DayNightSchedule DayNight { get; init; } = new();
     /// <summary>The interactive layer over every wallpaper (off by default).</summary>
     public InteractiveSettings Interactive { get; init; } = new();
+    /// <summary>More overlays stacked above <see cref="Interactive"/>, bottom first (at most <see cref="MaxOverlayLayers"/>).</summary>
+    public IReadOnlyList<InteractiveSettings> OverlayLayers { get; init; } = [];
+    public const int MaxOverlayLayers = 3;
     public AudioSettings Audio { get; init; } = new();
     /// <summary>Desktop page: widgets on the wallpaper and the taskbar (plan §22).</summary>
     public Wavelit.Core.Desktop.DesktopSettings Desktop { get; init; } = new();
@@ -71,6 +74,8 @@ public sealed record AppSettings
             Setups = s.Setups ?? new(),
             DayNight = s.DayNight ?? new(),
             Interactive = (s.Interactive ?? new()).Normalize(custom.Keys),
+            OverlayLayers = (s.OverlayLayers ?? []).Where(l => l is not null).Select(l => l.Normalize(custom.Keys))
+                .Where(l => l.IsOn).Take(MaxOverlayLayers).ToList(),
             Audio = (s.Audio ?? new()).Normalize(),
             Desktop = (s.Desktop ?? new()).Normalize(),
             ParamsFor = (s.ParamsFor ?? new()).Where(kv => kv.Value is { Length: <= 4 } v && v.All(double.IsFinite)).ToDictionary(kv => kv.Key, kv => kv.Value),

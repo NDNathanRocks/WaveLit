@@ -5,7 +5,11 @@ using Wpf.Ui.Controls;
 
 namespace Wavelit.App.Dashboard.ViewModels;
 
-public sealed record NavItem(string Key, string Label, SymbolRegular Icon, object Page);
+/// <summary>A page in the navigation rail; <paramref name="Group"/> starts a new labelled group.</summary>
+public sealed record NavItem(string Key, string Label, SymbolRegular Icon, object Page, string? Group = null)
+{
+    public bool HasGroup => Group is not null;
+}
 
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
@@ -14,10 +18,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private NavItem _selectedNav;
 
-    public MainViewModel(DashboardContext context, DiscoverViewModel discover, StudioViewModel studio, LibraryViewModel library,
+    public MainViewModel(DashboardContext context, HomeViewModel home, CommunityViewModel community, DiscoverViewModel discover, StudioViewModel studio, LibraryViewModel library,
         DisplaysViewModel displays, OverlaysViewModel overlays, DesktopViewModel desktop, SettingsViewModel settings, AboutViewModel about, WallpaperService wallpapers)
     {
         Context = context;
+        Home = home;
+        Community = community;
         Discover = discover;
         Studio = studio;
         Library = library;
@@ -29,22 +35,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _wallpapers = wallpapers;
         NavItems =
         [
-            new("Discover", "Discover", SymbolRegular.Search24, discover),
-            new("Studio", "Studio", SymbolRegular.Sparkle24, studio),
+            new("Home", "Home", SymbolRegular.Home24, home),
+            new("Discover", "Discover", SymbolRegular.CompassNorthwest24, discover),
+            new("Community", "Community", SymbolRegular.PeopleCommunity24, community),
+            new("Studio", "Studio", SymbolRegular.Sparkle24, studio, "Make it yours"),
+            new("Overlays", "Overlays", SymbolRegular.Layer24, overlays),
+            new("Desktop", "Widgets", SymbolRegular.Apps24, desktop),
             new("Library", "Library", SymbolRegular.ImageMultiple24, library),
             new("Displays", "Displays", SymbolRegular.Desktop24, displays),
-            new("Overlays", "Overlays", SymbolRegular.Layer24, overlays),
-            new("Desktop", "Desktop", SymbolRegular.DesktopEdit24, desktop),
-            new("Settings", "Settings", SymbolRegular.Settings24, settings),
+            new("Settings", "Settings", SymbolRegular.Settings24, settings, "App"),
             new("About", "About", SymbolRegular.Info24, about),
         ];
         _selectedNav = NavItems[0];
         context.NavigationRequested += OnNavigationRequested;
         context.PropertyChanged += OnContextChanged;
-        discover.Activate();
+        home.Activate();
     }
 
     public DashboardContext Context { get; }
+    public HomeViewModel Home { get; }
+    public CommunityViewModel Community { get; }
     public DiscoverViewModel Discover { get; }
     public StudioViewModel Studio { get; }
     public LibraryViewModel Library { get; }
@@ -61,6 +71,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedNavChanged(NavItem value)
     {
+        if (value.Page is HomeViewModel h) h.Activate();
+        if (value.Page is CommunityViewModel cm) _ = cm.EnsureLoadedAsync();
         if (value.Page is DiscoverViewModel d) d.Activate();
         if (value.Page is AboutViewModel a) a.Activate();
         if (value.Page is StudioViewModel c) c.Activate();
@@ -86,6 +98,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _disposed = true;
         Context.NavigationRequested -= OnNavigationRequested;
         Context.PropertyChanged -= OnContextChanged;
+        Home.Dispose();
+        Community.Dispose();
         Discover.Dispose();
         Studio.Dispose();
         Library.Dispose();

@@ -1,0 +1,48 @@
+name: Share a setup
+description: Submit your Wavelit setup to the Community gallery.
+title: "[Setup] "
+labels: ["community-setup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! In Wavelit, go to **Home → Share setup** (or **Community → Share yours**) to save your setup
+        as a `.wavelit` file. GitHub doesn't accept that extension as an attachment, so **zip the file first**
+        (right-click → Compress to ZIP file) and drag the zip into the box below.
+
+        Every submission is reviewed before it appears in the gallery. Setups must follow the
+        [GitHub Community Guidelines](https://docs.github.com/site-policy/github-terms/github-community-guidelines): no nudity,
+        violence, hate, or anything you don't have the rights to share.
+  - type: input
+    id: name
+    attributes:
+      label: Setup name
+      placeholder: Midnight Focus
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Your name (shown in the gallery)
+      placeholder: Optional
+  - type: textarea
+    id: description
+    attributes:
+      label: Short description
+      placeholder: A calm lake with fireflies and a focus timer.
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Your setup (.wavelit zipped)
+      description: Drag the zip here.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Rights
+      options:
+        - label: I made this setup (or have the right to share everything in it) and it follows the guidelines above.
+          required: true

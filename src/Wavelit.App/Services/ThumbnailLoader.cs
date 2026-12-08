@@ -35,13 +35,25 @@ public sealed class ThumbnailLoader(IHttpClientFactory httpFactory, AppPaths pat
         string cacheFile = Path.Combine(paths.ThumbnailCache, MediaCache.FileNameFor(item.ThumbnailUrl, ".img"));
         if (File.Exists(cacheFile)) return await DecodeFileAsync(cacheFile, ct);
 
+        // One retry: image hosts sometimes drop a connection or answer 5xx under load, and a blank card looks broken.
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            if (attempt > 0) await Task.Delay(1500, ct);
+            var (image, retry) = await DownloadAsync(item, cacheFile, ct);
+            if (image is not null || !retry) return image;
+        }
+        return null;
+    }
+
+    private async Task<(ImageSource? Image, bool Retry)> DownloadAsync(WallpaperItem item, string cacheFile, CancellationToken ct)
+    {
         await _gate.WaitAsync(ct);
         try
         {
             var client = httpFactory.CreateClient(HttpClientName);
             using var response = await client.GetAsync(item.ThumbnailUrl, HttpCompletionOption.ResponseHeadersRead, ct);
-            if (!response.IsSuccessStatusCode) return null;
-            if (response.Content.Headers.ContentLength > 10 * 1024 * 1024) return null;
+            if (!response.IsSuccessStatusCode) return (null, (int)response.StatusCode >= 500 || (int)response.StatusCode == 429);
+            if (response.Content.Headers.ContentLength > 10 * 1024 * 1024) return (null, false);
             byte[] bytes = await response.Content.ReadAsByteArrayAsync(ct);
             var image = Decode(bytes);
             if (image is not null)
@@ -50,12 +62,12 @@ public sealed class ThumbnailLoader(IHttpClientFactory httpFactory, AppPaths pat
                 await File.WriteAllBytesAsync(tmp, bytes, ct);
                 File.Move(tmp, cacheFile, overwrite: true);
             }
-            return image;
+            return (image, false);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException && !ct.IsCancellationRequested)
         {
             logger.LogDebug(ex, "Thumbnail download failed for {Item}", item.Id);
-            return null;
+            return (null, true);
         }
         finally
         {

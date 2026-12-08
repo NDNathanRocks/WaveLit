@@ -13,6 +13,8 @@ internal sealed class SingleInstance : IDisposable
     public const string QuitCommand = "quit";
     public const string SnapshotCommand = "snapshot";
     public const string FrameStatsCommand = "frame-stats";
+    /// <summary>"open &lt;path&gt;": a .wavelit file was double-clicked while Wavelit was running.</summary>
+    public const string OpenPrefix = "open ";
     private readonly string _pipeName = $"Wavelit.{Environment.UserName}.{Environment.UserDomainName}";
     private readonly Mutex _mutex;
     private readonly CancellationTokenSource _cts = new();
@@ -39,6 +41,7 @@ internal sealed class SingleInstance : IDisposable
                     using var reader = new StreamReader(server);
                     var line = await reader.ReadLineAsync(_cts.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(2), _cts.Token);
                     if (line is ActivateCommand or QuitCommand or SnapshotCommand or FrameStatsCommand) onCommand(line);
+                    else if (line is not null && line.StartsWith(OpenPrefix, StringComparison.Ordinal) && line.Length < 2048) onCommand(line);
                 }
                 catch (OperationCanceledException) { return; }
                 catch (Exception ex) when (ex is IOException or TimeoutException) { }

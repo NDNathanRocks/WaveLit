@@ -69,6 +69,10 @@ public sealed class TrayService : IDisposable
         _icon.Dispatcher.BeginInvoke(() => _icon.ShowNotification(title, message, NotificationIcon.Warning));
     }
 
+    /// <summary>A friendly notice (the focus timer's "time for a break"); not throttled with problems.</summary>
+    public void Inform(string title, string message)
+        => _icon.Dispatcher.BeginInvoke(() => _icon.ShowNotification(title, message, NotificationIcon.Info));
+
     private void OnWallpapersChanged(object? sender, WallpaperSnapshot snapshot)
         => _icon.Dispatcher.BeginInvoke(() => Update(snapshot));
 

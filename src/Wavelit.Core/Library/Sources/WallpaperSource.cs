@@ -84,6 +84,13 @@ public abstract class JsonSource(IHttpClientFactory httpFactory, ContentGuard gu
         {
             throw new LibrarySourceException($"{Name} returned data Wavelit couldn't read.", ex);
         }
+        catch (Exception ex) when (ex is not LibrarySourceException && !ct.IsCancellationRequested)
+        {
+            // Timeouts arrive as Polly's TimeoutRejectedException or HttpClient's TaskCanceledException, neither of them
+            // an HttpRequestException: one slow source used to abort the whole Discover page (seen 2026-12-08).
+            logger.LogWarning("{Source} did not answer: {Error}", Name, ex.Message);
+            throw new LibrarySourceException($"{Name} is taking too long to answer. Try again in a moment.", ex);
+        }
     }
 
     /// <summary>Only https URLs are used; NASA serves http links for https-capable hosts.</summary>

@@ -61,9 +61,9 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Desktop" Style="{StaticResource PageTitle}" />
-                <TextBlock Style="{StaticResource PageSubtitle}"
-                           Text="A clock, the date and your own title drawn right on the wallpaper, under your icons, plus a cleaner taskbar. Pick a theme, then drag things where you like. Changes show on your desktop as you make them." />
+                <TextBlock Text="Widgets" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
+                           Text="A clock, a to-do list, a focus timer, the weather and what's playing, drawn right on the wallpaper under your icons. Pick a theme, then drag things where you like. Tick off to-dos and start the timer straight from the desktop." />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="20,6,0,0">
                 <TextBlock Text="Widgets on the desktop" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="SemiBold" />
@@ -117,21 +117,20 @@
                     </Grid.ColumnDefinitions>
                     <ComboBox Width="230" ItemsSource="{Binding Monitors}" DisplayMemberPath="Label" SelectedItem="{Binding EditMonitor}"
                               AutomationProperties.Name="Display to edit" ToolTip="The display shown in the editor" />
-                    <ItemsControl Grid.Column="1" Margin="12,0,0,0" ItemsSource="{Binding AddKinds}" VerticalAlignment="Center">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:Choice}">
-                                <ui:Button Margin="0,0,6,0" Padding="9,5" Icon="{ui:SymbolIcon Add16}" Content="{Binding Label}"
-                                           AutomationProperties.Name="{Binding Label, StringFormat=Add {0}}"
-                                           Command="{Binding DataContext.AddWidgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                           CommandParameter="{Binding}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <ui:Button x:Name="AddButton" Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Left" Appearance="Primary"
+                               Icon="{ui:SymbolIcon Add24}" Content="Add widget" Click="OnAddClick" AutomationProperties.Name="Add widget">
+                        <ui:Button.ContextMenu>
+                            <ContextMenu ItemsSource="{Binding AddKinds}" Placement="Bottom">
+                                <ContextMenu.ItemContainerStyle>
+                                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.AddWidgetCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                        <Setter Property="CommandParameter" Value="{Binding}" />
+                                    </Style>
+                                </ContextMenu.ItemContainerStyle>
+                            </ContextMenu>
+                        </ui:Button.ContextMenu>
+                    </ui:Button>
                     <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon ArrowUndo24}" Content="Undo" Command="{Binding UndoCommand}" />
                 </Grid>
                 <controls:DesktopPreview x:Name="Preview" Grid.Row="1" CornerRadius="10" MinHeight="260" />
@@ -164,6 +163,50 @@
                                 <StackPanel Visibility="{Binding SelIsDate, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Format" Style="{StaticResource PanelLabel}" />
                                     <ComboBox ItemsSource="{Binding DateFormats}" DisplayMemberPath="Label" SelectedItem="{Binding SelDateFormat}" AutomationProperties.Name="Date format" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsNote, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Your list" Style="{StaticResource PanelLabel}" />
+                                    <TextBox Text="{Binding SelNoteText, UpdateSourceTrigger=PropertyChanged, Delay=400}" AcceptsReturn="True" TextWrapping="Wrap"
+                                             MinHeight="110" MaxHeight="220" VerticalScrollBarVisibility="Auto" MaxLength="1000" FontFamily="Cascadia Mono, Consolas"
+                                             AutomationProperties.Name="Note text" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Text="The first line is the heading. Start a line with [ ] for a to-do; click it on the desktop to tick it off." />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsTimer, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Rhythm" Style="{StaticResource PanelLabel}" />
+                                    <ComboBox ItemsSource="{Binding TimerPresets}" DisplayMemberPath="Label" SelectedItem="{Binding SelTimerPreset}" AutomationProperties.Name="Timer rhythm" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Text="Focus, then a short break; every fourth break is longer. Start, skip and reset it from the desktop. Wavelit tells you when each part ends." />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsWeather, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Place" Style="{StaticResource PanelLabel}" />
+                                    <TextBlock Text="{Binding PlaceName}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBox PlaceholderText="Search a city" Text="{Binding PlaceQuery, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search a city">
+                                            <ui:TextBox.InputBindings>
+                                                <KeyBinding Key="Enter" Command="{Binding SearchPlaceCommand}" />
+                                            </ui:TextBox.InputBindings>
+                                        </ui:TextBox>
+                                        <ui:Button Grid.Column="1" Margin="6,0,0,0" Icon="{ui:SymbolIcon Search24}" Command="{Binding SearchPlaceCommand}" AutomationProperties.Name="Search" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding PlaceStatus}" Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                               Visibility="{Binding PlaceStatus, Converter={StaticResource NotEmptyToVisibility}}" />
+                                    <ItemsControl ItemsSource="{Binding PlaceResults}" Margin="0,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <ui:Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Appearance="Transparent" Margin="0,0,0,2"
+                                                           Content="{Binding Name}" CommandParameter="{Binding}"
+                                                           Command="{Binding DataContext.ChoosePlaceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="Units" Style="{StaticResource PanelLabel}" />
+                                    <ComboBox ItemsSource="{Binding WeatherUnits}" DisplayMemberPath="Label" SelectedItem="{Binding SelWeatherUnit}" AutomationProperties.Name="Units" />
+                                    <TextBlock Text="{Binding WeatherAttribution}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </StackPanel>
 
                                 <StackPanel Visibility="{Binding SelIsText, Converter={StaticResource BoolToVisibility}}">
@@ -216,7 +259,7 @@
                                 </TextBlock>
                                 <Slider Minimum="10" Maximum="100" Value="{Binding SelOpacity, Delay=120}" AutomationProperties.Name="Opacity" />
 
-                                <StackPanel Visibility="{Binding SelIsText, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Visibility="{Binding SelIsTypography, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Letter spacing" Style="{StaticResource PanelLabel}" />
                                     <Slider Minimum="-10" Maximum="80" Value="{Binding SelSpacing, Delay=120}" AutomationProperties.Name="Letter spacing" />
                                     <Grid Margin="0,12,0,0">
@@ -229,7 +272,7 @@
                                     </Grid>
                                 </StackPanel>
 
-                                <Grid>
+                                <Grid Visibility="{Binding SelIsTypography, Converter={StaticResource BoolToVisibility}}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="10" />

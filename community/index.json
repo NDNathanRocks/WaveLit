@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "setups": [
+    {
+      "id": "midnight-focus",
+      "name": "Midnight Focus",
+      "author": "Wavelit",
+      "description": "Moonlit lake, drifting fireflies and a calm focus desk: timer, to-do list, weather and music.",
+      "tags": [
+        "focus",
+        "calm"
+      ],
+      "preview": "previews/midnight-focus.jpg",
+      "file": "setups/midnight-focus.json"
+    },
+    {
+      "id": "northern-lights",
+      "name": "Northern Lights",
+      "author": "Wavelit",
+      "description": "Aurora curtains over a snowy night with a huge thin clock.",
+      "tags": [
+        "nature",
+        "winter"
+      ],
+      "preview": "previews/northern-lights.jpg",
+      "file": "setups/northern-lights.json"
+    },
+    {
+      "id": "race-night",
+      "name": "Race Night",
+      "author": "Wavelit",
+      "description": "A street circuit at night: light trails, speed streaks and sparks on the beat.",
+      "tags": [
+        "racing",
+        "neon"
+      ],
+      "preview": "previews/race-night.jpg",
+      "file": "setups/race-night.json"
+    },
+    {
+      "id": "arcane-surge",
+      "name": "Arcane Surge",
+      "author": "Wavelit",
+      "description": "Swirling magic with embers rising and arc sparks around your cursor.",
+      "tags": [
+        "anime",
+        "magic"
+      ],
+      "preview": "previews/arcane-surge.jpg",
+      "file": "setups/arcane-surge.json"
+    },
+    {
+      "id": "rainy-study",
+      "name": "Rainy Study",
+      "author": "Wavelit",
+      "description": "Rain on glass with droplets you can wipe away, plus a focus timer and notes.",
+      "tags": [
+        "focus",
+        "cozy"
+      ],
+      "preview": "previews/rainy-study.jpg",
+      "file": "setups/rainy-study.json"
+    },
+    {
+      "id": "deep-space",
+      "name": "Deep Space",
+      "author": "Wavelit",
+      "description": "A slow nebula with stardust that parts around the cursor and soft light rays.",
+      "tags": [
+        "space",
+        "calm"
+      ],
+      "preview": "previews/deep-space.jpg",
+      "file": "setups/deep-space.json"
+    },
+    {
+      "id": "synthwave-drive",
+      "name": "Synthwave Drive",
+      "author": "Wavelit",
+      "description": "Neon highway that pulses with your music, with a glowing clock.",
+      "tags": [
+        "neon",
+        "music"
+      ],
+      "preview": "previews/synthwave-drive.jpg",
+      "file": "setups/synthwave-drive.json"
+    },
+    {
+      "id": "lava-lounge",
+      "name": "Lava Lounge",
+      "author": "Wavelit",
+      "description": "Warm lava-lamp blobs, soft bokeh and a terminal clock.",
+      "tags": [
+        "abstract",
+        "cozy"
+      ],
+      "preview": "previews/lava-lounge.jpg",
+      "file": "setups/lava-lounge.json"
+    }
+  ]
+}

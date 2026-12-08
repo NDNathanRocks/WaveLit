@@ -42,8 +42,12 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string? _selectedId;
     [ObservableProperty] private MonitorChoice? _editMonitor;
 
-    public DesktopViewModel(DashboardContext context, TaskbarService taskbar, AppPaths paths)
+    private readonly WeatherClient _weather;
+    private CancellationTokenSource? _placeCts;
+
+    public DesktopViewModel(DashboardContext context, TaskbarService taskbar, AppPaths paths, WeatherClient weather)
     {
+        _weather = weather;
         Context = context;
         Paths = paths;
         _taskbar = taskbar;
@@ -85,7 +89,12 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     public IReadOnlyList<Choice> TaskbarAligns { get; } =
         [new(TaskbarSettings.Unchanged, "Leave as it is"), new(TaskbarSettings.Center, "Centred"), new(TaskbarSettings.Left, "Left")];
     public IReadOnlyList<Choice> AddKinds { get; } =
-        [new(DesktopWidget.Clock, "Clock"), new(DesktopWidget.Date, "Date"), new(DesktopWidget.Greeting, "Greeting"), new(DesktopWidget.Title, "Title"), new(DesktopWidget.Divider, "Divider line")];
+        [new(DesktopWidget.Clock, "Clock"), new(DesktopWidget.Date, "Date"), new(DesktopWidget.Note, "To-do list or note"),
+         new(DesktopWidget.Timer, "Focus timer"), new(DesktopWidget.Weather, "Weather"), new(DesktopWidget.Music, "Now playing"),
+         new(DesktopWidget.Greeting, "Greeting"), new(DesktopWidget.Title, "Title"), new(DesktopWidget.Divider, "Divider line")];
+    public IReadOnlyList<Choice> TimerPresets { get; } = FocusTimer.Presets.Select(p => new Choice(p.Id, p.Name)).ToList();
+    public IReadOnlyList<Choice> WeatherUnits { get; } = [new("c", "Celsius (°C)"), new("f", "Fahrenheit (°F)")];
+    public string WeatherAttribution => WeatherClient.Attribution;
 
     /// <summary>Raised (UI thread) with the scene to show in the editor (see Web/desk.js).</summary>
     public event EventHandler<object>? SceneChanged;
@@ -157,9 +166,11 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         string id = kind.Value + "-" + Guid.NewGuid().ToString("N")[..6];
         var w = new DesktopWidget(id, kind.Value, EditMonitor?.Id, 0.5, 0.62,
             Font: sample?.Font ?? "segoe", Color: sample?.Color ?? "#FFFFFF", Effect: sample?.Effect ?? "shadow",
-            Size: kind.Value switch { DesktopWidget.Clock => 9, DesktopWidget.Divider => 8, DesktopWidget.Title => 4, _ => 2.2 },
+            Size: kind.Value switch { DesktopWidget.Clock => 9, DesktopWidget.Divider => 8, DesktopWidget.Title => 4, _ when DesktopWidget.CardKinds.Contains(kind.Value) => 1.5, _ => 2.2 },
             Weight: kind.Value == DesktopWidget.Clock ? 200 : 400,
-            Text: kind.Value == DesktopWidget.Title ? "Your title" : null);
+            Text: kind.Value switch { DesktopWidget.Title => "Your title", DesktopWidget.Note => "To do\n[ ] Something important\n[ ] Something fun", _ => null },
+            Format: kind.Value switch { DesktopWidget.Timer => FocusTimer.Presets[0].Id, DesktopWidget.Weather => "c", _ => "" });
+        if (DesktopWidget.CardKinds.Contains(kind.Value)) w = w with { Align = "left", Effect = "none" };
         Update(d => d with { Theme = "custom", Widgets = [.. d.Items, w], WidgetsOn = true });
         SelectedId = id;
     }
@@ -189,6 +200,12 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     public bool HasSelection => Sel is not null;
     public bool SelIsText => Sel is { Kind: not DesktopWidget.Divider };
     public bool SelHasText => Sel is { Kind: DesktopWidget.Title or DesktopWidget.Greeting };
+    public bool SelIsNote => Sel?.Kind == DesktopWidget.Note;
+    public bool SelIsTimer => Sel?.Kind == DesktopWidget.Timer;
+    public bool SelIsWeather => Sel?.Kind == DesktopWidget.Weather;
+    public bool SelIsCard => Sel is { IsCard: true };
+    /// <summary>Plain text widgets get the typography controls (cards keep their own layout).</summary>
+    public bool SelIsTypography => SelIsText && !SelIsCard;
     public bool SelIsClock => Sel?.Kind == DesktopWidget.Clock;
     public bool SelIsDate => Sel?.Kind == DesktopWidget.Date;
     public string SelTitle => Sel?.Kind switch
@@ -198,6 +215,10 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         DesktopWidget.Greeting => "Greeting",
         DesktopWidget.Title => "Title",
         DesktopWidget.Divider => "Divider line",
+        DesktopWidget.Note => "To-do list",
+        DesktopWidget.Timer => "Focus timer",
+        DesktopWidget.Weather => "Weather",
+        DesktopWidget.Music => "Now playing",
         _ => "Nothing selected",
     };
     public string SelTextLabel => Sel?.Kind == DesktopWidget.Greeting ? "Your name (optional)" : "Text";
@@ -214,6 +235,57 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     public Choice? SelEffect { get => Effects.FirstOrDefault(a => a.Value == Sel?.Effect); set { if (value is not null) Edit(w => w with { Effect = value.Value }); } }
     public Choice? SelClockFormat { get => ClockFormats.FirstOrDefault(a => a.Value == Sel?.Format); set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
     public Choice? SelDateFormat { get => DateFormats.FirstOrDefault(a => a.Value == Sel?.Format); set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
+    /// <summary>The note's lines; "[ ] " and "[x] " start a checkbox you can tick on the desktop.</summary>
+    public string SelNoteText
+    {
+        get => Sel?.Text ?? "";
+        set => Edit(w => w with { Text = value.Length > DesktopWidget.MaxNote ? value[..DesktopWidget.MaxNote] : value.Replace("\r\n", "\n") });
+    }
+    public Choice? SelTimerPreset { get => TimerPresets.FirstOrDefault(a => a.Value == Sel?.Format) ?? TimerPresets[0]; set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
+    public Choice? SelWeatherUnit { get => WeatherUnits.FirstOrDefault(a => a.Value == Sel?.Format) ?? WeatherUnits[0]; set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
+
+    // ---------------------------------------------------------------- weather place
+
+    public string PlaceName => D.Place?.Name ?? "No place set";
+    public bool HasPlace => D.Place is not null;
+    [ObservableProperty] private string _placeQuery = "";
+    [ObservableProperty] private string _placeStatus = "";
+    public ObservableCollection<WeatherPlace> PlaceResults { get; } = [];
+
+    [RelayCommand]
+    private async Task SearchPlaceAsync()
+    {
+        string q = PlaceQuery.Trim();
+        if (q.Length < 2) return;
+        _placeCts?.Cancel();
+        _placeCts = new CancellationTokenSource();
+        var ct = _placeCts.Token;
+        PlaceStatus = "Searching…";
+        PlaceResults.Clear();
+        try
+        {
+            var found = await _weather.SearchAsync(q, ct);
+            if (ct.IsCancellationRequested) return;
+            foreach (var p in found) PlaceResults.Add(p);
+            PlaceStatus = found.Count == 0 ? "No places found. Try the city's name in English." : "";
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or Wavelit.Core.Library.LibrarySourceException)
+        {
+            PlaceStatus = "Couldn't search right now. Check your connection.";
+        }
+    }
+
+    [RelayCommand]
+    private void ChoosePlace(WeatherPlace? place)
+    {
+        if (place is not { IsValid: true }) return;
+        Update(d => d with { Place = place.Rounded() }, undoable: false);
+        PlaceResults.Clear();
+        PlaceQuery = "";
+        PlaceStatus = "";
+    }
+
     public string SelColor { get => Sel?.Color ?? "#FFFFFF"; set { if (value is { Length: 7 } && value.StartsWith('#')) Edit(w => w with { Color = value }); } }
     public MonitorChoice? SelMonitor
     {
@@ -249,7 +321,9 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
             nameof(HasSelection), nameof(SelIsText), nameof(SelHasText), nameof(SelIsClock), nameof(SelIsDate), nameof(SelTitle),
             nameof(SelTextLabel), nameof(SelText), nameof(SelFont), nameof(SelWeight), nameof(SelSize), nameof(SelOpacity),
             nameof(SelSpacing), nameof(SelUpper), nameof(SelItalic), nameof(SelAlign), nameof(SelEffect), nameof(SelClockFormat),
-            nameof(SelDateFormat), nameof(SelColor), nameof(SelMonitor),
+            nameof(SelDateFormat), nameof(SelColor), nameof(SelMonitor), nameof(SelIsNote), nameof(SelIsTimer), nameof(SelIsWeather),
+            nameof(SelIsCard), nameof(SelIsTypography), nameof(SelNoteText), nameof(SelTimerPreset), nameof(SelWeatherUnit),
+            nameof(PlaceName), nameof(HasPlace),
         })
             OnPropertyChanged(name);
         DeleteSelectedCommand.NotifyCanExecuteChanged();
@@ -573,6 +647,7 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         if (_disposed) return;
         _disposed = true;
         _sceneTimer.Stop();
+        _placeCts?.Cancel();
         _ttbTimer.Stop();
         Context.Settings.Changed -= OnSettingsChanged;
         Context.PropertyChanged -= OnContextChanged;

@@ -11,200 +11,42 @@
             <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
             <TextBlock Text="Changes apply instantly." Style="{StaticResource PageSubtitle}" />
 
-            <!-- API keys -->
-            <TextBlock Text="Online libraries (optional, free)" Style="{StaticResource SectionHeader}" />
-            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="Wallhaven wallpapers, NASA videos and Openverse images work without any key. These free keys add more." />
-            <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="True" Margin="0,0,0,4">
-                <ui:CardExpander.Header>
+            <TextBlock Text="General" Style="{StaticResource SectionHeader}" />
+            <ui:CardControl Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Pixabay videos (recommended)" FontWeight="SemiBold" />
-                        <TextBlock Text="Thousands of free HD and 4K videos. The key is issued instantly." Style="{StaticResource Caption}" />
+                        <TextBlock Text="Start with Windows" FontWeight="SemiBold" />
+                        <TextBlock Text="Starts quietly in the tray and restores your wallpapers." Style="{StaticResource Caption}" />
+                        <TextBlock Text="Windows also lists it under Settings → Apps → Startup, where it can be turned off." Style="{StaticResource Caption}"
+                                   Visibility="{Binding IsPackaged, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
-                </ui:CardExpander.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap">
-                        1. Create a free account at
-                        <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://pixabay.com/accounts/register/">pixabay.com</Hyperlink>.
-                        2. Your key is shown at
-                        <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://pixabay.com/api/docs/#api_search_videos">pixabay.com/api/docs</Hyperlink>
-                        once you're signed in. Paste it below; it's encrypted and stays on this PC.
-                    </TextBlock>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ui:PasswordBox Password="{Binding PixabayKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                        PlaceholderText="Pixabay API key" AutomationProperties.Name="Pixabay API key" />
-                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
-                                   Command="{Binding SavePixabayKeyCommand}" />
-                    </Grid>
-                    <TextBlock Margin="0,6,0,0" Text="{Binding PixabayStatus}" Style="{StaticResource Caption}" />
-                </StackPanel>
-            </ui:CardExpander>
-
-            <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="False" Margin="0,0,0,4">
-                <ui:CardExpander.Header>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Start with Windows" />
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon Options24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Pexels videos" FontWeight="SemiBold" />
-                        <TextBlock Text="For existing key holders: Pexels has paused new API keys." Style="{StaticResource Caption}" />
+                        <TextBlock Text="Preset" FontWeight="SemiBold" />
+                        <TextBlock Text="Motion and resolution together. Wavelit picked one for your graphics on first start; it also eases resolution down by itself if frames start to drop, and back up when they recover."
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" />
                     </StackPanel>
-                </ui:CardExpander.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
-                        1. Create a free account at
-                        <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://www.pexels.com/api/">pexels.com/api</Hyperlink>.
-                        2. Copy your API key and paste it below. Your key is encrypted and stored only on this PC.
-                    </TextBlock>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ui:PasswordBox Password="{Binding PexelsKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                        PlaceholderText="Pexels API key" AutomationProperties.Name="Pexels API key" />
-                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
-                                   Command="{Binding SavePexelsKeyCommand}" />
-                    </Grid>
-                    <TextBlock Margin="0,6,0,0" Text="{Binding PexelsStatus}" Style="{StaticResource Caption}" />
-                </StackPanel>
-            </ui:CardExpander>
-
-            <ui:CardExpander Icon="{ui:SymbolIcon Sparkle24}" IsExpanded="True" Margin="0,0,0,4">
-                <ui:CardExpander.Header>
+                </ui:CardControl.Header>
+                <ComboBox MinWidth="300" ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}" DisplayMemberPath="Label" AutomationProperties.Name="Quality preset" />
+            </ui:CardControl>
+            <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
                     <StackPanel>
-                        <TextBlock Text="Shadertoy live shaders" FontWeight="SemiBold" />
-                        <TextBlock Text="Real-time GPU art from the Shadertoy community." Style="{StaticResource Caption}" />
+                        <TextBlock Text="Play sound" FontWeight="SemiBold" />
+                        <TextBlock Text="Off by default. Applies to videos and web pages." Style="{StaticResource Caption}" />
                     </StackPanel>
-                </ui:CardExpander.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
-                        1. Sign in at shadertoy.com and open
-                        <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://www.shadertoy.com/myapps">shadertoy.com/myapps</Hyperlink>.
-                        2. Create an app key and paste it below. Only shaders their authors share through the API appear in search.
-                    </TextBlock>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ui:PasswordBox Password="{Binding ShadertoyKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                        PlaceholderText="Shadertoy app key" AutomationProperties.Name="Shadertoy API key" />
-                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
-                                   Command="{Binding SaveShadertoyKeyCommand}" />
-                    </Grid>
-                    <TextBlock Margin="0,6,0,0" Text="{Binding ShadertoyStatus}" Style="{StaticResource Caption}" />
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider Width="140" Minimum="0" Maximum="100" Value="{Binding Volume, Delay=300}" IsEnabled="{Binding PlaySound}"
+                            VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.Name="Volume" />
+                    <ui:ToggleSwitch IsChecked="{Binding PlaySound}" AutomationProperties.Name="Play sound" />
                 </StackPanel>
-            </ui:CardExpander>
+            </ui:CardControl>
 
-            <!-- Studio -->
-            <TextBlock Text="Studio (AI wallpapers)" Style="{StaticResource SectionHeader}" />
-            <ui:CardExpander Icon="{ui:SymbolIcon Code24}" IsExpanded="False" Margin="0,0,0,4">
-                <ui:CardExpander.Header>
-                    <StackPanel>
-                        <TextBlock Text="Claude for live wallpapers and overlays (optional)" FontWeight="SemiBold" />
-                        <TextBlock Text="The best AI-written shaders, with your own Anthropic API key. You pay Anthropic per creation; Wavelit adds nothing." Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardExpander.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap">
-                        1. Create a key at
-                        <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://console.anthropic.com/settings/keys">console.anthropic.com</Hyperlink>
-                        (it needs some credit on the account).
-                        2. Paste it here. It's encrypted on this PC and only ever sent to Anthropic.
-                        Each creation costs roughly 5 to 25 US cents with Opus, less with Sonnet or Haiku.
-                    </TextBlock>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ui:PasswordBox Password="{Binding AnthropicKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                        PlaceholderText="sk-ant-…" AutomationProperties.Name="Anthropic API key" />
-                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
-                                   Command="{Binding SaveAnthropicKeyCommand}" />
-                    </Grid>
-                    <TextBlock Margin="0,6,0,10" Text="{Binding AnthropicStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                    <TextBlock Text="Model" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                    <ComboBox Width="300" HorizontalAlignment="Left" ItemsSource="{Binding StudioModels}" SelectedItem="{Binding SelectedStudioModel}"
-                              DisplayMemberPath="Label" AutomationProperties.Name="Claude model" />
-                    <TextBlock Margin="0,8,0,0" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                               Text="No key? The Studio also works free with Cloudflare (below), or with any AI chat you already use: it gives you a prompt to copy." />
-                </StackPanel>
-            </ui:CardExpander>
-            <ContentControl Content="{Binding LocalAi}" Focusable="False" Margin="0,0,0,4" />
-            <ui:CardExpander Icon="{ui:SymbolIcon Cloud24}" IsExpanded="False" Margin="0,0,0,4">
-                <ui:CardExpander.Header>
-                    <StackPanel>
-                        <TextBlock Text="Cloudflare Workers AI (optional)" FontWeight="SemiBold" />
-                        <TextBlock Text="Free daily allowance on your own account, for pictures and (simpler) live wallpapers." Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </ui:CardExpander.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap">
-                        1. Sign up free at
-                        <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://dash.cloudflare.com/sign-up">cloudflare.com</Hyperlink>.
-                        2. Copy your Account ID (Workers &amp; Pages overview).
-                        3. Create an API token with the "Workers AI" template at
-                        <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://dash.cloudflare.com/profile/api-tokens">API tokens</Hyperlink>.
-                    </TextBlock>
-                    <ui:TextBox Text="{Binding CloudflareAccount, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Account ID"
-                                AutomationProperties.Name="Cloudflare account ID" Margin="0,0,0,6" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ui:PasswordBox Password="{Binding CloudflareToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                        PlaceholderText="API token" AutomationProperties.Name="Cloudflare API token" />
-                        <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
-                                   Command="{Binding SaveCloudflareCommand}" />
-                    </Grid>
-                    <TextBlock Margin="0,6,0,0" Text="{Binding CloudflareStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                </StackPanel>
-            </ui:CardExpander>
-
-            <!-- Day & night -->
-            <TextBlock Text="Follows the sun" Style="{StaticResource SectionHeader}" />
-            <ui:CardExpander Icon="{ui:SymbolIcon WeatherSunny24}" IsExpanded="{Binding DayNightEnabled, Mode=OneTime}" Margin="0,0,0,4">
-                <ui:CardExpander.Header>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="Day and night wallpapers" FontWeight="SemiBold" />
-                            <TextBlock Text="Switch wallpapers at sunrise and sunset where you live." Style="{StaticResource Caption}" />
-                        </StackPanel>
-                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding DayNightEnabled}" Margin="0,0,12,0"
-                                         AutomationProperties.Name="Day and night wallpapers" />
-                    </Grid>
-                </ui:CardExpander.Header>
-                <StackPanel>
-                    <WrapPanel>
-                        <StackPanel Margin="0,0,16,8">
-                            <TextBlock Text="By day" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <ComboBox Width="220" ItemsSource="{Binding LibraryItems}" SelectedItem="{Binding DayItem}" DisplayMemberPath="Title"
-                                      AutomationProperties.Name="Day wallpaper" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,16,8">
-                            <TextBlock Text="By night" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <ComboBox Width="220" ItemsSource="{Binding LibraryItems}" SelectedItem="{Binding NightItem}" DisplayMemberPath="Title"
-                                      AutomationProperties.Name="Night wallpaper" />
-                        </StackPanel>
-                        <StackPanel Margin="0,0,16,8">
-                            <TextBlock Text="Nearest city" Style="{StaticResource Caption}" Margin="0,0,0,4" />
-                            <ComboBox Width="200" ItemsSource="{Binding Cities}" SelectedItem="{Binding SelectedCity}" DisplayMemberPath="Name"
-                                      IsTextSearchEnabled="True" AutomationProperties.Name="Nearest city" />
-                        </StackPanel>
-                    </WrapPanel>
-                    <TextBlock Text="{Binding SunText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                </StackPanel>
-            </ui:CardExpander>
-
-            <!-- Performance -->
             <TextBlock Text="Performance &amp; battery" Style="{StaticResource SectionHeader}" />
             <ui:CardControl Icon="{ui:SymbolIcon Games24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
@@ -261,69 +103,44 @@
                 <ui:ToggleSwitch IsChecked="{Binding PauseOnRemoteSession}" AutomationProperties.Name="Pause during remote desktop" />
             </ui:CardControl>
 
-            <!-- Quality -->
-            <TextBlock Text="Quality" Style="{StaticResource SectionHeader}" />
-            <ui:CardControl Icon="{ui:SymbolIcon Options24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Preset" FontWeight="SemiBold" />
-                        <TextBlock Text="Motion and resolution together. Wavelit picked one for your graphics on first start; it also eases resolution down by itself if frames start to drop, and back up when they recover."
-                                   Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ComboBox MinWidth="300" ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}" DisplayMemberPath="Label" AutomationProperties.Name="Quality preset" />
-            </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Motion" FontWeight="SemiBold" />
-                        <TextBlock Text="How fluidly shaders and overlays move. Pristine is paced to your screen's refresh rate; choose Balanced or Saver on battery." Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ComboBox MinWidth="300" ItemsSource="{Binding FpsChoices}" SelectedItem="{Binding SelectedFps}" DisplayMemberPath="Label" AutomationProperties.Name="Motion quality" />
-            </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Image24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Shader resolution" FontWeight="SemiBold" />
-                        <TextBlock Text="Rendering below native resolution saves a lot of GPU power." Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ComboBox MinWidth="200" ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding SelectedScale}" DisplayMemberPath="Label" />
-            </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Video24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Video scaling" FontWeight="SemiBold" />
-                        <TextBlock Text="How videos fit screens with a different shape." Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ComboBox MinWidth="200" ItemsSource="{Binding ScalingChoices}" SelectedItem="{Binding SelectedScaling}" DisplayMemberPath="Label" />
-            </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Seamless loop" FontWeight="SemiBold" />
-                        <TextBlock Text="Crossfades the end of a video into its start so there's no visible jump." Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ui:ToggleSwitch IsChecked="{Binding SmoothLoop}" AutomationProperties.Name="Seamless loop" />
-            </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Play sound" FontWeight="SemiBold" />
-                        <TextBlock Text="Off by default. Applies to videos and web pages." Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <StackPanel Orientation="Horizontal">
-                    <Slider Width="140" Minimum="0" Maximum="100" Value="{Binding Volume, Delay=300}" IsEnabled="{Binding PlaySound}"
-                            VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.Name="Volume" />
-                    <ui:ToggleSwitch IsChecked="{Binding PlaySound}" AutomationProperties.Name="Play sound" />
+            <TextBlock Text="Follows the sun" Style="{StaticResource SectionHeader}" />
+            <ui:CardExpander Icon="{ui:SymbolIcon WeatherSunny24}" IsExpanded="{Binding DayNightEnabled, Mode=OneTime}" Margin="0,0,0,4">
+                <ui:CardExpander.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Day and night wallpapers" FontWeight="SemiBold" />
+                            <TextBlock Text="Switch wallpapers at sunrise and sunset where you live." Style="{StaticResource Caption}" />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding DayNightEnabled}" Margin="0,0,12,0"
+                                         AutomationProperties.Name="Day and night wallpapers" />
+                    </Grid>
+                </ui:CardExpander.Header>
+                <StackPanel>
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,16,8">
+                            <TextBlock Text="By day" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Width="220" ItemsSource="{Binding LibraryItems}" SelectedItem="{Binding DayItem}" DisplayMemberPath="Title"
+                                      AutomationProperties.Name="Day wallpaper" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,8">
+                            <TextBlock Text="By night" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Width="220" ItemsSource="{Binding LibraryItems}" SelectedItem="{Binding NightItem}" DisplayMemberPath="Title"
+                                      AutomationProperties.Name="Night wallpaper" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,8">
+                            <TextBlock Text="Nearest city" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Width="200" ItemsSource="{Binding Cities}" SelectedItem="{Binding SelectedCity}" DisplayMemberPath="Name"
+                                      IsTextSearchEnabled="True" AutomationProperties.Name="Nearest city" />
+                        </StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding SunText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                 </StackPanel>
-            </ui:CardControl>
+            </ui:CardExpander>
 
-            <!-- General -->
             <TextBlock Text="Music" Style="{StaticResource SectionHeader}" />
             <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
@@ -335,15 +152,6 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding AudioEnabled}" AutomationProperties.Name="Visualizers listen to your music" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Sensitivity" FontWeight="SemiBold" />
-                        <TextBlock Text="How strongly visualizers react. The middle is usually right; Wavelit already adjusts to loud and quiet music." Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding AudioSensitivity, Delay=200}" AutomationProperties.Name="Sensitivity" />
-            </ui:CardControl>
             <ui:CardControl Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
                     <StackPanel>
@@ -354,40 +162,232 @@
                 <ui:ToggleSwitch IsChecked="{Binding ReduceFlashing}" AutomationProperties.Name="Reduce flashing" />
             </ui:CardControl>
 
-            <TextBlock Text="General" Style="{StaticResource SectionHeader}" />
-            <ui:CardControl Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Start with Windows" FontWeight="SemiBold" />
-                        <TextBlock Text="Starts quietly in the tray and restores your wallpapers." Style="{StaticResource Caption}" />
-                        <TextBlock Text="Windows also lists it under Settings → Apps → Startup, where it can be turned off." Style="{StaticResource Caption}"
-                                   Visibility="{Binding IsPackaged, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ui:ToggleSwitch IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Start with Windows" />
-            </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Download cache" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding CacheSize, StringFormat='Downloaded videos are kept here so they play offline. {0}.'}" Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <StackPanel Orientation="Horizontal">
-                    <ComboBox MinWidth="110" ItemsSource="{Binding CacheChoices}" SelectedItem="{Binding SelectedCache}" DisplayMemberPath="Label"
-                              AutomationProperties.Name="Cache size limit" />
-                    <ui:Button Margin="8,0,0,0" Content="Clear" Icon="{ui:SymbolIcon Broom24}" Command="{Binding ClearCacheCommand}" />
+            <Expander Margin="0,28,0,0" Style="{StaticResource AdvancedExpander}" Header="Advanced"
+                      AutomationProperties.Name="Advanced settings">
+                <StackPanel Margin="0,4,0,0">
+                    <TextBlock Text="Motion and quality" Style="{StaticResource SectionHeader}" Margin="0,4,0,8" />
+                    <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Motion" FontWeight="SemiBold" />
+                                <TextBlock Text="How fluidly shaders and overlays move. Pristine is paced to your screen's refresh rate; choose Balanced or Saver on battery." Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ComboBox MinWidth="300" ItemsSource="{Binding FpsChoices}" SelectedItem="{Binding SelectedFps}" DisplayMemberPath="Label" AutomationProperties.Name="Motion quality" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon Image24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Shader resolution" FontWeight="SemiBold" />
+                                <TextBlock Text="Rendering below native resolution saves a lot of GPU power." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ComboBox MinWidth="200" ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding SelectedScale}" DisplayMemberPath="Label" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon Video24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Video scaling" FontWeight="SemiBold" />
+                                <TextBlock Text="How videos fit screens with a different shape." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ComboBox MinWidth="200" ItemsSource="{Binding ScalingChoices}" SelectedItem="{Binding SelectedScaling}" DisplayMemberPath="Label" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Seamless loop" FontWeight="SemiBold" />
+                                <TextBlock Text="Crossfades the end of a video into its start so there's no visible jump." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ui:ToggleSwitch IsChecked="{Binding SmoothLoop}" AutomationProperties.Name="Seamless loop" />
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Sensitivity" FontWeight="SemiBold" />
+                                <TextBlock Text="How strongly visualizers react. The middle is usually right; Wavelit already adjusts to loud and quiet music." Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding AudioSensitivity, Delay=200}" AutomationProperties.Name="Sensitivity" />
+                    </ui:CardControl>
+                    <TextBlock Text="Online libraries (optional, free)" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Wallhaven wallpapers, NASA videos and Openverse images work without any key. These free keys add more." />
+                    <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="True" Margin="0,0,0,4">
+                        <ui:CardExpander.Header>
+                            <StackPanel>
+                                <TextBlock Text="Pixabay videos (recommended)" FontWeight="SemiBold" />
+                                <TextBlock Text="Thousands of free HD and 4K videos. The key is issued instantly." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardExpander.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap">
+                                1. Create a free account at
+                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://pixabay.com/accounts/register/">pixabay.com</Hyperlink>.
+                                2. Your key is shown at
+                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://pixabay.com/api/docs/#api_search_videos">pixabay.com/api/docs</Hyperlink>
+                                once you're signed in. Paste it below; it's encrypted and stays on this PC.
+                            </TextBlock>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:PasswordBox Password="{Binding PixabayKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="Pixabay API key" AutomationProperties.Name="Pixabay API key" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                           Command="{Binding SavePixabayKeyCommand}" />
+                            </Grid>
+                            <TextBlock Margin="0,6,0,0" Text="{Binding PixabayStatus}" Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </ui:CardExpander>
+
+                    <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="False" Margin="0,0,0,4">
+                        <ui:CardExpander.Header>
+                            <StackPanel>
+                                <TextBlock Text="Pexels videos" FontWeight="SemiBold" />
+                                <TextBlock Text="For existing key holders: Pexels has paused new API keys." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardExpander.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
+                                1. Create a free account at
+                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://www.pexels.com/api/">pexels.com/api</Hyperlink>.
+                                2. Copy your API key and paste it below. Your key is encrypted and stored only on this PC.
+                            </TextBlock>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:PasswordBox Password="{Binding PexelsKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="Pexels API key" AutomationProperties.Name="Pexels API key" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                           Command="{Binding SavePexelsKeyCommand}" />
+                            </Grid>
+                            <TextBlock Margin="0,6,0,0" Text="{Binding PexelsStatus}" Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </ui:CardExpander>
+
+                    <ui:CardExpander Icon="{ui:SymbolIcon Sparkle24}" IsExpanded="True" Margin="0,0,0,4">
+                        <ui:CardExpander.Header>
+                            <StackPanel>
+                                <TextBlock Text="Shadertoy live shaders" FontWeight="SemiBold" />
+                                <TextBlock Text="Real-time GPU art from the Shadertoy community." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardExpander.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
+                                1. Sign in at shadertoy.com and open
+                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://www.shadertoy.com/myapps">shadertoy.com/myapps</Hyperlink>.
+                                2. Create an app key and paste it below. Only shaders their authors share through the API appear in search.
+                            </TextBlock>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:PasswordBox Password="{Binding ShadertoyKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="Shadertoy app key" AutomationProperties.Name="Shadertoy API key" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                           Command="{Binding SaveShadertoyKeyCommand}" />
+                            </Grid>
+                            <TextBlock Margin="0,6,0,0" Text="{Binding ShadertoyStatus}" Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </ui:CardExpander>
+
+                    <TextBlock Text="Studio (AI wallpapers)" Style="{StaticResource SectionHeader}" />
+                    <ui:CardExpander Icon="{ui:SymbolIcon Code24}" IsExpanded="False" Margin="0,0,0,4">
+                        <ui:CardExpander.Header>
+                            <StackPanel>
+                                <TextBlock Text="Claude for live wallpapers and overlays (optional)" FontWeight="SemiBold" />
+                                <TextBlock Text="The best AI-written shaders, with your own Anthropic API key. You pay Anthropic per creation; Wavelit adds nothing." Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ui:CardExpander.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap">
+                                1. Create a key at
+                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://console.anthropic.com/settings/keys">console.anthropic.com</Hyperlink>
+                                (it needs some credit on the account).
+                                2. Paste it here. It's encrypted on this PC and only ever sent to Anthropic.
+                                Each creation costs roughly 5 to 25 US cents with Opus, less with Sonnet or Haiku.
+                            </TextBlock>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:PasswordBox Password="{Binding AnthropicKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="sk-ant-…" AutomationProperties.Name="Anthropic API key" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                           Command="{Binding SaveAnthropicKeyCommand}" />
+                            </Grid>
+                            <TextBlock Margin="0,6,0,10" Text="{Binding AnthropicStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            <TextBlock Text="Model" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                            <ComboBox Width="300" HorizontalAlignment="Left" ItemsSource="{Binding StudioModels}" SelectedItem="{Binding SelectedStudioModel}"
+                                      DisplayMemberPath="Label" AutomationProperties.Name="Claude model" />
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                       Text="No key? The Studio also works free with Cloudflare (below), or with any AI chat you already use: it gives you a prompt to copy." />
+                        </StackPanel>
+                    </ui:CardExpander>
+                    <ContentControl Content="{Binding LocalAi}" Focusable="False" Margin="0,0,0,4" />
+                    <ui:CardExpander Icon="{ui:SymbolIcon Cloud24}" IsExpanded="False" Margin="0,0,0,4">
+                        <ui:CardExpander.Header>
+                            <StackPanel>
+                                <TextBlock Text="Cloudflare Workers AI (optional)" FontWeight="SemiBold" />
+                                <TextBlock Text="Free daily allowance on your own account, for pictures and (simpler) live wallpapers." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardExpander.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap">
+                                1. Sign up free at
+                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://dash.cloudflare.com/sign-up">cloudflare.com</Hyperlink>.
+                                2. Copy your Account ID (Workers &amp; Pages overview).
+                                3. Create an API token with the "Workers AI" template at
+                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://dash.cloudflare.com/profile/api-tokens">API tokens</Hyperlink>.
+                            </TextBlock>
+                            <ui:TextBox Text="{Binding CloudflareAccount, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Account ID"
+                                        AutomationProperties.Name="Cloudflare account ID" Margin="0,0,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:PasswordBox Password="{Binding CloudflareToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                PlaceholderText="API token" AutomationProperties.Name="Cloudflare API token" />
+                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                           Command="{Binding SaveCloudflareCommand}" />
+                            </Grid>
+                            <TextBlock Margin="0,6,0,0" Text="{Binding CloudflareStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ui:CardExpander>
+
+                    <TextBlock Text="Storage and diagnostics" Style="{StaticResource SectionHeader}" />
+                    <ui:CardControl Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Download cache" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding CacheSize, StringFormat='Downloaded videos are kept here so they play offline. {0}.'}" Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox MinWidth="110" ItemsSource="{Binding CacheChoices}" SelectedItem="{Binding SelectedCache}" DisplayMemberPath="Label"
+                                      AutomationProperties.Name="Cache size limit" />
+                            <ui:Button Margin="8,0,0,0" Content="Clear" Icon="{ui:SymbolIcon Broom24}" Command="{Binding ClearCacheCommand}" />
+                        </StackPanel>
+                    </ui:CardControl>
+                    <ui:CardControl Icon="{ui:SymbolIcon DocumentFolder24}" Margin="0,0,0,4">
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Text="Logs" FontWeight="SemiBold" />
+                                <TextBlock Text="Useful when reporting a problem. Logs never contain your API keys." Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenLogsCommand}" />
+                    </ui:CardControl>
                 </StackPanel>
-            </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon DocumentFolder24}" Margin="0,0,0,4">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="Logs" FontWeight="SemiBold" />
-                        <TextBlock Text="Useful when reporting a problem. Logs never contain your API keys." Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenLogsCommand}" />
-            </ui:CardControl>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
