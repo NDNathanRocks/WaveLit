@@ -405,7 +405,8 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         CreateCommand.NotifyCanExecuteChanged();
         RefineCommand.NotifyCanExecuteChanged();
         CheckPastedCommand.NotifyCanExecuteChanged();
-        KeepDesignCommand.NotifyCanExecuteChanged();
+        SaveDesignCommand.NotifyCanExecuteChanged();
+        UseDesignCommand.NotifyCanExecuteChanged();
     }
     partial void OnBothScreensChanged(bool value) { if (IsDesignLive) RequestDesign(); else _ = ShowCurrentAsync(); }
 
@@ -549,10 +550,18 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     private bool CanKeepDesign() => !IsBusy;
 
-    /// <summary>Checks the design in the lab like any shader (compile, time, blank test, thumbnail), keeps it and turns it on.</summary>
+    /// <summary>Saves the design (Your creations + the Overlays gallery) without changing the overlay on the desktop.</summary>
     [RelayCommand(CanExecute = nameof(CanKeepDesign))]
-    private async Task KeepDesign()
+    private Task SaveDesign() => IsDesigning ? KeepDesign(turnOn: false) : Task.CompletedTask;
+
+    /// <summary>Saves the design and turns it on over the wallpaper.</summary>
+    [RelayCommand(CanExecute = nameof(CanKeepDesign))]
+    private Task UseDesign() => KeepDesign(turnOn: true);
+
+    /// <summary>Checks the design in the lab like any shader (compile, time, blank test, thumbnail), keeps it and, when asked, turns it on.</summary>
+    private async Task KeepDesign(bool turnOn)
     {
+        if (IsBusy) return;
         if (_surface is null) { Message = "The Studio preview isn't ready yet. Try again in a moment."; return; }
         var design = Design;
         string code = design.ToGlsl();
@@ -574,9 +583,12 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             }
             var request = new ShaderRequest(ShaderKind.Overlay, design.Describe(), design.UsesPointer ? Interactivity.Reacts : Interactivity.None);
             var draft = new ShaderDraft(design.Title, design.Describe(), code, "nature", design.UsesPointer);
-            // Keep replaces the overlay the last Keep made (tweaking shouldn't fill the gallery with near-duplicates).
-            string? previous = _keptDesignOverlayId;
-            Keep(draft, check.Report!, request, OverlayDesign.Author, parentId: null, design);
+            // "Use it now" replaces the overlay the last one turned on (tweaking live shouldn't fill the gallery with
+            // near-duplicates). Save never removes anything: saved work stays saved. Identical designs share an id.
+            string? previous = turnOn ? _keptDesignOverlayId : null;
+            // Saving the same design again (Save, then Use it now) keeps one entry in Your creations.
+            if (Current is not { Design: not null } same || same.Code != code)
+                Keep(draft, check.Report!, request, OverlayDesign.Author, parentId: null, design);
             var (id, overlay) = GeneratedShaders.CreateOverlay(_services.Paths, CurrentWithParams!);
             string? replacedThumb = null;
             Context.Settings.Update(s =>
@@ -585,15 +597,24 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
                 if (previous is not null && previous != id && s.Interactive.Style == previous && custom.Remove(previous, out var old))
                     replacedThumb = old.ThumbnailPath;
                 custom[id] = overlay;
-                return s with { CustomOverlays = custom, Interactive = s.Interactive with { Style = id } };
+                return turnOn
+                    ? s with { CustomOverlays = custom, Interactive = s.Interactive with { Style = id } }
+                    : s with { CustomOverlays = custom };
             });
             if (replacedThumb is not null && replacedThumb != overlay.ThumbnailPath
                 && Path.GetFullPath(replacedThumb).StartsWith(_services.Paths.Creations + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             {
                 try { File.Delete(replacedThumb); } catch (IOException) { }
             }
-            _keptDesignOverlayId = id;
-            Context.Notify("Overlay on", $"“{overlay.Title}” is over your wallpaper. Keep tweaking here, or fine-tune it on the Overlays page.", NoticeLevel.Success);
+            if (turnOn)
+            {
+                _keptDesignOverlayId = id;
+                Context.Notify("Overlay on", $"“{overlay.Title}” is over your wallpaper. Keep tweaking here, or fine-tune it on the Overlays page.", NoticeLevel.Success);
+            }
+            else
+            {
+                Message = $"Saved “{overlay.Title}”. It's in Your creations and on the Overlays page, ready whenever you want it.";
+            }
         }
         catch (OperationCanceledException)
         {

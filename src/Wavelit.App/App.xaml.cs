@@ -29,6 +29,7 @@ public partial class App : Application
     private SingleInstance? _singleInstance;
     private ServiceProvider? _services;
     private TrayService? _tray;
+    private ThemeService? _theme;
     private DashboardWindow? _dashboard;
     private Timer? _soakTimer;
     private bool _shuttingDown;
@@ -87,6 +88,8 @@ public partial class App : Application
                 Displays = new DisplayAssignments { SharedItemId = BuiltInShaders.DefaultItemId },
             });
         }
+        _theme = new ThemeService(settings, Dispatcher);
+        _theme.Apply();
         var wallpapers = _services.GetRequiredService<WallpaperService>();
         _tray = new TrayService(wallpapers, _services.GetRequiredService<LibraryStore>(), () => OpenDashboard(), () => _ = QuitAsync());
         bool startWithWindows = settings.Current.StartWithWindows;
@@ -327,7 +330,7 @@ public partial class App : Application
         _ = Task.Delay(TimeSpan.FromSeconds(15)).ContinueWith(_ => Environment.Exit(0), TaskScheduler.Default);
 
         await RunQuietly("dashboard", () => { _soakTimer?.Dispose(); _dashboard?.Close(); return Task.CompletedTask; });
-        await RunQuietly("tray", () => { _tray?.Dispose(); return Task.CompletedTask; });
+        await RunQuietly("tray", () => { _tray?.Dispose(); _theme?.Dispose(); return Task.CompletedTask; });
         if (_services is not null)
         {
             await RunQuietly("wallpapers", () => _services.GetRequiredService<WallpaperService>().DisposeAsync().AsTask());

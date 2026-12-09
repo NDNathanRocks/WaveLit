@@ -10,6 +10,7 @@
     <UserControl.Resources>
         <Style x:Key="OverlayCardItem" TargetType="ListBoxItem">
             <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource WlFocusVisual}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -26,7 +27,7 @@
                                 </ContextMenu>
                             </Border.ContextMenu>
                             <StackPanel>
-                                <Border Height="135" CornerRadius="9,9,0,0" ClipToBounds="True" Background="#1B1F3B">
+                                <Border Height="135" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
                                     <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                                 </Border>
                                 <StackPanel Margin="12,9,12,11">
@@ -42,9 +43,6 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -101,7 +99,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="64" Height="40" CornerRadius="6" ClipToBounds="True" Background="#1B1F3B" Margin="0,0,14,0">
+                                    <Border Width="64" Height="40" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}" Margin="0,0,14,0">
                                         <Image Source="{Binding Style.Thumbnail}" Stretch="UniformToFill" />
                                     </Border>
                                     <WrapPanel Grid.Column="1" VerticalAlignment="Center">

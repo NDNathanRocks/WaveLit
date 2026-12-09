@@ -131,6 +131,15 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         set { if (value is not null) Update(s => s with { ShaderRenderScale = value.Value }); }
     }
 
+    public IReadOnlyList<Choice<AppTheme>> ThemeChoices { get; } =
+        [new("Dark", AppTheme.Dark), new("Light", AppTheme.Light), new("Match Windows", AppTheme.System)];
+
+    public Choice<AppTheme> SelectedTheme
+    {
+        get => ThemeChoices.FirstOrDefault(c => c.Value == S.Theme) ?? ThemeChoices[0];
+        set { if (value is not null) Update(s => s with { Theme = value.Value }); }
+    }
+
     public Choice<VideoScaling> SelectedScaling
     {
         get => ScalingChoices.First(c => c.Value == S.VideoScaling);

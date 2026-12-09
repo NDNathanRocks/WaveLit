@@ -21,6 +21,30 @@ public sealed record FontChoice(string Id, string Name, FontFamily Family);
 public sealed record MonitorChoice(string? Id, string Label);
 public sealed record Swatch(string Hex, string Name, Brush Brush);
 
+/// <summary>A tile in the "Add widget" gallery: a picture of the widget drawn by the real widgets.js (Assets/Widgets).</summary>
+public sealed record WidgetKindCard(string Kind, string Name, string Blurb, Wpf.Ui.Controls.SymbolRegular Icon)
+{
+    public ImageSource Picture { get; } = Load(Kind);
+
+    internal static ImageSource Load(string kind)
+    {
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.UriSource = new Uri($"pack://application:,,,/Assets/Widgets/{kind}.png");
+        image.DecodePixelWidth = 360;
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+}
+
+/// <summary>One of your widgets on the display being edited, shown as a picture tile.</summary>
+public sealed record WidgetTile(string Id, string Name, string Detail, ImageSource Picture, bool IsSelected);
+
+/// <summary>A square of the 3 × 3 position picker (row, column 0–2).</summary>
+public sealed record PositionCell(int Row, int Column, string Name, bool IsCurrent);
+
 /// <summary>
 /// The Desktop page (plan §22): Rainmeter-style widgets on the wallpaper and TranslucentTB-style taskbar options,
 /// with a live WYSIWYG editor. Settings are the single source of truth; the editor and the desktop both follow
@@ -88,10 +112,25 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         [new("long", "Monday, 26 October"), new("short", "26 Oct 2026"), new("compact", "Mon 26"), new("iso", "2026-10-26"), new("weekday", "Monday")];
     public IReadOnlyList<Choice> TaskbarAligns { get; } =
         [new(TaskbarSettings.Unchanged, "Leave as it is"), new(TaskbarSettings.Center, "Centred"), new(TaskbarSettings.Left, "Left")];
-    public IReadOnlyList<Choice> AddKinds { get; } =
-        [new(DesktopWidget.Clock, "Clock"), new(DesktopWidget.Date, "Date"), new(DesktopWidget.Note, "To-do list or note"),
-         new(DesktopWidget.Timer, "Focus timer"), new(DesktopWidget.Weather, "Weather"), new(DesktopWidget.Music, "Now playing"),
-         new(DesktopWidget.Greeting, "Greeting"), new(DesktopWidget.Title, "Title"), new(DesktopWidget.Divider, "Divider line")];
+    public IReadOnlyList<WidgetKindCard> AddKinds { get; } =
+    [
+        new(DesktopWidget.Clock, "Clock", "The time, big and calm", Wpf.Ui.Controls.SymbolRegular.Clock24),
+        new(DesktopWidget.Date, "Date", "Today's date", Wpf.Ui.Controls.SymbolRegular.CalendarLtr24),
+        new(DesktopWidget.Note, "To-do list", "Tick things off on the desktop", Wpf.Ui.Controls.SymbolRegular.TaskListLtr24),
+        new(DesktopWidget.Timer, "Focus timer", "Pomodoro: focus, then a break", Wpf.Ui.Controls.SymbolRegular.Timer24),
+        new(DesktopWidget.Weather, "Weather", "Now and today, for your city", Wpf.Ui.Controls.SymbolRegular.WeatherPartlyCloudyDay24),
+        new(DesktopWidget.Music, "Now playing", "What's playing, with controls", Wpf.Ui.Controls.SymbolRegular.MusicNote224),
+        new(DesktopWidget.Greeting, "Greeting", "Good morning, with your name", Wpf.Ui.Controls.SymbolRegular.HandWave24),
+        new(DesktopWidget.Title, "Title", "Any words you like", Wpf.Ui.Controls.SymbolRegular.TextT24),
+        new(DesktopWidget.Divider, "Divider line", "A thin line to group things", Wpf.Ui.Controls.SymbolRegular.LineHorizontal124),
+    ];
+    private readonly Dictionary<string, ImageSource> _pictures = new();
+    public ObservableCollection<WidgetTile> MyWidgets { get; } = [];
+    public ObservableCollection<PositionCell> Positions { get; } = [];
+    public bool HasWidgets => MyWidgets.Count > 0;
+    public bool NoWidgets => MyWidgets.Count == 0;
+    public bool ShowPickHint => HasWidgets && !HasSelection;
+    [ObservableProperty] private bool _galleryOpen;
     public IReadOnlyList<Choice> TimerPresets { get; } = FocusTimer.Presets.Select(p => new Choice(p.Id, p.Name)).ToList();
     public IReadOnlyList<Choice> WeatherUnits { get; } = [new("c", "Celsius (°C)"), new("f", "Fahrenheit (°F)")];
     public string WeatherAttribution => WeatherClient.Attribution;
@@ -159,9 +198,19 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void AddWidget(Choice? kind)
+    private void OpenGallery() => GalleryOpen = true;
+
+    [RelayCommand]
+    private void AddWidget(WidgetKindCard? card)
     {
-        if (kind is null || D.Items.Count >= DesktopSettings.MaxWidgets) return;
+        GalleryOpen = false;
+        if (card is null) return;
+        if (D.Items.Count >= DesktopSettings.MaxWidgets)
+        {
+            Context.Notify("That's a full desktop", $"Up to {DesktopSettings.MaxWidgets} widgets fit. Remove one to add another.", NoticeLevel.Info);
+            return;
+        }
+        var kind = new Choice(card.Kind, card.Name);
         var sample = D.Items.FirstOrDefault(w => w.Kind != DesktopWidget.Divider);
         string id = kind.Value + "-" + Guid.NewGuid().ToString("N")[..6];
         var w = new DesktopWidget(id, kind.Value, EditMonitor?.Id, 0.5, 0.62,
@@ -173,6 +222,88 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         if (DesktopWidget.CardKinds.Contains(kind.Value)) w = w with { Align = "left", Effect = "none" };
         Update(d => d with { Theme = "custom", Widgets = [.. d.Items, w], WidgetsOn = true });
         SelectedId = id;
+    }
+
+    [RelayCommand]
+    private void SelectWidget(WidgetTile? tile) => SelectedId = tile?.Id;
+
+    [RelayCommand]
+    private void DuplicateSelected()
+    {
+        if (Sel is not { } w || D.Items.Count >= DesktopSettings.MaxWidgets) return;
+        string id = w.Kind + "-" + Guid.NewGuid().ToString("N")[..6];
+        var copy = w with { Id = id, Y = w.Y <= 0.85 ? w.Y + 0.08 : w.Y - 0.08 };
+        Update(d => d with { Theme = "custom", Widgets = [.. d.Items, copy] });
+        SelectedId = id;
+    }
+
+    /// <summary>Moves the selected widget to a corner, an edge or the centre (the 3 × 3 picker).</summary>
+    [RelayCommand]
+    private void Place(PositionCell? cell)
+    {
+        if (cell is null || Sel is null) return;
+        string align = cell.Column switch { 0 => "left", 2 => "right", _ => "center" };
+        double x = cell.Column switch { 0 => 0.05, 2 => 0.95, _ => 0.5 };
+        double y = cell.Row switch { 0 => 0.14, 2 => 0.84, _ => 0.5 };
+        EditById(Sel.Id, w => w with { X = x, Y = y, Align = align }, coalesce: false);
+    }
+
+    private static readonly string[] RowNames = ["Top", "Middle", "Bottom"], ColumnNames = ["left", "centre", "right"];
+
+    /// <summary>Which picker square the widget is nearest to (null when it was dragged somewhere in between).</summary>
+    private static (int Row, int Column)? CellOf(DesktopWidget w)
+    {
+        int col = w.Align switch { "left" when w.X < 0.2 => 0, "right" when w.X > 0.8 => 2, "center" when Math.Abs(w.X - 0.5) < 0.06 => 1, _ => -1 };
+        int row = w.Y < 0.25 ? 0 : w.Y > 0.75 ? 2 : Math.Abs(w.Y - 0.5) < 0.08 ? 1 : -1;
+        return col < 0 || row < 0 ? null : (row, col);
+    }
+
+    private void RebuildPositions()
+    {
+        var at = Sel is { } w ? CellOf(w) : null;
+        var next = new List<PositionCell>(9);
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++)
+            {
+                string name = r == 1 && c == 1 ? "Centre" : r == 1 ? $"Middle {ColumnNames[c]}" : $"{RowNames[r]} {ColumnNames[c]}";
+                next.Add(new PositionCell(r, c, name, at == (r, c)));
+            }
+        // Settings change many times a second while a widget is dragged: only touch the squares that changed.
+        if (Positions.Count != next.Count) { Positions.Clear(); foreach (var cell in next) Positions.Add(cell); return; }
+        for (int i = 0; i < next.Count; i++)
+            if (Positions[i] != next[i]) Positions[i] = next[i];
+    }
+
+    private ImageSource Picture(string kind)
+    {
+        if (!_pictures.TryGetValue(kind, out var pic))
+            _pictures[kind] = pic = AddKinds.FirstOrDefault(k => k.Kind == kind)?.Picture ?? WidgetKindCard.Load(DesktopWidget.Title);
+        return pic;
+    }
+
+    private static string Describe(DesktopWidget w) => w.Kind switch
+    {
+        DesktopWidget.Note => (w.Text ?? "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() is { } first ? Trim(first) : "Empty list",
+        DesktopWidget.Title or DesktopWidget.Greeting => w.Text is { Length: > 0 } s ? Trim(s) : w.Kind == DesktopWidget.Greeting ? "No name" : "",
+        DesktopWidget.Timer => FocusTimer.Presets.FirstOrDefault(p => p.Id == w.Format)?.Name ?? "",
+        DesktopWidget.Weather => w.Format == "f" ? "°F" : "°C",
+        _ => "",
+    };
+
+    private static string Trim(string s) => s.Length > 22 ? s[..21] + "…" : s;
+
+    private void RebuildTiles()
+    {
+        var on = D.Items.Where(w => OnMonitor(w, EditMonitor)).ToList();
+        var next = on.Select(w => new WidgetTile(w.Id, AddKinds.FirstOrDefault(k => k.Kind == w.Kind)?.Name ?? w.Kind, Describe(w), Picture(w.Kind), w.Id == SelectedId)).ToList();
+        if (!next.SequenceEqual(MyWidgets))
+        {
+            MyWidgets.Clear();
+            foreach (var tile in next) MyWidgets.Add(tile);
+        }
+        OnPropertyChanged(nameof(HasWidgets));
+        OnPropertyChanged(nameof(NoWidgets));
+        OnPropertyChanged(nameof(ShowPickHint));
     }
 
     [RelayCommand]
@@ -310,6 +441,7 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     partial void OnEditMonitorChanged(MonitorChoice? value)
     {
         if (Sel is { } w && !OnMonitor(w, value)) SelectedId = null;
+        RebuildTiles();
         _ = RefreshBackgroundAsync();
         RequestScene();
     }
@@ -327,6 +459,8 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         })
             OnPropertyChanged(name);
         DeleteSelectedCommand.NotifyCanExecuteChanged();
+        RebuildTiles();
+        RebuildPositions();
     }
 
     // Called by the editor (Web/desk.js) through the view.

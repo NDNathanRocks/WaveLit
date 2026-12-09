@@ -56,7 +56,7 @@
 
             <TextBlock Text="Privacy" Style="{StaticResource SectionHeader}" />
             <TextBlock Style="{StaticResource Caption}" FontSize="13"
-                       Text="Wavelit has no account, no telemetry and no ads. It only talks to Pexels and Shadertoy when you search, using your own API keys, which are encrypted on this PC." />
+                       Text="Wavelit has no account, no telemetry and no ads. It only goes online for what you use: searching wallpaper libraries (your own API keys stay encrypted on this PC), the weather for the city you pick, the Community gallery and the AI you choose in the Studio." />
 
             <TextBlock Text="Resource usage" Style="{StaticResource SectionHeader}" />
             <ui:CardControl Icon="{ui:SymbolIcon Gauge24}">

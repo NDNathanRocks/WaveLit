@@ -15,13 +15,13 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="B" Margin="0,0,8,8" Padding="14,6" CornerRadius="16" Background="#0DFFFFFF"
-                                BorderBrush="{StaticResource WlStrokeBrush}" BorderThickness="1">
+                        <Border x:Name="B" Margin="0,0,8,8" Padding="14,6" CornerRadius="16" Background="{DynamicResource WlHoverFillBrush}"
+                                BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1">
                             <TextBlock x:Name="T" Text="{Binding}" FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="B" Property="Background" Value="#16FFFFFF" />
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource WlStrongHoverFillBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />

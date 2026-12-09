@@ -14,7 +14,34 @@
             <Setter Property="Margin" Value="0,12,0,5" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
+        <!-- A picture tile (gallery and your widgets): image on top, name below; hover and selection light the border. -->
+        <Style x:Key="PictureTile" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource WlFocusVisual}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Tag" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Card" CornerRadius="10" BorderThickness="1.5" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="ThemeButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource WlFocusVisual}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -29,16 +56,13 @@
                                         <GradientStop Color="#141221" Offset="1" />
                                     </LinearGradientBrush>
                                 </Border.Background>
-                                <ContentPresenter />
+                                <ContentPresenter TextElement.Foreground="White" />
                             </Border>
-                            <TextBlock Text="{Binding Name}" Margin="2,6,0,0" FontSize="13" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Name}" Margin="2,6,0,0" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -107,6 +131,7 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <Grid Margin="0,0,0,10">
@@ -118,22 +143,69 @@
                     <ComboBox Width="230" ItemsSource="{Binding Monitors}" DisplayMemberPath="Label" SelectedItem="{Binding EditMonitor}"
                               AutomationProperties.Name="Display to edit" ToolTip="The display shown in the editor" />
                     <ui:Button x:Name="AddButton" Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Left" Appearance="Primary"
-                               Icon="{ui:SymbolIcon Add24}" Content="Add widget" Click="OnAddClick" AutomationProperties.Name="Add widget">
-                        <ui:Button.ContextMenu>
-                            <ContextMenu ItemsSource="{Binding AddKinds}" Placement="Bottom">
-                                <ContextMenu.ItemContainerStyle>
-                                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                        <Setter Property="Header" Value="{Binding Label}" />
-                                        <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.AddWidgetCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                        <Setter Property="CommandParameter" Value="{Binding}" />
-                                    </Style>
-                                </ContextMenu.ItemContainerStyle>
-                            </ContextMenu>
-                        </ui:Button.ContextMenu>
-                    </ui:Button>
+                               Icon="{ui:SymbolIcon Add24}" Content="Add widget" Command="{Binding OpenGalleryCommand}" AutomationProperties.Name="Add widget" />
+                    <!-- The gallery is a Popup (its own window), so it can sit over the editor's native preview. -->
+                    <Popup Grid.Column="1" PlacementTarget="{Binding ElementName=AddButton}" Placement="Bottom" VerticalOffset="8"
+                           IsOpen="{Binding GalleryOpen}" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                        <Border Width="620" Padding="18,16,10,10" CornerRadius="14" BorderThickness="1" Margin="0,0,16,16"
+                                Background="{DynamicResource WlSurfaceBrush}" BorderBrush="{DynamicResource WlStrokeStrongBrush}">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.35" />
+                            </Border.Effect>
+                            <StackPanel>
+                                <TextBlock Text="Add a widget" Style="{StaticResource SectionHeader}" Margin="0,0,0,2" />
+                                <TextBlock Text="Pick one. It appears on your desktop straight away; drag it where you like." Style="{StaticResource Caption}" Margin="0,0,0,12" />
+                                <ItemsControl ItemsSource="{Binding AddKinds}" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:WidgetKindCard}">
+                                            <Button Style="{StaticResource PictureTile}" Margin="0,0,8,8" ToolTip="{Binding Blurb}" AutomationProperties.Name="{Binding Name}"
+                                                    Command="{Binding DataContext.AddWidgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                <StackPanel>
+                                                    <Border Height="82" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
+                                                        <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Border>
+                                                    <StackPanel Orientation="Horizontal" Margin="10,8,8,2">
+                                                        <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Blurb}" Style="{StaticResource Caption}" Margin="10,0,8,9" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
                     <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon ArrowUndo24}" Content="Undo" Command="{Binding UndoCommand}" />
                 </Grid>
-                <controls:DesktopPreview x:Name="Preview" Grid.Row="1" CornerRadius="10" MinHeight="260" />
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10"
+                              Visibility="{Binding HasWidgets, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl ItemsSource="{Binding MyWidgets}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:WidgetTile}">
+                                <Button Style="{StaticResource PictureTile}" Width="132" Margin="0,0,8,4" Tag="{Binding IsSelected}"
+                                        AutomationProperties.Name="{Binding Name}" ToolTip="Select to style it"
+                                        Command="{Binding DataContext.SelectWidgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                    <StackPanel>
+                                        <Border Height="56" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
+                                            <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" Margin="9,6,8,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" FontSize="11" Margin="9,0,8,7" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <controls:DesktopPreview x:Name="Preview" Grid.Row="2" CornerRadius="10" MinHeight="260" />
             </Grid>
 
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
@@ -142,16 +214,39 @@
                     <Border CornerRadius="10" Padding="16,12,16,16" BorderThickness="1"
                             Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                         <StackPanel>
-                            <Grid>
+                            <!-- Empty: a friendly start instead of a blank form -->
+                            <StackPanel Visibility="{Binding NoWidgets, Converter={StaticResource BoolToVisibility}}" Margin="0,8,0,4">
+                                <Grid Width="96" Height="72" HorizontalAlignment="Center">
+                                    <Border CornerRadius="10" Background="{DynamicResource WlPlaceholderBrush}" />
+                                    <Border Width="40" Height="22" CornerRadius="5" Margin="10,10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                            Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.85" />
+                                    <Border Width="30" Height="30" CornerRadius="6" Margin="0,0,10,10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                            Background="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+                                    <ui:SymbolIcon Symbol="Add24" FontSize="22" Foreground="{DynamicResource TextFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Text="Add your first widget" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4" />
+                                <TextBlock Style="{StaticResource Caption}" TextAlignment="Center" TextWrapping="Wrap"
+                                           Text="A clock, a to-do list, the weather, a focus timer or what's playing. Or pick a style above for a ready-made set." />
+                                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Choose a widget" HorizontalAlignment="Center" Margin="0,12,0,0"
+                                           Command="{Binding OpenGalleryCommand}" />
+                            </StackPanel>
+                            <Grid Visibility="{Binding HasWidgets, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="{Binding SelTitle}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <ui:Button HorizontalAlignment="Right" Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" ToolTip="Remove this widget (Delete)"
-                                           AutomationProperties.Name="Remove widget" Command="{Binding DeleteSelectedCommand}"
-                                           Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                                    <ui:Button Icon="{ui:SymbolIcon Copy24}" Appearance="Transparent" ToolTip="Make a copy" AutomationProperties.Name="Duplicate widget"
+                                               Command="{Binding DuplicateSelectedCommand}" />
+                                    <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" ToolTip="Remove this widget (Delete)"
+                                               AutomationProperties.Name="Remove widget" Command="{Binding DeleteSelectedCommand}" />
+                                </StackPanel>
                             </Grid>
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}"
-                                       Text="Click a widget in the preview to style it, or add one above. Drag to move, Ctrl + scroll to resize, arrow keys to nudge (Shift for bigger steps). Hold Alt while dragging to turn off snapping." />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding ShowPickHint, Converter={StaticResource BoolToVisibility}}"
+                                       Text="Pick a widget above or click it in the preview to style it. Drag to move, Ctrl + scroll to resize, arrow keys to nudge." />
 
                             <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Orientation="Horizontal" Margin="0,16,0,2">
+                                    <ui:SymbolIcon Symbol="Edit24" FontSize="15" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="Content" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" />
+                                </StackPanel>
                                 <StackPanel Visibility="{Binding SelHasText, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="{Binding SelTextLabel}" Style="{StaticResource PanelLabel}" />
                                     <ui:TextBox Text="{Binding SelText, UpdateSourceTrigger=PropertyChanged, Delay=300}" MaxLength="80" AutomationProperties.Name="{Binding SelTextLabel}" />
@@ -209,6 +304,10 @@
                                     <TextBlock Text="{Binding WeatherAttribution}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </StackPanel>
 
+<StackPanel Orientation="Horizontal" Margin="0,16,0,2">
+                                    <ui:SymbolIcon Symbol="PaintBrush24" FontSize="15" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="Look" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" />
+                                </StackPanel>
                                 <StackPanel Visibility="{Binding SelIsText, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Font" Style="{StaticResource PanelLabel}" />
                                     <ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding SelFont}" AutomationProperties.Name="Font">
@@ -288,6 +387,49 @@
                                     </StackPanel>
                                 </Grid>
 
+<StackPanel Orientation="Horizontal" Margin="0,16,0,2">
+                                    <ui:SymbolIcon Symbol="ArrowMove24" FontSize="15" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="Position" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" />
+                                </StackPanel>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <ItemsControl ItemsSource="{Binding Positions}" Focusable="False" Width="132" Height="78">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Rows="3" Columns="3" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:PositionCell}">
+                                                <Button Margin="2" Cursor="Hand" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                                        FocusVisualStyle="{StaticResource WlFocusVisual}"
+                                                        Command="{Binding DataContext.PlaceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="Cell" CornerRadius="4" Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                                                                <Border x:Name="Dot" Width="8" Height="8" CornerRadius="4" Background="{DynamicResource TextFillColorTertiaryBrush}" Opacity="0.5" />
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                                </Trigger>
+                                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                    <Setter TargetName="Cell" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                                    <Setter TargetName="Dot" Property="Background" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                                                    <Setter TargetName="Dot" Property="Opacity" Value="1" />
+                                                                </DataTrigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Grid.Column="1" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="12,0,0,0" VerticalAlignment="Center"
+                                               Text="Snap it to a corner, an edge or the centre. You can also drag it in the preview." />
+                                </Grid>
                                 <TextBlock Text="Display" Style="{StaticResource PanelLabel}" />
                                 <ComboBox ItemsSource="{Binding WidgetMonitors}" DisplayMemberPath="Label" SelectedItem="{Binding SelMonitor}" AutomationProperties.Name="Display for this widget" />
                             </StackPanel>

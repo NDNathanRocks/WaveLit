@@ -55,7 +55,7 @@
                 </StackPanel>
 
                 <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" Margin="0,12,0,0" Appearance="Transparent"
-                           BorderBrush="{StaticResource WlStrokeBrush}" BorderThickness="1"
+                           BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1"
                            Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}"
                            Icon="{Binding PauseIcon, Converter={x:Static views:SymbolToIconConverter.Instance}}" />
 
@@ -73,8 +73,8 @@
 
             <!-- Page -->
             <Border Grid.Column="1" CornerRadius="12,0,0,0" BorderThickness="1,1,0,0"
-                    BorderBrush="{StaticResource WlStrokeBrush}"
-                    Background="{StaticResource WlSurfaceBrush}">
+                    BorderBrush="{DynamicResource WlStrokeBrush}"
+                    Background="{DynamicResource WlSurfaceBrush}">
                 <Grid>
                     <ContentControl Content="{Binding SelectedNav.Page}" Focusable="False" />
                     <ui:InfoBar VerticalAlignment="Bottom" Margin="24,0,24,20" IsClosable="True"

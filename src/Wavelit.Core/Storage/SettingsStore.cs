@@ -8,6 +8,10 @@ namespace Wavelit.Core.Storage;
 [JsonConverter(typeof(JsonStringEnumConverter<VideoScaling>))]
 public enum VideoScaling { Fill, Fit, Stretch }
 
+/// <summary>The dashboard's look. System follows Windows' app mode (Settings → Personalization → Colors).</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
+public enum AppTheme { Dark, Light, System }
+
 public sealed record AppSettings
 {
     public const int CurrentSchema = 3;
@@ -49,6 +53,8 @@ public sealed record AppSettings
     public int Volume { get; init; } = 40;
 
     public bool StartWithWindows { get; init; }
+    /// <summary>The dashboard's theme (the wallpaper and its widgets are never themed).</summary>
+    public AppTheme Theme { get; init; } = AppTheme.Dark;
     /// <summary>The user asked for the Local AI pack; an interrupted download resumes at the next start.</summary>
     public bool LocalAiWanted { get; init; }
     public int CacheLimitGb { get; init; } = 5;
@@ -67,6 +73,7 @@ public sealed record AppSettings
             ShaderRenderScale = Math.Clamp(s.ShaderRenderScale, 0.25, 1.0),
             Volume = Math.Clamp(s.Volume, 0, 100),
             CacheLimitGb = Math.Clamp(s.CacheLimitGb, 1, 200),
+            Theme = Enum.IsDefined(s.Theme) ? s.Theme : AppTheme.Dark,
             Displays = s.Displays ?? new(),
             Rules = s.Rules ?? new(),
             Framings = s.Framings ?? new(),

@@ -1,0 +1,41 @@
+﻿<!-- Design tokens, dark (round 11, split out in round 12). Light.xaml must define exactly the same keys (a test checks).
+     One calm, cool-neutral surface ramp and the Windows accent. No gradients on the app's chrome: depth comes from three
+     surface steps and hairline strokes, so the wallpapers are the colourful part. ThemeService swaps this dictionary. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="WlBase">#0B0C10</Color>
+    <Color x:Key="WlSurface">#111218</Color>
+    <Color x:Key="WlRaised">#17181F</Color>
+    <Color x:Key="WlRaisedHover">#1D1E27</Color>
+    <SolidColorBrush x:Key="WlBaseBrush" Color="{StaticResource WlBase}" />
+    <SolidColorBrush x:Key="WlSurfaceBrush" Color="{StaticResource WlSurface}" />
+    <SolidColorBrush x:Key="WlRaisedBrush" Color="{StaticResource WlRaised}" />
+    <SolidColorBrush x:Key="WlRaisedHoverBrush" Color="{StaticResource WlRaisedHover}" />
+    <SolidColorBrush x:Key="WlStrokeBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="WlStrokeStrongBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="WlMutedBrush" Color="#8D90A0" />
+    <SolidColorBrush x:Key="WlScrimBrush" Color="#C80B0C10" />
+    <!-- Quiet fills for rows, chips and tags (hover, selected, resting). -->
+    <SolidColorBrush x:Key="WlQuietFillBrush" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="WlHoverFillBrush" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="WlSelectedFillBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="WlStrongHoverFillBrush" Color="#16FFFFFF" />
+    <!-- Behind a picture while it loads. -->
+    <SolidColorBrush x:Key="WlPlaceholderBrush" Color="#15161D" />
+
+    <!-- WPF-UI's theme brushes, re-pointed at the ramp above so every existing card, button and input follows it. -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="{StaticResource WlBase}" />
+    <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="{StaticResource WlSurface}" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="{StaticResource WlRaised}" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="{StaticResource WlRaisedHover}" />
+    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#1F2029" />
+    <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#272833" />
+    <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#1A1B23" />
+    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#16FFFFFF" />
+    <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#10FFFFFF" />
+    <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#A3A6B4" />
+    <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#858898" />
+</ResourceDictionary>

@@ -37,6 +37,7 @@
     <Resource Include="Assets\wavelit-256.png" />
     <Resource Include="Assets\BuiltIn\*.jpg" />
     <Resource Include="Assets\Overlays\*.jpg" />
+    <Resource Include="Assets\Widgets\*.png" />
     <Content Include="Web\**\*" CopyToOutputDirectory="PreserveNewest" />
     <!-- The community gallery's starter setups (the same folder the app reads online from GitHub). -->
     <Content Include="..\..\community\**\*" Exclude="..\..\community\README.md" Link="community\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

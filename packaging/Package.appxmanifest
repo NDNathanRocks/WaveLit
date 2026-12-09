@@ -66,6 +66,7 @@
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="wavelitsetup">
             <uap:DisplayName>Wavelit setup</uap:DisplayName>
+            <uap:Logo>Images\SetupFile.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="application/x-wavelit">.wavelit</uap:FileType>
             </uap:SupportedFileTypes>

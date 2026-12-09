@@ -13,20 +13,18 @@
             <Setter Property="Margin" Value="0,0,12,0" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource WlFocusVisual}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="B" Padding="16,14" CornerRadius="12" Background="{StaticResource WlRaisedBrush}"
-                                BorderBrush="{StaticResource WlStrokeBrush}" BorderThickness="1">
+                        <Border x:Name="B" Padding="16,14" CornerRadius="12" Background="{DynamicResource WlRaisedBrush}"
+                                BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="B" Property="Background" Value="{StaticResource WlRaisedHoverBrush}" />
-                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource WlStrokeStrongBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource WlRaisedHoverBrush}" />
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource WlStrokeStrongBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -41,7 +39,7 @@
             <TextBlock Text="Here's your desktop. Change anything in a click." Style="{StaticResource PageSubtitle}" />
 
             <!-- Now on your desktop -->
-            <Border Margin="0,22,0,0" CornerRadius="16" Background="{StaticResource WlRaisedBrush}" BorderBrush="{StaticResource WlStrokeBrush}" BorderThickness="1">
+            <Border Margin="0,22,0,0" CornerRadius="16" Background="{DynamicResource WlRaisedBrush}" BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="400" />
@@ -51,7 +49,7 @@
                         <Grid.Clip>
                             <RectangleGeometry Rect="0,0,400,225" RadiusX="15" RadiusY="15" />
                         </Grid.Clip>
-                        <Rectangle Fill="#15161D" />
+                        <Rectangle Fill="{DynamicResource WlPlaceholderBrush}" />
                         <Image Source="{Binding CurrentThumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="28,24,24,22" VerticalAlignment="Center">
@@ -81,28 +79,28 @@
                     <StackPanel>
                         <ui:SymbolIcon Symbol="Layer24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                         <TextBlock Text="Overlays" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="{Binding OverlaySummary}" FontSize="12" Foreground="{StaticResource WlMutedBrush}" />
+                        <TextBlock Text="{Binding OverlaySummary}" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Desktop" AutomationProperties.Name="Widgets">
                     <StackPanel>
                         <ui:SymbolIcon Symbol="Apps24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                         <TextBlock Text="Widgets" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="{Binding WidgetSummary}" FontSize="12" Foreground="{StaticResource WlMutedBrush}" />
+                        <TextBlock Text="{Binding WidgetSummary}" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Studio" AutomationProperties.Name="Studio">
                     <StackPanel>
                         <ui:SymbolIcon Symbol="Sparkle24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                         <TextBlock Text="Create your own" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="Describe it, Wavelit makes it" FontSize="12" Foreground="{StaticResource WlMutedBrush}" />
+                        <TextBlock Text="Describe it, Wavelit makes it" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Displays" AutomationProperties.Name="Displays">
                     <StackPanel>
                         <ui:SymbolIcon Symbol="Desktop24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                         <TextBlock Text="Displays" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="One across all, or one each" FontSize="12" Foreground="{StaticResource WlMutedBrush}" />
+                        <TextBlock Text="One across all, or one each" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
             </UniformGrid>

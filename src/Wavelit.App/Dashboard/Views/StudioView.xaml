@@ -7,6 +7,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:StudioViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Control" Key="S" Command="{Binding SaveDesignCommand}" />
+    </UserControl.InputBindings>
     <UserControl.Resources>
         <Style x:Key="CardBorder" TargetType="Border">
             <Setter Property="CornerRadius" Value="8" />
@@ -22,22 +25,21 @@
         <!-- The three "what do you want to make?" cards -->
         <Style x:Key="ModeCard" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource WlFocusVisual}" />
             <Setter Property="Margin" Value="0,0,16,16" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Card" Width="268" Height="188" CornerRadius="12" BorderThickness="1.5" Padding="20,18"
+                        <Border x:Name="Card" Width="268" Height="214" CornerRadius="12" BorderThickness="1.5" Padding="20,18"
                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                            <ContentPresenter />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 <Setter TargetName="Card" Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -45,7 +47,7 @@
             </Setter>
         </Style>
         <DataTemplate x:Key="HistoryTile" DataType="{x:Type vm:StudioHistoryItem}">
-            <Button Margin="0,0,8,8" Padding="0" Width="108" Height="61" ToolTip="{Binding Tooltip}" Cursor="Hand"
+            <Button Margin="0,0,8,8" Padding="0" Width="108" Height="61" ToolTip="{Binding Tooltip}" Cursor="Hand" FocusVisualStyle="{StaticResource WlFocusVisual}"
                     AutomationProperties.Name="{Binding Entry.Title}"
                     Command="{Binding DataContext.OpenHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}">
@@ -67,9 +69,6 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -243,8 +242,10 @@
                                        Text="Colour comes from the Overlays page (Natural uses the overlay's own light). The preview on the right follows every change." />
 
                             <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                <ui:Button Appearance="Primary" Content="Keep this overlay" Icon="{ui:SymbolIcon Checkmark24}" Padding="18,8"
-                                           Command="{Binding KeepDesignCommand}" ToolTip="Checks it on your graphics card, saves it and turns it on over your wallpaper" />
+                                <ui:Button Appearance="Primary" Content="Use it now" Icon="{ui:SymbolIcon Checkmark24}" Padding="18,8"
+                                           Command="{Binding UseDesignCommand}" ToolTip="Checks it on your graphics card, saves it and turns it on over your wallpaper" />
+                                <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Padding="16,8" Margin="8,0,0,0"
+                                           Command="{Binding SaveDesignCommand}" ToolTip="Saves it to Your creations and the Overlays page without changing your current overlay (Ctrl+S)" />
                                 <ui:Button Content="Stop" Margin="8,0,0,0" Command="{Binding CancelCommand}"
                                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
@@ -518,7 +519,7 @@
                               Visibility="{Binding HasSeveralScreens, Converter={StaticResource BoolToVisibility}}"
                               ToolTip="Preview it across your real monitor layout" />
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="Live preview over a sample wallpaper. Move the mouse over it to try the cursor. “Keep this overlay” checks it and turns it on." />
+                               Text="Live preview over a sample wallpaper. Move the mouse over it to try the cursor. “Save” keeps it for later; “Use it now” also turns it on." />
                 </DockPanel>
 
                 <!-- Result bar: title and speed, then options on the left and actions on the right (wrapping) -->

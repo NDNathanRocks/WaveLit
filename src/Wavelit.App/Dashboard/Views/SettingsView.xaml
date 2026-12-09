@@ -12,6 +12,15 @@
             <TextBlock Text="Changes apply instantly." Style="{StaticResource PageSubtitle}" />
 
             <TextBlock Text="General" Style="{StaticResource SectionHeader}" />
+            <ui:CardControl Icon="{ui:SymbolIcon DarkTheme24}" Margin="0,0,0,4">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Appearance" FontWeight="SemiBold" />
+                        <TextBlock Text="The look of this window. Your wallpaper and its widgets stay as they are." Style="{StaticResource Caption}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ComboBox MinWidth="200" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding SelectedTheme}" DisplayMemberPath="Label" AutomationProperties.Name="Appearance" />
+            </ui:CardControl>
             <ui:CardControl Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>
                     <StackPanel>
