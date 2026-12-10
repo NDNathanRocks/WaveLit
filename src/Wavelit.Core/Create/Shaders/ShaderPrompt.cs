@@ -14,6 +14,9 @@ public static class ShaderPrompt
     /// <summary>Loop bound the prompt asks for; the lint allows up to <see cref="ShaderLint.MaxLoopBound"/>.</summary>
     public const int SuggestedLoopBound = 64;
 
+    /// <summary>The overlay example (checked in headless Chrome by tools/headless/check-studio.mjs).</summary>
+    public static string OverlayExampleCode => Lf(OverlayExample).Trim();
+
     private const string Contract = """
         You write GLSL fragment shaders for Wavelit, a Windows live-wallpaper app. Your shader runs full screen behind the desktop icons, often for hours, on one or several monitors. It must be beautiful, calm enough to live with all day, and cheap to run.
 
@@ -24,6 +27,10 @@ public static class ShaderPrompt
         - No textures: `iChannel0..3` are always black and `texture()` is not allowed.
         - Single pass only: no buffers, no feedback between frames. Everything must be a pure function of `fragCoord` and time.
 
+        # Building blocks (use them)
+        Wavelit provides these tested, fast helpers to every shader. Call them instead of writing your own noise, palettes, glow or tone mapping (that is where most errors and slow code come from). Never redefine them.
+        """ + "\n" + ShaderBlocks.Reference + "\n" + """
+
         # Uniforms you may read
         - `iTime` (float, seconds), `iResolution` (vec3, the whole canvas in pixels), `iFocus` (vec3, see below), `iDate`.
         - Cursor (only when interactivity is requested): `iPointer`, `iTrail[16]`, `iClick` (see below).
@@ -32,19 +39,20 @@ public static class ShaderPrompt
 
         # One picture across every monitor (essential)
         The monitors form one canvas, and `fragCoord`/`iResolution` cover all of it, so a stretch across screens looks wrong. Measure everything from `iFocus`:
-            vec2 p = (fragCoord - iFocus.xy) / iFocus.z;
+            vec2 p = wlSpace(fragCoord);   // = (fragCoord - iFocus.xy) / iFocus.z
         `p` is 0 at the centre of the main monitor, about ±0.5 at its short-side edges, and continues seamlessly onto the other monitors (|p| can reach 2 or more). Put the subject near p = 0 and make the scene extend naturally in every direction: no vignette tied to `iResolution`, no frame or border, nothing that assumes one screen. Use `iResolution` only to fill the whole canvas (for example the extent `iResolution.xy / iFocus.z`).
 
         # Motion
         - Slow, continuous and graceful. No flashing, strobing, sudden cuts or fast camera moves. The user picks a speed:
           Still = barely perceptible drift; Calm = gentle (the usual choice); Lively = clearly moving but never frantic.
         - It runs for hours: keep arguments of sin/cos well-conditioned (small multipliers on `iTime`, or `mod(iTime, period)` for fast oscillations), and avoid anything that drifts away or saturates over time.
+        - It must visibly move: two moments a few seconds apart should differ.
 
         # Cursor (only when asked; otherwise never read these)
         - `iPointer`: xy = cursor in fragCoord pixels, z = presence 0..1 (0 when the cursor isn't over the desktop; the picture must look complete at 0), w = energy 0..1 (recent speed).
         - `iTrail[i]`, i = 0..15, newest first: xy = a recent cursor position, z = its age in seconds, w = strength (0 = unused).
         - `iClick`: xy = last click, z = seconds since it, w = 1 if there was one.
-        - Convert positions the same way: `(iPointer.xy - iFocus.xy) / iFocus.z`.
+        - Convert positions the same way: `wlSpace(iPointer.xy)`.
         - Effects must glide, never pop: soft falloffs (`exp`, `smoothstep`), multiply by `iPointer.z`, and fade trail and click effects with their age, e.g. `smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.15, 1.4, age))`.
         - "Reacts" = a gentle, elegant response. "Playful" = a stronger response that is still graceful.
         - Bound displacements; never warp the whole picture.
@@ -65,73 +73,81 @@ public static class ShaderPrompt
         Each entry is `name min max default` (a short lowercase name). Read them as `iParams.x`, `iParams.y`, `iParams.z`, `iParams.w` in that order. Offer only sliders that clearly change the look (speed, density, size, glow, hue, softness…). Every slider position must stay beautiful and cheap: Wavelit checks the speed with every slider at its maximum.
 
         # Overlays
-        An overlay is a transparent layer drawn over the user's own wallpaper (a photo, a video or another shader), so it must be mostly empty: alpha 0 almost everywhere, with small soft particles, light or haze.
-        - Output premultiplied alpha by ending with `fragColor = ilOut(colour, alpha);` (it applies the user's opacity).
-        - Use the user's controls: `ilAmount()` (0..1, how much), `ilSize()` (about 0.6..1.6), `ilTime()` (use instead of `iTime`; includes the user's speed), `ilResponse()` (cursor strength 0..1.7; multiply cursor effects by it), and `wavelitTint.rgb` (the user's colour) unless the idea needs its own colours.
-        - These helpers already exist in overlays; call them and never redefine them:
+        An overlay is a transparent layer drawn over the user's own wallpaper (a photo, a video or another shader), so it must be mostly empty: nothing at all over most of the screen, with small soft particles, thin light or faint haze. Draw it the way Wavelit's own overlays are drawn:
+        - Accumulate light, don't paint shapes: keep `vec4 light` where rgb = colour × alpha and a = alpha, add each particle as `light += vec4(col * a, a)`, and end with `fragColor = ilOut(light);`. ilOut rolls overlapping light off softly (a filmic shoulder), so crowds glow instead of clipping into flat blobs, and applies the user's opacity. Never clamp the light yourself.
+        - Points of light use `ilGlow(d, r)` (a crisp core plus a soft bloom); vary size, brightness and colour a little per particle, and use two or three depths (scale, speed, brightness) for parallax.
+        - Particles are stateless: hash a grid cell for each particle's home and animate it as a function of time. Search only the 3×3 neighbouring cells, and keep every offset (wobble, drift jitter, cursor push) smaller than one cell so none is lost at a cell edge.
+        - One helper function per depth, called with constant arguments; inside the particle loop, use `step`/`mix` instead of `if` (a branch there costs both sides on many GPUs).
+        - Cursor helpers (`ilPush`, `ilSwirl`) read the whole cursor trail, so call them once per pixel to bend the lookup position (`q -= ilPush(q, …)`), never once per particle inside a loop.
+        - Use the user's controls: `ilAmount()` (0..1, how much), `ilSize()` (about 0.6..1.6), `ilMusic()` for motion (like `ilTime()`, which includes the user's speed, but it also moves with the music when they turn that on), `ilResponse()` (cursor strength 0..1.7; multiply cursor effects by it), and `wavelitTint.rgb` (the user's colour) unless the idea needs its own colours.
+        - These overlay helpers already exist; call them and never redefine them (the wl* building blocks work too):
             float ilHash(vec2 p); vec2 ilHash2(vec2 p); float ilNoise(vec2 p);
             vec2 ilSpace(vec2 fragCoord);   // the iFocus mapping above
-            float ilAmount(); float ilSize(); float ilTime(); float ilResponse();
+            float ilAmount(); float ilSize(); float ilTime(); float ilMusic(); float ilResponse();
             float ilPresence();             // iPointer.z scaled by the user's response
             vec2 ilPtr();                   // the cursor in ilSpace units
             mat2 ilRot(float angle);
             float ilEnv(float age, float life);   // grows in over 0.15 s, settles by `life`
             vec2 ilPush(vec2 pos, float radius, float limit);  // offset away from the cursor, trail and clicks, length <= limit
             vec2 ilSwirl(vec2 pos, float radius, float angle); // pos rotated around the cursor
-            float ilMusic();   // like ilTime(), but runs faster with loud music and surges on beats: use it for particle motion so the overlay moves to the music when the user turns that on (real time otherwise)
             float ilBeat();    // beat pulse 0..1 (0 when music is off)
             float ilAudio();   // loudness 0..1 (0 when music is off)
-            vec4 ilOut(vec3 colour, float alpha);
-        - Particles must be stateless: hash a grid cell for each particle's home and animate it as a function of time. Search the 3x3 neighbouring cells and keep any displacement smaller than one cell.
+            float ilGlow(float d, float r);   // a point of light d away: crisp core of radius r plus bloom
+            vec4 ilOut(vec4 light);           // accumulated light out through the soft shoulder, premultiplied
+        - It must not cover the wallpaper: well under half the screen may carry any visible light.
 
         # Performance budget
-        It must run smoothly on laptops. Aim for under 1.5 ms per frame at 1920x1080 on a mid-range GPU; anything over 3 ms on the user's own GPU is rejected.
-        - Every loop is a `for` loop with a constant bound, typically 64 iterations or fewer, never more than 128. No `while` or `do`.
-        - At most two nested loops, about 100 inner iterations in total. 4-5 octaves of fbm are plenty. No raymarching beyond 64 steps.
+        It must run smoothly on laptops. Aim for under 1 ms per frame at 1920x1080 on a mid-range GPU; anything over 3 ms on the user's own GPU is rejected.
+        - Every loop is a `for` loop with a constant bound, typically 32 iterations or fewer, never more than 128. No `while` or `do`.
+        - At most two nested loops, about 100 inner iterations in total. `wlFbm` with 3-4 octaves is plenty; call it once or twice per pixel, not per loop iteration. No raymarching beyond 48 steps, with an early exit.
 
         # Quality
         - Original work; don't reproduce well-known Shadertoy shaders.
-        - A refined, restrained palette with gentle contrast. Desktop icons and their labels sit on top, so avoid large areas of pure white and keep the overall brightness moderate.
-        - Tone-map bright light (for example `col = 1.0 - exp(-col * 1.4)`), and add a little grain to large gradients to avoid banding.
-        - Make it feel finished and premium: depth, soft light, subtle detail.
+        - A refined, restrained palette with gentle contrast. Desktop icons and their labels sit on top, so keep the overall brightness moderate and avoid large areas of pure white.
+        - Tone-map light (`wlTonemap`) and add grain to large gradients (`wlGrain`) so nothing clips or bands.
+        - Make it feel finished and premium: depth (layers at different scales and speeds), soft light, subtle detail, a clear focal point near p = 0.
         - Guard edge cases: never divide by zero, never `smoothstep(a, a, x)`, and `pow` only on non-negative bases.
+
+        # Before you answer, check
+        1. It compiles as GLSL ES 3.00: floats written as `1.0`, no int/float mixing, every variable initialised, no reserved words (`centroid`, `sample`, `input`, `output`, `filter`, `active` are reserved) as names.
+        2. It's one seamless picture across monitors, measured from `wlSpace(fragCoord)`.
+        3. It moves gently, never flashes, and looks complete without the cursor and in silence.
+        4. Loops have constant bounds and stay within the budget; fbm and cursor helpers aren't called inside loops.
+        5. Overlays: mostly transparent, light accumulated into `vec4 light`, ending with `ilOut(light)`.
 
         # Examples (Wavelit built-ins)
         """;
 
     private const string OverlayExample = """
         // @params drift 0.3 2 1 | glow 0.5 2 1
-        // Wandering glows that drift, circle the cursor and scatter on a click.
-        void mainImage(out vec4 o, in vec2 fc) {
-          vec2 q = ilSpace(fc);
-          float amt = ilAmount(), t = ilMusic() * iParams.x, sz = ilSize() * iParams.y;
-          vec2 c = ilPtr();
-          float pres = ilPresence();
-          float a = 0.0;
-          const float scale = 7.0;
+        // Wandering fireflies in two depths: they drift, part around the cursor and blink softly.
+        // One helper per depth, called with constant arguments, so the particle loop has no branches; the cursor bends the
+        // lookup position once per pixel, outside the loops.
+        vec4 ffLayer(vec2 q, float t, float scale, float seed, float r, float density) {
           vec2 drift = vec2(t * 0.02, t * 0.012);
           vec2 id = floor((q + drift) * scale);
-          for (int y = -2; y <= 2; y++)
-          for (int x = -2; x <= 2; x++) {
+          vec4 light = vec4(0.0);
+          for (int y = -1; y <= 1; y++)
+          for (int x = -1; x <= 1; x++) {
             vec2 cell = id + vec2(float(x), float(y));
-            float h = ilHash(cell + 3.7);
-            if (h > 0.15 + 0.3 * amt) continue;
-            vec2 home = (cell + 0.5 + (ilHash2(cell) - 0.5) * 0.8) / scale - drift;
-            home += 0.06 * vec2(sin(t * (0.17 + 0.2 * h) + h * 21.0), cos(t * (0.13 + 0.2 * h) + h * 9.0));
-            float pull = pres * exp(-dot(home - c, home - c) / 0.035) * min(ilResponse(), 1.4);
-            float angle = t * (0.5 + 0.6 * h) + h * 6.2831;
-            vec2 orbit = c + (0.035 + 0.04 * h) * vec2(cos(angle), sin(angle));
-            vec2 pos = mix(home, orbit, clamp(pull * 0.9, 0.0, 0.95));
-            if (iClick.w > 0.0 && iClick.z < 1.6) {
-              vec2 v = pos - ilSpace(iClick.xy);
-              float r = length(v);
-              pos += (r > 1e-5 ? v / r : vec2(0.0)) * 0.12 * ilEnv(iClick.z, 1.6) * exp(-r * 4.0) * min(ilResponse(), 1.0);
-            }
-            float d = length(q - pos);
-            float blink = mix(pow(0.5 + 0.5 * sin(t * (0.7 + h * 1.3) + h * 50.0), 2.0), 1.0, pull);
-            a += blink * (0.00002 * sz * sz / (d * d + 0.00002 * sz * sz) * 0.5 + smoothstep(0.003 * sz, 0.0, d));
+            float h = ilHash(cell + seed);
+            float on = step(h, density);   // does this cell have a firefly?
+            vec2 home = (cell + 0.5 + (ilHash2(cell + seed) - 0.5) * 0.5) / scale - drift;
+            home += 0.2 / scale * vec2(sin(t * (0.17 + 0.2 * h) + h * 21.0), cos(t * (0.13 + 0.2 * h) + h * 9.0));
+            float blink = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(t * (0.7 + 1.3 * h) + h * 50.0), 2.0);
+            float a = on * blink * ilGlow(length(q - home), r * (0.7 + 0.6 * h));
+            vec3 col = mix(wavelitTint.rgb, vec3(1.0, 0.86, 0.55), 0.35 * h);
+            light += vec4(col * a, a);
           }
-          o = ilOut(wavelitTint.rgb, a * (0.6 + 0.4 * amt));
+          return light;
+        }
+        void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+          vec2 q = ilSpace(fragCoord);
+          q -= ilPush(q, 0.12, 0.03);   // fireflies part around the cursor (once per pixel)
+          float amt = ilAmount(), t = ilMusic() * iParams.x, sz = ilSize() * iParams.y;
+          vec4 light = ffLayer(q, t, 7.0, 3.7, 0.006 * sz, 0.12 + 0.3 * amt)
+                     + ffLayer(q, t * 0.8, 12.0, 11.1, 0.0035 * sz, 0.08 + 0.25 * amt) * 0.6;   // farther, dimmer
+          fragColor = ilOut(light * (0.6 + 0.5 * amt));
         }
         """;
 
@@ -176,11 +192,12 @@ public static class ShaderPrompt
             if (code is null) return;
             sb.Append("\n\n## ").Append(title).Append("\n```glsl\n").Append(code.Replace("\r\n", "\n", StringComparison.Ordinal).Trim()).Append("\n```");
         }
+        // Three wallpapers (calm; cursor; music) and the overlay pattern: enough to show the style without making
+        // the prompt so long that free chat AIs truncate it.
         Add("Live wallpaper: Aurora (calm, no cursor)", BuiltInShaders.Source("aurora"));
-        Add("Live wallpaper: Lava Lamp (reacts to the cursor; fills every monitor)", BuiltInShaders.Source("lava"));
         Add("Live wallpaper: Ink in Water (the cursor stirs the ink)", BuiltInShaders.Source("ink"));
-        Add("Overlay: Fireflies (helpers il* are predefined in overlays; two sliders)", OverlayExample);
         Add("Music wallpaper: Neon Bars (spectrum bars, peak caps, beat ripple; idles in silence)", BuiltInShaders.Source("neonbars"));
+        Add("Overlay: Fireflies (il* helpers are predefined in overlays; light accumulated and sent through ilOut; two sliders)", OverlayExample);
         return sb.ToString();
     }
 

@@ -299,4 +299,85 @@ public class Round14Tests : IDisposable
         Assert.Null(GeneratedShaders.MadeWith(GeneratedShaders.Imported));
         Assert.Equal("ai-chat", GeneratedShaders.MadeWith("pasted"));
     }
+
+    // ---------------------------------------------------------------- AI: building blocks, prompt, checks
+
+    private static string Repo(params string[] parts)
+        => Path.GetFullPath(Path.Combine([AppContext.BaseDirectory, "..", "..", "..", "..", "..", .. parts]));
+
+    [Fact]
+    public void Building_blocks_match_the_runtime()
+    {
+        string js = File.ReadAllText(Repo("src", "Wavelit.App", "Web", "shader-runtime.js"));
+        var names = System.Text.RegularExpressions.Regex.Matches(js, @"\{ name: '(wl\w+)'").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(ShaderBlocks.Names, names);
+        foreach (string n in ShaderBlocks.Names) Assert.Contains(n + "(", ShaderBlocks.Reference);
+    }
+
+    [Fact]
+    public void The_prompt_only_mentions_helpers_that_exist()
+    {
+        string prompt = ShaderPrompt.System;
+        string js = File.ReadAllText(Repo("src", "Wavelit.App", "Web", "interact.js"));
+        foreach (var name in System.Text.RegularExpressions.Regex.Matches(prompt, @"\b(il[A-Z]\w*)\(").Select(m => m.Groups[1].Value).Distinct())
+            Assert.Matches(@"\b(float|vec2|vec3|vec4|mat2|bool)\s+" + name + @"\s*\(", js);
+        foreach (var name in System.Text.RegularExpressions.Regex.Matches(prompt, @"\b(wl[A-Z]\w*)\(").Select(m => m.Groups[1].Value).Distinct())
+            Assert.Contains(name, ShaderBlocks.Names);
+        Assert.Contains("ilOut(light)", prompt);
+        Assert.Contains("Before you answer, check", prompt);
+        Assert.DoesNotContain("\r", prompt);
+        Assert.DoesNotContain("redefine them.    float", prompt);   // the blocks start on their own line
+        // The overlay example follows the contract it teaches.
+        Assert.Empty(ShaderLint.Check(ShaderPrompt.OverlayExampleCode, ShaderKind.Overlay));
+        Assert.Contains("vec4 light", ShaderPrompt.OverlayExampleCode);
+    }
+
+    [Fact]
+    public void A_wallpaper_that_only_fits_at_lower_resolution_is_kept_there()
+    {
+        Assert.Equal(1, ShaderStudio.FitScale(2.9, 3));
+        Assert.Equal(0.75, ShaderStudio.FitScale(5, 3));
+        Assert.Equal(0.5, ShaderStudio.FitScale(11.9, 3));
+        Assert.Equal(0, ShaderStudio.FitScale(12.1, 3));
+        Assert.Equal(0.5, ShaderProgram.ClampScale(0.1));
+        Assert.Null(ShaderProgram.ClampScale(double.NaN));
+        var entry = Entry("a", "pj-1") with { RenderScale = 0.75 };
+        Assert.Equal(0.75, GeneratedShaders.CreateItem(_paths, entry, "gshader-x", "X").MaxRenderScale);
+        Assert.Null(GeneratedShaders.CreateItem(_paths, Entry("b", "pj-1"), "gshader-y", "Y").MaxRenderScale);
+    }
+
+    private sealed class FakeLab(LabReport report) : IShaderLab
+    {
+        public Task<LabReport> CheckAsync(string code, ShaderKind kind, CancellationToken ct) => Task.FromResult(report);
+    }
+
+    [Fact]
+    public async Task Slow_wallpapers_fall_back_overlays_do_not()
+    {
+        var slow = new LabReport(true, null, 5, 5, false, null);
+        var wall = await new ShaderStudio(new FakeLab(slow)).CheckAsync(Code, ShaderKind.Wallpaper, default);
+        Assert.True(wall.Passed);
+        Assert.Equal(0.75, wall.RenderScale);
+        const string overlay = "void mainImage(out vec4 o, in vec2 f) { o = ilOut(vec4(0.0)); }";
+        var over = await new ShaderStudio(new FakeLab(slow)).CheckAsync(overlay, ShaderKind.Overlay, default);
+        Assert.Equal(CheckFailure.TooSlow, over.Failure);
+        var tooSlow = await new ShaderStudio(new FakeLab(slow with { P95Ms = 20 })).CheckAsync(Code, ShaderKind.Wallpaper, default);
+        Assert.Equal(CheckFailure.TooSlow, tooSlow.Failure);
+        Assert.Contains("half resolution", tooSlow.Problem);
+    }
+
+    [Fact]
+    public async Task Look_checks_apply_to_ai_results_only()
+    {
+        var flashing = new LabReport(true, null, 1, 1, false, null, new LabLook(0.3, 0, 1, 0.3, 50));
+        var ai = await new ShaderStudio(new FakeLab(flashing)).CheckAsync(Code, ShaderKind.Wallpaper, default);
+        Assert.Equal(CheckFailure.Looks, ai.Failure);
+        Assert.Contains("flashes", ai.Problem);
+        var pasted = await new ShaderStudio(new FakeLab(flashing)).CheckAsync(Code, ShaderKind.Wallpaper, default, strict: false);
+        Assert.True(pasted.Passed);
+        Assert.Contains("too bright", new LabLook(0.9, 0.5, 1, 0, 50).Problem(ShaderKind.Wallpaper));
+        Assert.Contains("covers", new LabLook(0.5, 0, 0.8, 0, 50).Problem(ShaderKind.Overlay));
+        Assert.Null(new LabLook(0.1, 0, 0.01, 0, 0).Problem(ShaderKind.Overlay));   // cursor-only overlays may stand still
+        Assert.Contains("Nothing moves", new LabLook(0.3, 0, 1, 0, 0).Problem(ShaderKind.Wallpaper));
+    }
 }

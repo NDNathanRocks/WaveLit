@@ -228,6 +228,38 @@
     }
   }
 
+  // How it looks (round 14), at the smallest size, for the quality checks:
+  //   bright: mean luminance 0..1 and the share of near-white pixels (wallpapers sit behind icon labels);
+  //   cover:  the share of pixels an overlay covers (it must leave the wallpaper visible);
+  //   flash:  the largest jump in mean luminance between frames 1/30 s apart over 2 s;
+  //   motion: the largest per-pixel change (0..255) between two moments 6 s apart.
+  function looks(rt, kind, size) {
+    const gl = rt.gl;
+    const n = size.width * size.height;
+    const px = new Uint8Array(n * 4);
+    const frame = (t) => { rt.time = t; rt.render(1 / 30); gl.readPixels(0, 0, size.width, size.height, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    const mean = () => { let sum = 0; for (let i = 0; i < px.length; i += 4) sum += kind === 'overlay' ? px[i + 3] : px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; return sum / n / 255; };
+    frame(TIMES[1]);
+    let white = 0, covered = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (Math.min(px[i], px[i + 1], px[i + 2]) > 225) white++;
+      if (px[i + 3] > 128) covered++;
+    }
+    const bright = mean();
+    const first = px.slice();
+    let flash = 0, last = bright;
+    for (let k = 1; k <= 60; k++) {
+      frame(TIMES[1] + k / 30);
+      const m = mean();
+      flash = Math.max(flash, Math.abs(m - last));
+      last = m;
+    }
+    frame(TIMES[1] + 6);
+    let motion = 0;
+    for (let i = 0; i < px.length; i++) if ((i & 3) !== 3 || kind === 'overlay') motion = Math.max(motion, Math.abs(px[i] - first[i]));
+    return { bright, whiteShare: white / n, cover: covered / n, flash, motion };
+  }
+
   // Blank test at the smallest size: no visible variation (wallpaper) or nothing drawn (overlay).
   function isBlank(rt, kind, size) {
     const gl = rt.gl;
@@ -290,6 +322,9 @@
       if (kind === 'overlay') window.WavelitPointer = busyPointer(size.width, size.height);
       if (realAudio) realAudio.demo(false);
       const blank = isBlank(rt, kind, size);
+      // The look takes ~62 small frames: only for shaders that can pass the timing (one frame here over 20 ms is
+      // over 2 s per frame at 1080p and is rejected below anyway), so a hopeless shader never stalls the preview.
+      const look = blank || timedFrame(rt, TIMES[2]) > 20 ? null : looks(rt, kind, size);
       if (lost()) return { ok: false, error: 'The graphics card reset while testing this shader.' };
       // Timing: sliders at their maximum and loud music.
       rt.setParams(maxParams(msg.code));
@@ -300,7 +335,7 @@
       timedFrame(rt, TIMES[0]);
       const tiny = Math.max(0, timedFrame(rt, TIMES[1]) - overhead(192, 108));
       if (lost()) return { ok: false, error: 'The graphics card reset while testing this shader.' };
-      if (tiny > 250) return { ok: true, frameMs: tiny * 100, p95Ms: tiny * 100, blank, thumbnail: null };
+      if (tiny > 250) return { ok: true, frameMs: tiny * 100, p95Ms: tiny * 100, blank, look, thumbnail: null };
 
       // Stage 2 (1/16): a rough estimate; obviously heavy shaders stop here.
       size.width = 480; size.height = 270;
@@ -310,7 +345,7 @@
       const s2 = [];
       for (let i = 0; i < 4; i++) s2.push(Math.max(0, timedFrame(rt, TIMES[i % TIMES.length]) - o2) * 16);
       const st2 = stats(s2);
-      if (st2.median > BUDGET_MS * 4) return { ok: true, frameMs: st2.median, p95Ms: st2.p95, blank, thumbnail: null };
+      if (st2.median > BUDGET_MS * 4) return { ok: true, frameMs: st2.median, p95Ms: st2.p95, blank, look, thumbnail: null };
 
       // Stage 3 (1/4): the measurement, scaled to 1920×1080.
       size.width = 960; size.height = 540;
@@ -324,7 +359,7 @@
       const st3 = stats(s3);
       window.WavelitPointer = realPointer;
       window.WavelitAudio = realAudio;
-      return { ok: true, frameMs: st3.median, p95Ms: st3.p95, blank, thumbnail: thumbnail(kind, msg.code, msg.background) };
+      return { ok: true, frameMs: st3.median, p95Ms: st3.p95, blank, look, thumbnail: thumbnail(kind, msg.code, msg.background) };
     } catch (err) {
       return { ok: false, error: describe(err) };
     } finally {

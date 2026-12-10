@@ -175,6 +175,21 @@ public static partial class ShaderLint
         return map;
     }
 
+    /// <summary>What to cut to make a slow shader cheaper, from what its code does (sent back to the model with the timing).</summary>
+    public static string CostHints(string code)
+    {
+        string src = StripComments(code);
+        var hints = new List<string>();
+        double nested = NestedIterations(src);
+        if (nested >= 64) hints.Add($"its loops run about {nested:0} times per pixel, so use fewer steps or items (aim for 32 or fewer)");
+        int fbmCalls = Regex.Matches(src, @"\b\w*fbm\w*\s*\(", RegexOptions.IgnoreCase).Count;
+        if (fbmCalls >= 3) hints.Add($"fbm is called {fbmCalls} times per pixel, so reuse one result or use wlFbm with 3-4 octaves");
+        if (Regex.IsMatch(src, @"\b(march|raymarch|trace)\w*\s*\(", RegexOptions.IgnoreCase)) hints.Add("raymarching is expensive: at most 48 steps, with an early exit");
+        if (Regex.Matches(src, @"\b(pow|exp|sin|cos)\s*\(").Count > 60) hints.Add("there are many transcendental calls, so precompute what doesn't change per pixel");
+        hints.Add("fewer loop iterations, fewer fbm octaves, no nested loops over many items");
+        return string.Join("; ", hints) + ".";
+    }
+
     public static string StripComments(string code)
         => LineComment().Replace(BlockComment().Replace(code, " "), "");
 

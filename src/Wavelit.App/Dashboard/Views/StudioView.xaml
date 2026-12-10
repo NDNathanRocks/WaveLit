@@ -509,12 +509,24 @@
                                     <ui:Button Appearance="Primary" Content="Copy prompt" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyChatPromptCommand}" />
                                     <ui:Button Content="Surprise me" Margin="8,0,0,0" Icon="{ui:SymbolIcon Lightbulb24}" Command="{Binding SurpriseMeCommand}" />
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource Caption}" Text="2. Paste the AI's whole answer here." />
+                                <TextBlock Style="{StaticResource Caption}" Text="2. Copy the AI's whole answer, then paste and check it." />
+                                <Border Margin="0,8,0,0" Padding="10,8" CornerRadius="6" Background="{DynamicResource WlSelectedFillBrush}" BorderBrush="{DynamicResource WlStrokeStrongBrush}" BorderThickness="1"
+                                        Visibility="{Binding ClipboardHasShader, Converter={StaticResource BoolToVisibility}}">
+                                    <DockPanel>
+                                        <ui:Button DockPanel.Dock="Right" Appearance="Primary" Content="Paste &amp; check" Command="{Binding PasteAndCheckCommand}" />
+                                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                   Text="Your clipboard has shader code from your AI chat." Margin="0,0,8,0" />
+                                    </DockPanel>
+                                </Border>
                                 <ui:TextBox Margin="0,6,0,0" Text="{Binding PastedReply, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MaxLength="200000"
                                             TextWrapping="NoWrap" MinHeight="90" MaxHeight="200" VerticalScrollBarVisibility="Auto"
                                             HorizontalScrollBarVisibility="Auto" FontFamily="Cascadia Mono, Consolas" FontSize="11"
                                             PlaceholderText="Paste the answer (with its code block)" AutomationProperties.Name="The AI's answer" />
-                                <ui:Button Margin="0,8,0,0" Content="Check &amp; preview" Icon="{ui:SymbolIcon Play24}" Command="{Binding CheckPastedCommand}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <ui:Button Appearance="Primary" Content="Paste &amp; check" Icon="{ui:SymbolIcon ClipboardPaste20}" Command="{Binding PasteAndCheckCommand}"
+                                               ToolTip="Pastes the answer from the clipboard and checks it" />
+                                    <ui:Button Margin="8,0,0,0" Content="Check what's above" Icon="{ui:SymbolIcon Play24}" Command="{Binding CheckPastedCommand}" />
+                                </StackPanel>
                             </StackPanel>
 
                             <!-- Progress and messages -->
@@ -529,6 +541,9 @@
                                          VerticalScrollBarVisibility="Auto" FontSize="11" AutomationProperties.Name="Message for your AI chat" />
                                 <ui:Button Margin="0,6,0,0" Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopySendBackCommand}" />
                             </StackPanel>
+                            <ui:Button Margin="0,6,0,0" Content="Use it anyway" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding KeepAnywayCommand}"
+                                       ToolTip="Keep it as a version even though it broke a look rule"
+                                       Visibility="{Binding CanKeepAnyway, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </Border>
 

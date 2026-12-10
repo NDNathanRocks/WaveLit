@@ -84,6 +84,7 @@ public sealed class WallpaperResolver(MediaCache cache, ShadertoyClient shaderto
                     : item.Source is WallpaperSources.Pasted or WallpaperSources.GeneratedShader
                         ? PastedShader.Program(item)
                         : await shadertoy.BuildProgramAsync(item.ShaderId ?? "", ct).ConfigureAwait(false);
+                if (ShaderProgram.ClampScale(item.MaxRenderScale) is { } cap) program = program with { MaxScale = cap };
                 return new ResolvedWallpaper.Shader(item, program);
 
             case WallpaperKind.Web:

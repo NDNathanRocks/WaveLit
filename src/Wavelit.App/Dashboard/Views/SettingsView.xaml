@@ -19,7 +19,8 @@
                         <TextBlock Text="The look of this window. Your wallpaper and its widgets stay as they are." Style="{StaticResource Caption}" />
                     </StackPanel>
                 </ui:CardControl.Header>
-                <ComboBox MinWidth="200" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding SelectedTheme}" DisplayMemberPath="Label" AutomationProperties.Name="Appearance" />
+                <ComboBox MinWidth="200" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding SelectedTheme}" DisplayMemberPath="Label" AutomationProperties.Name="Appearance"
+                          PreviewKeyDown="OnThemeComboKeyDown" />
             </ui:CardControl>
             <ui:CardControl Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,0,4">
                 <ui:CardControl.Header>

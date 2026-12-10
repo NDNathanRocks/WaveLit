@@ -76,6 +76,40 @@ void main() {
 
   const HEADER_LINES = HEADER.split('\n').length - 1;
 
+  // Building blocks for Studio shaders (round 14; ShaderBlocks.Names in Wavelit.Core must list the same names).
+  // A shader gets only the blocks it calls (and what they need), and never one it defines itself.
+  const WL_LIB = [
+    { name: 'wlHash', needs: [], code: 'float wlHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }' },
+    { name: 'wlHash2', needs: [], code: 'vec2 wlHash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }' },
+    { name: 'wlNoise', needs: ['wlHash'], code: 'float wlNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(wlHash(i), wlHash(i + vec2(1.0, 0.0)), u.x), mix(wlHash(i + vec2(0.0, 1.0)), wlHash(i + vec2(1.0, 1.0)), u.x), u.y); }' },
+    { name: 'wlFbm', needs: ['wlNoise'], code: 'float wlFbm(vec2 p, int octaves) { float v = 0.0, a = 0.5, n = 0.0; mat2 r = mat2(0.8, 0.6, -0.6, 0.8); for (int i = 0; i < 6; i++) { if (i >= octaves) break; v += a * wlNoise(p); n += a; p = r * p * 2.03 + 17.0; a *= 0.5; } return n > 0.0 ? v / n : 0.0; }' },
+    { name: 'wlPalette', needs: [], code: 'vec3 wlPalette(float t, vec3 a, vec3 b, vec3 c, vec3 d) { return a + b * cos(6.28318 * (c * t + d)); }' },
+    { name: 'wlTonemap', needs: [], code: 'vec3 wlTonemap(vec3 col) { return 1.0 - exp(-max(col, vec3(0.0)) * 1.4); }' },
+    { name: 'wlGrain', needs: ['wlHash'], code: 'vec3 wlGrain(vec3 col, vec2 fragCoord) { return col + (wlHash(fragCoord + fract(iTime * 0.37) * 113.0) - 0.5) * (2.0 / 255.0); }' },
+    { name: 'wlGlow', needs: [], code: 'float wlGlow(float d, float r) { r = max(r, 1e-4); return 1.0 - smoothstep(r * 0.25, r, d) + 0.3 * exp(-d * d / (r * r * 10.0)); }' },
+    { name: 'wlStars', needs: ['wlHash', 'wlHash2'], code: 'float wlStars(vec2 p, float density) { vec2 g = p * max(density, 1.0); vec2 id = floor(g); vec2 f = fract(g) - 0.5; float h = wlHash(id); vec2 o = (wlHash2(id) - 0.5) * 0.7; float d = length(f - o); float tw = 0.6 + 0.4 * sin(iTime * (0.5 + 1.8 * h) + h * 40.0); return step(h, 0.22) * (1.0 - smoothstep(0.0, 0.09, d)) * tw * (0.35 + 2.6 * h); }' },
+    { name: 'wlSpace', needs: [], code: 'vec2 wlSpace(vec2 fragCoord) { return (fragCoord - iFocus.xy) / max(iFocus.z, 1.0); }' },
+    { name: 'wlRot', needs: [], code: 'mat2 wlRot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }' },
+  ];
+  const WL_BY_NAME = new Map(WL_LIB.map(b => [b.name, b]));
+
+  // The blocks `code` calls but doesn't define, with what they need, in dependency order.
+  function wlBlocks(code) {
+    const src = String(code || '');
+    const defines = (name) => new RegExp('\\b(?:float|vec2|vec3|vec4|mat2|int)\\s+' + name + '\\s*\\(').test(src);
+    const picked = new Set();
+    const visit = (name) => {
+      if (picked.has(name)) return;
+      const b = WL_BY_NAME.get(name);
+      for (const dep of b.needs) visit(dep);
+      picked.add(name);
+    };
+    for (const b of WL_LIB) if (new RegExp('\\b' + b.name + '\\s*\\(').test(src) && !defines(b.name)) visit(b.name);
+    // A shader that defines a helper the picked blocks rely on would clash; such shaders get no blocks.
+    for (const name of picked) if (defines(name)) return '';
+    return [...picked].map(n => WL_BY_NAME.get(n).code).join('\n');
+  }
+
   // Adaptive guard (plan §21.7): when frames keep arriving late, render at a lower resolution, then recover.
   // One step per 5 s window with more than 20% late frames; one step back after 60 s without trouble.
   const GUARD_STEPS = [1, 0.75, 0.5];
@@ -250,9 +284,10 @@ void main() {
         .filter(p => p.type === 'buffer' || p.type === 'image')
         .map(p => {
           const footer = p.type !== 'image' ? FOOTER_BUFFER : this.program.overlay ? FOOTER_OVERLAY : FOOTER_IMAGE;
-          const source = HEADER + (common ? common + '\n' : '') + p.code + footer;
+          const lib = wlBlocks(common + '\n' + p.code);
+          const source = HEADER + (lib ? lib + '\n' : '') + (common ? common + '\n' : '') + p.code + footer;
           const fs = this.compile(gl.FRAGMENT_SHADER, source, p.type === 'image' ? 'Image' : 'Buffer',
-            HEADER_LINES + (common ? common.split('\n').length : 0));
+            HEADER_LINES + (lib ? lib.split('\n').length : 0) + (common ? common.split('\n').length : 0));
           const prog = gl.createProgram();
           gl.attachShader(prog, vs);
           gl.attachShader(prog, fs);
@@ -374,7 +409,9 @@ void main() {
     resize() {
       const opts = this.getOptions();
       const px = this.getPixelSize();
-      const scale = Math.min(1, Math.max(0.25, (opts.scale || 1) * GUARD_STEPS[this.guard ? this.guard.level : 0]));
+      // program.maxScale: a Studio shader that only fits the budget at a lower resolution stays there (round 14).
+      const cap = Number(this.program.maxScale) > 0 ? Math.min(1, Math.max(0.5, Number(this.program.maxScale))) : 1;
+      const scale = Math.min(1, Math.max(0.25, Math.min(opts.scale || 1, cap) * GUARD_STEPS[this.guard ? this.guard.level : 0]));
       const w = Math.max(1, Math.round(px.width * scale));
       const h = Math.max(1, Math.round(px.height * scale));
       if (this.canvas.width === w && this.canvas.height === h && this.targets.size === this.bufferCount()) return;

@@ -35,6 +35,9 @@ public sealed record StudioEntry
     /// <summary>Slider values the user chose (null = the shader's defaults).</summary>
     public double[]? Params { get; init; }
 
+    /// <summary>The resolution it passed the check at (1, or 0.75 / 0.5 when it's only light enough there).</summary>
+    public double RenderScale { get; init; } = 1;
+
     /// <summary>The project this version belongs to (round 14).</summary>
     public string? ProjectId { get; init; }
 
@@ -405,6 +408,7 @@ public static class GeneratedShaders
             Prompt = entry.Prompt,
             MadeWith = MadeWith(entry.Model),
             ThumbnailPath = copyThumbnail ? CopyThumbnail(paths, entry.ThumbnailPath, id) : null,
+            MaxRenderScale = entry.RenderScale < 1 ? ShaderProgram.ClampScale(entry.RenderScale) : null,
         };
     }
 

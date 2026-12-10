@@ -156,6 +156,14 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _showCode;
     [ObservableProperty] private bool _bothScreens;
     [ObservableProperty] private string _pastedReply = "";
+
+    /// <summary>The clipboard holds shader code the user hasn't checked yet (seen when the window is activated).</summary>
+    [ObservableProperty] private bool _clipboardHasShader;
+    private string? _clipboardSeen;
+
+    /// <summary>A pasted shader that runs but breaks a look rule; the user may keep it anyway.</summary>
+    [ObservableProperty] private bool _canKeepAnyway;
+    private (ShaderDraft Draft, LabReport Report, ShaderRequest Request, string Model, string? ParentId, double Scale)? _heldBack;
     [ObservableProperty] private bool _showOptions;
     // Recipe (plan §21.4): a fill-in sentence; free writing is the default.
     [ObservableProperty] private bool _useRecipe;
@@ -273,7 +281,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             _cts = new CancellationTokenSource();
             _surface!.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
             string normalized = code.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
-            var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(normalized, ShaderKind.Wallpaper, _cts.Token);
+            var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(normalized, ShaderKind.Wallpaper, _cts.Token, strict: false);
             if (!check.Passed)
             {
                 Message = (check.Failure == CheckFailure.Compile ? "That code has an error, so it wasn't added: " : "That shader didn't pass the check, so it wasn't added: ")
@@ -283,7 +291,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             }
             var draft = new ShaderDraft(project.Name, "", normalized, "abstract",
                 normalized.Contains("iPointer", StringComparison.Ordinal) || normalized.Contains("iTrail", StringComparison.Ordinal) || normalized.Contains("iClick", StringComparison.Ordinal));
-            Keep(draft, check.Report!, new ShaderRequest(ShaderKind.Wallpaper, ""), GeneratedShaders.Imported, parentId: null, design: null);
+            Keep(draft, check.Report!, new ShaderRequest(ShaderKind.Wallpaper, ""), GeneratedShaders.Imported, parentId: null, design: null, check.RenderScale);
             if (CurrentWithParams is { } c)
             {
                 var item = PublishWallpaper(c, asNew: false);
@@ -543,7 +551,9 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         : "Adds this version to your Library under the project's name. Updating later replaces it everywhere it's used.";
     /// <summary>"Use on desktop" can bring the project's other track along.</summary>
     public bool CanUseBoth => Current is { Kind: ShaderKind.Wallpaper } && HasProjectOverlay;
-    public string SpeedBadge => Current is null ? "" : Current.FrameMs switch
+    public string SpeedBadge => Current is null ? "" : Current.RenderScale < 1
+        ? $"Runs at {Current.RenderScale:0%} resolution to stay smooth"
+        : Current.FrameMs switch
     {
         < 0.1 => "Very light · under 0.1 ms",
         < 1.0 => $"Very light · {Current.FrameMs:0.0} ms",
@@ -587,6 +597,13 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         foreach (var name in new[] { nameof(IsAudioTab), nameof(Ideas), nameof(Placeholder), nameof(ChatPrompt), nameof(RecipeSentence) }) OnPropertyChanged(name);
         SyncRecipePrompt();
         if (IsDesigning) RequestDesign();
+    }
+
+    // A held-back paste belongs to the message it came with: any other message (or none) drops it.
+    partial void OnSendBackTextChanged(string? value)
+    {
+        _heldBack = null;
+        CanKeepAnyway = false;
     }
 
     partial void OnSelectedAuthorChanged(StudioAuthorOption value)
@@ -810,7 +827,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             _cts = new CancellationTokenSource();
             _surface.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
             _surface.Backdrop = Backdrop();
-            var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(code, ShaderKind.Overlay, _cts.Token);
+            var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(code, ShaderKind.Overlay, _cts.Token, strict: false);
             if (!check.Passed)
             {
                 Message = check.Failure == CheckFailure.TooSlow
@@ -1020,9 +1037,16 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             if (!outcome.Succeeded)
             {
                 Message = outcome.Problem;
+                // It runs but broke a look rule even after the fixes: the user may still keep what they paid for.
+                if (outcome is { Failure: CheckFailure.Looks, Draft: { } d, Report: { } r })
+                {
+                    SendBackText = null;
+                    _heldBack = (d, r, request, author.Model, parentId, outcome.RenderScale);
+                    CanKeepAnyway = true;
+                }
                 return;
             }
-            Keep(outcome.Draft!, outcome.Report!, request, author.Model, parentId, design: null);
+            Keep(outcome.Draft!, outcome.Report!, request, author.Model, parentId, design: null, outcome.RenderScale);
         }
         catch (OperationCanceledException)
         {
@@ -1050,12 +1074,63 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     private bool CanCheckPasted() => !IsBusy;
 
+    /// <summary>Paste the AI chat's answer straight from the clipboard and check it.</summary>
+    [RelayCommand(CanExecute = nameof(CanCheckPasted))]
+    private async Task PasteAndCheck()
+    {
+        string? text = ReadClipboard();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            Message = "The clipboard is empty. Copy the AI's whole answer first.";
+            return;
+        }
+        _clipboardSeen = text;
+        ClipboardHasShader = false;
+        PastedReply = text.Length > 200_000 ? text[..200_000] : text;
+        await CheckPasted();
+    }
+
+    /// <summary>Keeps a pasted shader that only failed a look rule (the user's call).</summary>
+    [RelayCommand]
+    private void KeepAnyway()
+    {
+        if (_heldBack is not { } h) return;
+        _heldBack = null;
+        CanKeepAnyway = false;
+        Keep(h.Draft, h.Report, h.Request, h.Model, h.ParentId, design: null, h.Scale);
+        SendBackText = null;
+        Message = null;
+        PastedReply = "";
+    }
+
+    /// <summary>
+    /// The dashboard came back to the front: if the user copied a new shader answer from their AI chat, offer to check it
+    /// (only on the AI-chat route, never reading the clipboard anywhere else).
+    /// </summary>
+    public void OnWindowActivated()
+    {
+        if (!IsPaste || IsBusy) return;
+        string? text = ReadClipboard();
+        if (text is null || text == _clipboardSeen) return;
+        _clipboardSeen = text;
+        ClipboardHasShader = text.Length < 200_000 && text.Contains("mainImage", StringComparison.Ordinal);
+    }
+
+    private static string? ReadClipboard()
+    {
+        try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; }
+        catch (System.Runtime.InteropServices.COMException) { return null; }   // another app holds the clipboard
+    }
+
     [RelayCommand(CanExecute = nameof(CanCheckPasted))]
     private async Task CheckPasted()
     {
         if (_surface is null) return;
         Message = null;
         SendBackText = null;
+        _heldBack = null;
+        CanKeepAnyway = false;
+        ClipboardHasShader = false;
         ShaderDraft draft;
         try
         {
@@ -1076,14 +1151,24 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             _cts = new CancellationTokenSource();
             _surface.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
             var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(draft.Code, request.Kind, _cts.Token);
+            string title = draft.Title == "Untitled" ? TitleFrom(request.Prompt) : draft.Title;
             if (!check.Passed)
             {
-                Message = check.Failure == CheckFailure.Compile ? "That code has an error. Send this back to your AI chat:" : "That shader didn't pass the check. Send this back to your AI chat:";
+                Message = check.Failure switch
+                {
+                    CheckFailure.Compile => "That code has an error. Send this back to your AI chat:",
+                    CheckFailure.Looks => "It runs, but it won't sit well on a desktop. Send this back to your AI chat, or use it anyway:",
+                    _ => "That shader didn't pass the check. Send this back to your AI chat:",
+                };
                 SendBackText = ShaderPrompt.ChatFixMessage(check.Problem!);
+                if (check.Failure == CheckFailure.Looks && check.Report is { } report)
+                {
+                    _heldBack = (draft with { Title = title }, report, request, "pasted", refine ? Current!.Id : null, check.RenderScale);
+                    CanKeepAnyway = true;
+                }
                 return;
             }
-            string title = draft.Title == "Untitled" ? TitleFrom(request.Prompt) : draft.Title;
-            Keep(draft with { Title = title }, check.Report!, request, "pasted", refine ? Current!.Id : null, design: null);
+            Keep(draft with { Title = title }, check.Report!, request, "pasted", refine ? Current!.Id : null, design: null, check.RenderScale);
             PastedReply = "";
         }
         catch (OperationCanceledException)
@@ -1115,7 +1200,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         return char.ToUpperInvariant(t[0]) + t[1..];
     }
 
-    private void Keep(ShaderDraft draft, LabReport report, ShaderRequest request, string model, string? parentId, OverlayDesign? design)
+    private void Keep(ShaderDraft draft, LabReport report, ShaderRequest request, string model, string? parentId, OverlayDesign? design, double renderScale = 1)
     {
         var project = EnsureProject();
         var entry = _services.History.Add(new StudioEntry
@@ -1134,6 +1219,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             UsesPointer = draft.UsesPointer,
             Model = model,
             FrameMs = report.FrameMs,
+            RenderScale = renderScale,
             ParentId = parentId,
             Recipe = request.Recipe,
             Music = request.Music,
@@ -1249,6 +1335,8 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         if (p is null) { RefreshProjects(); return; }
         Project = p;
         ProjectName = p.Name;
+        Message = null;
+        SendBackText = null;
         var first = _services.History.Find(p.WallpaperStar) ?? _services.History.Find(p.OverlayStar)
             ?? _services.History.Versions(p.Id).FirstOrDefault();
         if (first is not null) ShowVersion(first);

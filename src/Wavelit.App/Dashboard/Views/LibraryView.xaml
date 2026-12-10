@@ -105,23 +105,24 @@
         </Border>
 
         <!-- Search, sort, show, select -->
-        <DockPanel Grid.Row="4" Margin="196,0,8,10" LastChildFill="False">
-            <ui:TextBox DockPanel.Dock="Left" Width="220" Margin="0,0,10,6" Icon="{ui:SymbolIcon Search24}" PlaceholderText="Search your library"
+        <!-- Wraps onto a second line in narrow windows instead of cutting "Apply to" off. -->
+        <WrapPanel Grid.Row="4" Margin="196,0,8,10">
+            <ui:TextBox Width="220" Margin="0,0,10,6" Icon="{ui:SymbolIcon Search24}" PlaceholderText="Search your library"
                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" AutomationProperties.Name="Search your library"
                         ClearButtonEnabled="True" />
-            <ComboBox DockPanel.Dock="Left" MinWidth="150" Margin="0,0,10,6" ItemsSource="{x:Static vm:LibraryViewModel.Sorts}" SelectedItem="{Binding SelectedSort}"
+            <ComboBox MinWidth="150" Margin="0,0,10,6" ItemsSource="{x:Static vm:LibraryViewModel.Sorts}" SelectedItem="{Binding SelectedSort}"
                       DisplayMemberPath="Label" AutomationProperties.Name="Sort by" ToolTip="Sort by" />
-            <ComboBox DockPanel.Dock="Left" MinWidth="130" Margin="0,0,10,6" ItemsSource="{x:Static vm:LibraryViewModel.Filters}" SelectedItem="{Binding Filter}"
+            <ComboBox MinWidth="130" Margin="0,0,10,6" ItemsSource="{x:Static vm:LibraryViewModel.Filters}" SelectedItem="{Binding Filter}"
                       DisplayMemberPath="Label" AutomationProperties.Name="Show" ToolTip="Show everything, only AI-made, or nothing AI-made" />
-            <ui:Button DockPanel.Dock="Left" Margin="0,0,10,6" Icon="{ui:SymbolIcon SelectAllOn24}" Content="Select"
+            <ui:Button Margin="0,0,10,6" Icon="{ui:SymbolIcon SelectAllOn24}" Content="Select"
                        Command="{Binding ToggleSelectModeCommand}" ToolTip="Pick several wallpapers to favourite, put in a folder or remove at once"
                        Visibility="{Binding SelectMode, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,0,6">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                 <TextBlock Text="Apply to" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <ComboBox MinWidth="170" ItemsSource="{Binding Context.Targets}" SelectedItem="{Binding Context.SelectedTarget}"
                           DisplayMemberPath="Label" AutomationProperties.Name="Apply to display" />
             </StackPanel>
-        </DockPanel>
+        </WrapPanel>
 
         <Grid Grid.Row="5">
             <Grid.ColumnDefinitions>

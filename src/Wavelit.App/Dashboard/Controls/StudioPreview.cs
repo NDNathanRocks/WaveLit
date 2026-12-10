@@ -243,8 +243,11 @@ public sealed class StudioPreview : Border, ViewModels.IStudioSurface
         {
             try { thumb = Convert.FromBase64String(b64); } catch (FormatException) { }
         }
+        LabLook? look = r.TryGetProperty("look", out var lk) && lk.ValueKind == JsonValueKind.Object
+            ? new LabLook(Num(lk, "bright"), Num(lk, "whiteShare"), Num(lk, "cover"), Num(lk, "flash"), Num(lk, "motion"))
+            : null;
         return new LabReport(true, null, Num(r, "frameMs"), Num(r, "p95Ms"),
-            r.TryGetProperty("blank", out var bl) && bl.ValueKind == JsonValueKind.True, thumb);
+            r.TryGetProperty("blank", out var bl) && bl.ValueKind == JsonValueKind.True, thumb, look);
     }
 
     private async void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)

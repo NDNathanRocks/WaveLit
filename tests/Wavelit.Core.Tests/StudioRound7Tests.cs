@@ -113,9 +113,14 @@ public class StudioRound7Tests
     {
         var lab = new FixedLab(new LabReport(true, null, 2.4, 2.5, false, null));
         Assert.True((await new ShaderStudio(lab).CheckAsync("void mainImage(out vec4 c, in vec2 f) { c = vec4(f.x); }", ShaderKind.Wallpaper, default)).Passed);
+        // Over a 2 ms budget it still fits at 75% resolution (round 14) ...
         var strict = await new ShaderStudio(lab, () => 2.0).CheckAsync("void mainImage(out vec4 c, in vec2 f) { c = vec4(f.x); }", ShaderKind.Wallpaper, default);
-        Assert.Equal(CheckFailure.TooSlow, strict.Failure);
-        Assert.Contains("limit is 2 ms", strict.Problem);
+        Assert.True(strict.Passed);
+        Assert.Equal(0.75, strict.RenderScale);
+        // ... but not with a 0.5 ms budget, even at half resolution.
+        var tight = await new ShaderStudio(lab, () => 0.5).CheckAsync("void mainImage(out vec4 c, in vec2 f) { c = vec4(f.x); }", ShaderKind.Wallpaper, default);
+        Assert.Equal(CheckFailure.TooSlow, tight.Failure);
+        Assert.Contains("still too slow at half resolution", tight.Problem);
     }
 
     private sealed class FixedLab(LabReport report) : IShaderLab

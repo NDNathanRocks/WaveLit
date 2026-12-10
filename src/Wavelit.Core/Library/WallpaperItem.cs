@@ -77,6 +77,10 @@ public sealed record WallpaperItem
     /// </summary>
     public string? MadeWith { get; init; }
 
+    /// <summary>Shaders: the most resolution it may render at (round 14; null = no cap). Set when the Studio found it only
+    /// fits the frame budget at 75% or 50% resolution.</summary>
+    public double? MaxRenderScale { get; init; }
+
     /// <summary>Made with AI: labelled "Made with AI" and filterable in the Library.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsAiMade => MadeWith is not null || Source is WallpaperSources.Generated or WallpaperSources.GeneratedShader;

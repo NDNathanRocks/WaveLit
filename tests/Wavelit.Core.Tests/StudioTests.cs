@@ -28,7 +28,7 @@ public class StudioTests
         Assert.Equal(ShaderPrompt.System, ShaderPrompt.System.ToString());
         Assert.Contains("iFocus", ShaderPrompt.System);
         Assert.Contains("ilOut", ShaderPrompt.System);
-        Assert.Contains(BuiltInShaders.Source("lava")!.Replace("\r\n", "\n").Trim(), ShaderPrompt.System);
+        Assert.Contains(BuiltInShaders.Source("ink")!.Replace("\r\n", "\n").Trim(), ShaderPrompt.System);
         Assert.DoesNotContain("\r", ShaderPrompt.System);
         // The chat version is the same contract with a different answer format.
         Assert.StartsWith(ShaderPrompt.System[..2000], ShaderPrompt.ChatSystem);
@@ -268,7 +268,7 @@ public class StudioTests
     public async Task It_gives_up_after_three_fix_rounds_and_keeps_the_last_draft()
     {
         var author = new FakeAuthor(Good);
-        var lab = new FakeLab(_ => Ok(ms: 9));   // always over budget
+        var lab = new FakeLab(_ => Ok(ms: 13));   // always over budget, even at half resolution
         var outcome = await new ShaderStudio(lab).CreateAsync(author, new ShaderRequest(ShaderKind.Wallpaper, "x"), null, default);
         Assert.False(outcome.Succeeded);
         Assert.Equal(ShaderStudio.MaxFixRounds + 1, author.Feedback.Count);

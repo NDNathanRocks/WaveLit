@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wavelit Studio lab harness</title>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="hint"></div>
+  <div id="empty"></div>
+  <!-- chrome.webview stub: the test sends messages with window.__send and reads replies from window.__posted. -->
+  <script>
+    window.__posted = [];
+    window.__listeners = [];
+    window.chrome = { webview: { postMessage: (m) => window.__posted.push(m), addEventListener: (t, f) => window.__listeners.push(f) } };
+    window.__send = (data) => window.__listeners.forEach(f => f({ data }));
+    window.__check = (kind, code) => {
+      const id = Math.floor(Math.random() * 1e9);
+      window.__send({ type: 'check', id, kind, code, budget: 1000 });
+      const r = window.__posted.find(m => m.type === 'checked' && m.id === id);
+      if (r) delete r.thumbnail;
+      return r || null;
+    };
+  </script>
+  <script src="../../src/Wavelit.App/Web/pointer.js"></script>
+  <script src="../../src/Wavelit.App/Web/audio.js"></script>
+  <script src="../../src/Wavelit.App/Web/shader-runtime.js"></script>
+  <script src="../../src/Wavelit.App/Web/interact.js"></script>
+  <script src="../../src/Wavelit.App/Web/studio.js"></script>
+</body>
+</html>

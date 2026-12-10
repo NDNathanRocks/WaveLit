@@ -14,7 +14,13 @@ public static class WebHosts
 /// <param name="Params">Slider values for a shader that declares <c>// @params</c> (null = its defaults).</param>
 /// <param name="Calm">A scene measured to change little between frames: with nothing interacting, the page may render it
 /// on every 2nd display refresh (see the frame clock in shader-runtime.js). Unknown shaders stay false (full rate).</param>
-public sealed record ShaderProgram(string Name, IReadOnlyList<ShaderPass> Passes, IReadOnlyList<double>? Params = null, bool Calm = false);
+/// <param name="MaxScale">The most resolution this shader may render at (0.5–1; null = no cap): a Studio shader that only fits
+/// the budget at a lower resolution keeps it on the desktop (round 14).</param>
+public sealed record ShaderProgram(string Name, IReadOnlyList<ShaderPass> Passes, IReadOnlyList<double>? Params = null, bool Calm = false, double? MaxScale = null)
+{
+    /// <summary>The cap, within its allowed range.</summary>
+    public static double? ClampScale(double? scale) => scale is { } s && double.IsFinite(s) ? Math.Clamp(s, 0.5, 1.0) : null;
+}
 
 /// <param name="Type">"image", "buffer" or "common".</param>
 /// <param name="OutputId">For buffers: id other passes use to sample this buffer.</param>

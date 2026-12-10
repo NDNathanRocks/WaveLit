@@ -46,9 +46,21 @@ public partial class StudioView : UserControl
         menu.IsOpen = true;
     }
 
+    private Window? _window;
+
+    private void OnWindowActivated(object? sender, EventArgs e)
+    {
+        if (DataContext is StudioViewModel vm) vm.OnWindowActivated();
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (DataContext is not StudioViewModel vm) return;
+        if (_window is null && Window.GetWindow(this) is { } w)
+        {
+            _window = w;
+            w.Activated += OnWindowActivated;
+        }
         Preview.Paths = vm.Paths;
         vm.Attach(Preview);
         vm.Activate();
@@ -71,6 +83,8 @@ public partial class StudioView : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        if (_window is not null) _window.Activated -= OnWindowActivated;
+        _window = null;
         if (DataContext is StudioViewModel vm) vm.Attach(null);
     }
 }
