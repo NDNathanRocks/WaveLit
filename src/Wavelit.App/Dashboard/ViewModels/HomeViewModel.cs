@@ -20,8 +20,9 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
     private string? _shownItemId;
     private CancellationTokenSource? _thumbCts;
 
-    public HomeViewModel(DashboardContext context, CommunityViewModel community, WallpaperService wallpapers)
+    public HomeViewModel(DashboardContext context, CommunityViewModel community, WallpaperService wallpapers, PresetsViewModel presets)
     {
+        Presets = presets;
         _context = context;
         _wallpapers = wallpapers;
         Community = community;
@@ -30,6 +31,8 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
     }
 
     public CommunityViewModel Community { get; }
+    /// <summary>"Your presets": saved looks to switch between by mood (round 13).</summary>
+    public PresetsViewModel Presets { get; }
     public SetupActions Setups => Community.Setups;
     /// <summary>The first few community setups ("Try a setup").</summary>
     public ObservableCollection<SetupCard> Featured { get; } = [];
@@ -129,6 +132,7 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _thumbCts?.Cancel();
+        Presets.Dispose();
         _context.PropertyChanged -= OnContextChanged;
         _context.Settings.Changed -= OnSettingsChanged;
     }

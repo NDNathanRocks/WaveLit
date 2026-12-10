@@ -15,6 +15,7 @@
   let current = null;
   let widgets = null;       // desktop widgets (widgets.js) over everything
   let widgetsKey = null;
+  let widgetsHidden = false;
   let widgetData = {};      // live values for the card widgets (focus timer, weather, music), kept across rebuilds
   let pointerDown = false;
   let paused = false;
@@ -491,6 +492,7 @@
     if (!list.length || !window.WavelitWidgets) return;
     // Motion (lean to the cursor, pulse with the music) needs the view to map the cursor into this window.
     widgets = window.WavelitWidgets.render(list, document.body, k, { motion, getView, data: widgetData });
+    if (widgetsHidden) widgets.layer.style.visibility = 'hidden';
     if (paused) widgets.pause();
   }
 
@@ -579,6 +581,10 @@
         }
         case 'clear':
           swap(null);
+          break;
+        case 'widgetsVisible':   // hidden for a moment while the Widgets editor captures the bare wallpaper
+          widgetsHidden = msg.on === false;
+          if (widgets && widgets.layer) widgets.layer.style.visibility = widgetsHidden ? 'hidden' : '';
           break;
         case 'pause':
           setPaused(true);

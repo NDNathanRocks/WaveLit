@@ -415,7 +415,21 @@ internal sealed class WallpaperHost : IDisposable
     }
 
     /// <summary>The frame currently on screen at full size (diagnostics).</summary>
-    public Task<BitmapSource?> CaptureFrameAsync() => CaptureAsync(decodeWidth: 0);
+    /// <param name="withoutWidgets">Hide the desktop widgets for the capture (the Widgets editor draws its own over it).</param>
+    public async Task<BitmapSource?> CaptureFrameAsync(bool withoutWidgets = false)
+    {
+        if (!withoutWidgets) return await CaptureAsync(decodeWidth: 0);
+        Post(new { type = "widgetsVisible", on = false });
+        try
+        {
+            await Task.Delay(160);   // let the page present a frame without them
+            return await CaptureAsync(decodeWidth: 0);
+        }
+        finally
+        {
+            Post(new { type = "widgetsVisible", on = true });
+        }
+    }
 
     public Task<BitmapSource?> CaptureThumbnailAsync(int width)
         => State == PlaybackState.Playing ? CaptureAsync(width) : Task.FromResult<BitmapSource?>(null);

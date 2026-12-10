@@ -41,6 +41,8 @@ public sealed record AppSettings
     public Dictionary<string, CustomOverlay> CustomOverlays { get; init; } = new();
     /// <summary>Slider values chosen for Studio wallpapers (item id → values; plan §21.5).</summary>
     public Dictionary<string, double[]> ParamsFor { get; init; } = new();
+    /// <summary>Looks the user saved by name (round 13; at most <see cref="Preset.Max"/>).</summary>
+    public IReadOnlyList<Preset> Presets { get; init; } = [];
     /// <summary>The Claude model the Studio uses (see <c>ClaudeShaderAuthor.Models</c>).</summary>
     public string StudioModel { get; init; } = "claude-opus-5-5";
 
@@ -87,6 +89,12 @@ public sealed record AppSettings
             Desktop = (s.Desktop ?? new()).Normalize(),
             ParamsFor = (s.ParamsFor ?? new()).Where(kv => kv.Value is { Length: <= 4 } v && v.All(double.IsFinite)).ToDictionary(kv => kv.Key, kv => kv.Value),
             OverlayFor = (s.OverlayFor ?? new()).Where(kv => InteractiveSettings.IsKnown(kv.Value, custom.Keys)).ToDictionary(kv => kv.Key, kv => kv.Value),
+            Presets = (s.Presets ?? [])
+                .Where(p => p is not null && Preset.IsValidId(p.Id) && Preset.CleanName(p.Name) is not null && p.Look is not null)
+                .DistinctBy(p => p.Id)
+                .Take(Preset.Max)
+                .Select(p => p with { Name = Preset.CleanName(p.Name)!, Look = p.Look.Normalize(custom.Keys) })
+                .ToList(),
         };
     }
 

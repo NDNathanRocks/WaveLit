@@ -583,7 +583,8 @@ public sealed class WallpaperService : IAsyncDisposable
     /// What one monitor shows right now (the Desktop editor's background), cropped from whichever window covers
     /// it. Null when nothing visible is there (no wallpaper, or the window is suspended behind a maximized app).
     /// </summary>
-    public async Task<BitmapSource?> CaptureMonitorAsync(string monitorId)
+    /// <param name="withoutWidgets">The bare wallpaper: widgets are hidden for a moment while it's captured.</param>
+    public async Task<BitmapSource?> CaptureMonitorAsync(string monitorId, bool withoutWidgets = false)
     {
         if (_thread is null) return null;
         BitmapSource? result = null;
@@ -594,7 +595,7 @@ public sealed class WallpaperService : IAsyncDisposable
             if (entry is null || monitor is null || entry.Host.LoadedItemId is null || entry.Decision.State == PlaybackState.Suspended) return;
             try
             {
-                var frame = await entry.Host.CaptureFrameAsync();
+                var frame = await entry.Host.CaptureFrameAsync(withoutWidgets);
                 if (frame is null) return;
                 var b = entry.Host.Bounds;
                 double kx = frame.PixelWidth / (double)Math.Max(1, b.Width), ky = frame.PixelHeight / (double)Math.Max(1, b.Height);

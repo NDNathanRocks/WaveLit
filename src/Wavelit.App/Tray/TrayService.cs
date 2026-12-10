@@ -19,16 +19,21 @@ public sealed class TrayService : IDisposable
     private readonly MenuItem _status;
     private readonly MenuItem _pause;
     private readonly MenuItem _play;
+    private readonly MenuItem _presetsMenu;
+    private readonly Services.PresetService _presets;
     private DateTime _lastNotification;
 
-    public TrayService(WallpaperService wallpapers, LibraryStore library, Action openDashboard, Action quit)
+    public TrayService(WallpaperService wallpapers, LibraryStore library, Services.PresetService presets, Action openDashboard, Action quit)
     {
         _wallpapers = wallpapers;
+        _presets = presets;
         _library = library;
 
         _status = new MenuItem { Header = "Wavelit", IsEnabled = false };
         _pause = new MenuItem { Header = "Pause", Icon = Symbol(Wpf.Ui.Controls.SymbolRegular.Pause24) };
         _play = new MenuItem { Header = "Play", Icon = Symbol(Wpf.Ui.Controls.SymbolRegular.Play24), IsEnabled = false };
+        // Presets: switch looks without opening the window; rebuilt each time the menu opens.
+        _presetsMenu = new MenuItem { Header = "Presets", Icon = Symbol(Wpf.Ui.Controls.SymbolRegular.Collections24) };
         var open = new MenuItem { Header = "Open Wavelit", Icon = Symbol(Wpf.Ui.Controls.SymbolRegular.Apps24) };
         var quitItem = new MenuItem { Header = "Quit", Icon = Symbol(Wpf.Ui.Controls.SymbolRegular.Power24) };
 
@@ -38,11 +43,13 @@ public sealed class TrayService : IDisposable
         quitItem.Click += (_, _) => quit();
 
         var menu = new ContextMenu();
+        menu.Opened += (_, _) => RebuildPresets();
         menu.Items.Add(_status);
         menu.Items.Add(new Separator());
         menu.Items.Add(_pause);
         menu.Items.Add(_play);
         menu.Items.Add(new Separator());
+        menu.Items.Add(_presetsMenu);
         menu.Items.Add(open);
         menu.Items.Add(quitItem);
 
@@ -92,6 +99,29 @@ public sealed class TrayService : IDisposable
         var titles = snapshot.Hosts.Select(h => _library.Find(h.ItemId)?.Title).OfType<string>().Distinct().ToList();
         string tooltip = titles.Count == 0 ? $"Wavelit — {state}" : $"Wavelit — {state}\n{string.Join(", ", titles)}";
         _icon.ToolTipText = tooltip.Length > 120 ? tooltip[..117] + "…" : tooltip;
+    }
+
+    private void RebuildPresets()
+    {
+        _presetsMenu.Items.Clear();
+        var all = _presets.All;
+        if (all.Count == 0)
+        {
+            _presetsMenu.Items.Add(new MenuItem { Header = "No presets yet: save one on Home", IsEnabled = false });
+            return;
+        }
+        string? current = _presets.Current?.Id;
+        foreach (var p in all)
+        {
+            string id = p.Id;
+            var item = new MenuItem { Header = new TextBlock { Text = p.Name }, IsChecked = id == current };   // a TextBlock: "_" in a name is not an access key
+            item.Click += (_, _) =>
+            {
+                if (_presets.Apply(id) is { MissingWallpaper: { } missing } r)
+                    Inform($"“{r.Preset.Name}” is on, almost", $"Its wallpaper, {missing}, isn't there any more, so your current wallpaper stays.");
+            };
+            _presetsMenu.Items.Add(item);
+        }
     }
 
     private static Wpf.Ui.Controls.SymbolIcon Symbol(Wpf.Ui.Controls.SymbolRegular symbol) => new() { Symbol = symbol };

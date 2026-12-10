@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:vm="clr-namespace:Wavelit.App.Dashboard.ViewModels"
+             xmlns:controls="clr-namespace:Wavelit.App.Dashboard.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:OverlaysViewModel}"
@@ -28,7 +29,8 @@
                             </Border.ContextMenu>
                             <StackPanel>
                                 <Border Height="135" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
-                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <!-- Plays the overlay's loop on hover / focus, and always for the overlay that's on. -->
+                                    <controls:LoopingThumbnail x:Name="Thumb" Still="{Binding Thumbnail}" LoopId="{Binding Id}" AlwaysPlay="{Binding IsSelected}" />
                                 </Border>
                                 <StackPanel Margin="12,9,12,11">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
@@ -44,6 +46,12 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                             </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Thumb" Property="Hover" Value="True" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Thumb" Property="Hover" Value="True" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -55,7 +63,7 @@
         <StackPanel Margin="28,20,28,80" MaxWidth="1000" HorizontalAlignment="Left">
             <TextBlock Text="Overlays" Style="{StaticResource PageTitle}" />
             <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
-                       Text="A subtle layer over any wallpaper. Pick one and move your mouse over the desktop: it applies instantly and only runs while the wallpaper is visible. Make your own in the Studio." />
+                       Text="A subtle layer over any wallpaper. Point at a card to see it move, then pick one: it applies instantly and only runs while the wallpaper is visible. Make your own in the Studio." />
 
             <ListBox Margin="0,20,0,0" ItemsSource="{Binding Cards}" SelectedItem="{Binding SelectedCard}"
                      ItemContainerStyle="{StaticResource OverlayCardItem}" Background="Transparent" BorderThickness="0"
@@ -100,7 +108,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Border Width="64" Height="40" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}" Margin="0,0,14,0">
-                                        <Image Source="{Binding Style.Thumbnail}" Stretch="UniformToFill" />
+                                        <controls:LoopingThumbnail Still="{Binding Style.Thumbnail}" LoopId="{Binding Style.Id}" AlwaysPlay="True" />
                                     </Border>
                                     <WrapPanel Grid.Column="1" VerticalAlignment="Center">
                                         <ComboBox Width="190" Margin="0,0,12,0" DisplayMemberPath="Name"

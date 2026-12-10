@@ -26,11 +26,20 @@ public sealed class SetupSharing(SettingsStore settings, LibraryStore library, L
         return library.Find(host?.ItemId) ?? (host?.ItemId is { } id ? Wavelit.Core.Library.BuiltIn.BuiltInShaders.Find(id) : null);
     }
 
-    /// <summary>What would be shared right now, for the export dialog.</summary>
-    public (WavelitSetup Setup, string? Note) Build(string name, string? author)
+    /// <summary>The wallpaper a look shows on the primary display (null = the one showing now).</summary>
+    private WallpaperItem? WallpaperOf(AppSettings? look)
     {
-        var s = settings.Current;
-        var item = CurrentWallpaper();
+        if (look is null) return CurrentWallpaper();
+        var primary = wallpapers.Snapshot.Monitors.FirstOrDefault(m => m.IsPrimary) ?? wallpapers.Snapshot.Monitors.FirstOrDefault();
+        string? id = primary is not null ? look.Displays.ItemFor(primary.Id) : look.Displays.SharedItemId;
+        return library.Find(id) ?? (id is not null ? Wavelit.Core.Library.BuiltIn.BuiltInShaders.Find(id) : null);
+    }
+
+    /// <summary>What would be shared, for the export dialog: the current setup, or <paramref name="look"/> (a preset).</summary>
+    public (WavelitSetup Setup, string? Note) Build(string name, string? author, AppSettings? look = null)
+    {
+        var s = look ?? settings.Current;
+        var item = WallpaperOf(look);
         SetupWallpaper? wallpaper = null;
         string? note = null;
         if (item is not null) (wallpaper, note) = SetupFile.Describe(item);
@@ -45,13 +54,15 @@ public sealed class SetupSharing(SettingsStore settings, LibraryStore library, L
         return (setup, note);
     }
 
-    public async Task<ExportResult> ExportAsync(string path, string name, string? author, string? description)
+    /// <param name="look">Share this look (a preset) instead of the current one.</param>
+    /// <param name="preview">The card picture to use (a preset's); null = capture the desktop now.</param>
+    public async Task<ExportResult> ExportAsync(string path, string name, string? author, string? description, AppSettings? look = null, byte[]? preview = null)
     {
-        var (setup, note) = Build(name, author);
+        var (setup, note) = Build(name, author, look);
         setup = SetupFile.Validate(setup with { Description = description });
         byte[]? image = null;
         string? ext = null;
-        if (setup.Wallpaper is { Kind: WallpaperKind.Image } && CurrentWallpaper() is { IsLocalFile: true, FilePath: { } file } && File.Exists(file))
+        if (setup.Wallpaper is { Kind: WallpaperKind.Image } && WallpaperOf(look) is { IsLocalFile: true, FilePath: { } file } && File.Exists(file))
         {
             var info = new FileInfo(file);
             if (info.Length > SetupFile.MaxImageBytes)
@@ -70,7 +81,7 @@ public sealed class SetupSharing(SettingsStore settings, LibraryStore library, L
         {
             setup = setup with { Wallpaper = null };
         }
-        byte[]? preview = await PreviewAsync();
+        preview ??= look is null ? await PreviewAsync() : null;
         string tmp = path + ".part";
         await using (var fs = File.Create(tmp))
             SetupFile.Write(fs, setup, preview, image, ext);

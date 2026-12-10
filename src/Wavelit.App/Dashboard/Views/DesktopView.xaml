@@ -46,8 +46,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <StackPanel Margin="0,0,12,0">
-                            <Border x:Name="Card" Width="164" Height="92" CornerRadius="10" BorderThickness="1.5" ClipToBounds="True"
+                        <StackPanel Margin="0,0,8,8">
+                            <Border x:Name="Card" Width="136" Height="62" CornerRadius="9" BorderThickness="1.5" ClipToBounds="True"
                                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -58,7 +58,7 @@
                                 </Border.Background>
                                 <ContentPresenter TextElement.Foreground="White" />
                             </Border>
-                            <TextBlock Text="{Binding Name}" Margin="2,6,0,0" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <TextBlock Text="{Binding Name}" Margin="2,4,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -87,7 +87,7 @@
             <StackPanel>
                 <TextBlock Text="Widgets" Style="{StaticResource PageTitle}" />
                 <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
-                           Text="A clock, a to-do list, a focus timer, the weather and what's playing, drawn right on the wallpaper under your icons. Pick a theme, then drag things where you like. Tick off to-dos and start the timer straight from the desktop." />
+                           Text="A clock, a to-do list, a focus timer, the weather and what's playing, drawn right on the wallpaper under your icons. Add what you like, or a ready-made set, then drag things where you want them. Tick off to-dos and start the timer straight from the desktop." />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="20,6,0,0">
                 <TextBlock Text="Widgets on the desktop" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="SemiBold" />
@@ -95,30 +95,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- Themes -->
-        <ItemsControl Grid.Row="1" Margin="0,18,0,14" ItemsSource="{Binding Themes}" AutomationProperties.Name="Themes">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:ThemeCard}">
-                    <Button Style="{StaticResource ThemeButton}" ToolTip="{Binding Blurb}" AutomationProperties.Name="{Binding Name}"
-                            Command="{Binding DataContext.ApplyThemeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}">
-                        <Viewbox Margin="14,10" Stretch="Uniform" StretchDirection="DownOnly">
-                            <TextBlock Text="{Binding Sample}" FontFamily="{Binding Font}" FontWeight="{Binding Weight}" FontSize="40"
-                                       Foreground="{Binding Ink}" TextAlignment="Center" LineHeight="38" LineStackingStrategy="BlockLineHeight">
-                                <TextBlock.Effect>
-                                    <DropShadowEffect ShadowDepth="0" BlurRadius="{Binding GlowRadius}" Color="{Binding Ink.Color}" Opacity="0.9" />
-                                </TextBlock.Effect>
-                            </TextBlock>
-                        </Viewbox>
-                    </Button>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- Row 1 used to hold the theme row; the sets are in the Add widget gallery and clock styles in the Clock editor (round 13). -->
 
         <!-- Editor: the live preview (a native window: nothing may overlap it) and the property panel -->
         <Grid Grid.Row="2">
@@ -152,6 +129,7 @@
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.35" />
                             </Border.Effect>
+                            <ScrollViewer MaxHeight="620" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="Add a widget" Style="{StaticResource SectionHeader}" Margin="0,0,0,2" />
                                 <TextBlock Text="Pick one. It appears on your desktop straight away; drag it where you like." Style="{StaticResource Caption}" Margin="0,0,0,12" />
@@ -177,7 +155,29 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <TextBlock Text="Ready-made sets" Style="{StaticResource SectionHeader}" Margin="0,10,0,2" />
+                                <TextBlock Text="A few widgets that go together. Replaces the widgets on this display; Undo brings them back." Style="{StaticResource Caption}" Margin="0,0,0,12" />
+                                <ItemsControl ItemsSource="{Binding Sets}" Focusable="False" AutomationProperties.Name="Ready-made sets">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:SetCard}">
+                                            <Button Style="{StaticResource PictureTile}" Margin="0,0,8,8" ToolTip="{Binding Blurb}" AutomationProperties.Name="{Binding Name}"
+                                                    Command="{Binding DataContext.ApplySetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                <StackPanel>
+                                                    <Border Height="96" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
+                                                        <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="10,8,8,1" />
+                                                    <TextBlock Text="{Binding Blurb}" Style="{StaticResource Caption}" Margin="10,0,8,9" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
+                            </ScrollViewer>
                         </Border>
                     </Popup>
                     <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon ArrowUndo24}" Content="Undo" Command="{Binding UndoCommand}" />
@@ -226,7 +226,7 @@
                                 </Grid>
                                 <TextBlock Text="Add your first widget" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4" />
                                 <TextBlock Style="{StaticResource Caption}" TextAlignment="Center" TextWrapping="Wrap"
-                                           Text="A clock, a to-do list, the weather, a focus timer or what's playing. Or pick a style above for a ready-made set." />
+                                           Text="A clock, a to-do list, the weather, a focus timer or what's playing. Or start from a ready-made set." />
                                 <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Choose a widget" HorizontalAlignment="Center" Margin="0,12,0,0"
                                            Command="{Binding OpenGalleryCommand}" />
                             </StackPanel>
@@ -252,8 +252,58 @@
                                     <ui:TextBox Text="{Binding SelText, UpdateSourceTrigger=PropertyChanged, Delay=300}" MaxLength="80" AutomationProperties.Name="{Binding SelTextLabel}" />
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding SelIsClock, Converter={StaticResource BoolToVisibility}}">
-                                    <TextBlock Text="Format" Style="{StaticResource PanelLabel}" />
-                                    <ComboBox ItemsSource="{Binding ClockFormats}" DisplayMemberPath="Label" SelectedItem="{Binding SelClockFormat}" AutomationProperties.Name="Clock format" />
+                                    <TextBlock Text="Clock type" Style="{StaticResource PanelLabel}" />
+                                    <ItemsControl ItemsSource="{Binding ClockTypes}" Focusable="False" AutomationProperties.Name="Clock type">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:ClockTypeCard}">
+                                                <Button Style="{StaticResource PictureTile}" Margin="0,0,6,0" Tag="{Binding IsCurrent}" AutomationProperties.Name="{Binding Name}"
+                                                        Command="{Binding DataContext.SetClockTypeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                    <StackPanel>
+                                                        <Border Height="52" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
+                                                            <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Margin="8,5,6,6" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Visibility="{Binding SelIsDigital, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="Format" Style="{StaticResource PanelLabel}" />
+                                        <ComboBox ItemsSource="{Binding ClockFormats}" DisplayMemberPath="Label" SelectedItem="{Binding SelClockFormat}" AutomationProperties.Name="Clock format" />
+                                    </StackPanel>
+                                    <Grid Margin="0,12,0,0" Visibility="{Binding SelIsAnalog, Converter={StaticResource BoolToVisibility}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Content="Hour marks" IsChecked="{Binding SelHourMarks}" />
+                                        <CheckBox Grid.Column="1" Content="Seconds hand" IsChecked="{Binding SelSecondsHand}" />
+                                    </Grid>
+                                    <TextBlock Text="Clock style" Style="{StaticResource PanelLabel}" />
+                                    <ItemsControl ItemsSource="{Binding ClockStyles}" Focusable="False" AutomationProperties.Name="Clock style">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:ThemeCard}">
+                                                <Button Style="{StaticResource ThemeButton}" ToolTip="Restyle this clock: font, weight, colour and glow" AutomationProperties.Name="{Binding Name}"
+                                                        Command="{Binding DataContext.ApplyClockStyleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                                    <Viewbox Margin="12,8" Stretch="Uniform" StretchDirection="DownOnly">
+                                                        <TextBlock Text="{Binding Sample}" FontFamily="{Binding Font}" FontWeight="{Binding Weight}" FontSize="30"
+                                                                   Foreground="{Binding Ink}" TextAlignment="Center">
+                                                            <TextBlock.Effect>
+                                                                <DropShadowEffect ShadowDepth="0" BlurRadius="{Binding GlowRadius}" Color="{Binding Ink.Color}" Opacity="0.9" />
+                                                            </TextBlock.Effect>
+                                                        </TextBlock>
+                                                    </Viewbox>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding SelIsDate, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Format" Style="{StaticResource PanelLabel}" />
@@ -308,7 +358,7 @@
                                     <ui:SymbolIcon Symbol="PaintBrush24" FontSize="15" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                                     <TextBlock Text="Look" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" />
                                 </StackPanel>
-                                <StackPanel Visibility="{Binding SelIsText, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Visibility="{Binding SelHasFont, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Font" Style="{StaticResource PanelLabel}" />
                                     <ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding SelFont}" AutomationProperties.Name="Font">
                                         <ComboBox.ItemTemplate>
@@ -317,7 +367,9 @@
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
-                                    <TextBlock Text="Weight" Style="{StaticResource PanelLabel}" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsText, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{Binding SelWeightLabel}" Style="{StaticResource PanelLabel}" />
                                     <Slider Minimum="100" Maximum="900" TickFrequency="100" IsSnapToTickEnabled="True" Value="{Binding SelWeight, Delay=120}" AutomationProperties.Name="Weight" />
                                 </StackPanel>
 
@@ -358,7 +410,7 @@
                                 </TextBlock>
                                 <Slider Minimum="10" Maximum="100" Value="{Binding SelOpacity, Delay=120}" AutomationProperties.Name="Opacity" />
 
-                                <StackPanel Visibility="{Binding SelIsTypography, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Visibility="{Binding SelHasLetters, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Letter spacing" Style="{StaticResource PanelLabel}" />
                                     <Slider Minimum="-10" Maximum="80" Value="{Binding SelSpacing, Delay=120}" AutomationProperties.Name="Letter spacing" />
                                     <Grid Margin="0,12,0,0">

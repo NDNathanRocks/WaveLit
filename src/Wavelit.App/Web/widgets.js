@@ -35,6 +35,70 @@
   const hex = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : '#FFFFFF');
   const pad = (n) => String(n).padStart(2, '0');
 
+  // Clock types (round 13): digital formats, analog dials (m = hour marks, s = seconds hand) and the time in words.
+  // Must match DesktopWidget.ClockFormats / SecondsFormats in Wavelit.Core (a test checks).
+  const CLOCK_FORMATS = ['24', '24s', '12', '12s', 'stack', 'analog', 'analog-m', 'analog-s', 'analog-ms', 'words'];
+  const SECONDS_FORMATS = ['24s', '12s', 'analog-s', 'analog-ms'];
+  const isAnalog = (w) => w.kind === 'clock' && /^analog/.test(w.format || '');
+
+  const HOURS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+  const MINUTES = { 5: 'five', 10: 'ten', 15: 'quarter', 20: 'twenty', 25: 'twenty-five', 30: 'half' };
+  // "quarter past nine", "twenty to ten", "nine o'clock": rounded to the nearest five minutes, like a word clock.
+  function wordsText(d) {
+    let m = Math.round((d.getMinutes() + d.getSeconds() / 60) / 5) * 5;
+    let h = d.getHours();
+    if (m === 60) { m = 0; h++; }
+    if (m === 0) return `${HOURS[h % 12]} o'clock`;
+    if (m <= 30) return `${MINUTES[m]} past ${HOURS[h % 12]}`;
+    return `${MINUTES[60 - m]} to ${HOURS[(h + 1) % 12]}`;
+  }
+
+  // An analog dial as inline SVG (built with createElementNS, no markup strings). viewBox -50..50; the hands are
+  // rotated on each update. The widget's weight sets the stroke width, its colour everything.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+    return e;
+  }
+  function buildDial(el, w) {
+    const color = hex(w.color);
+    const f = 0.55 + clamp(w.weight, 100, 900, 300) / 900 * 1.3;    // stroke scale from the font weight
+    const root = svg('svg', { viewBox: '-50 -50 100 100', width: '100%', height: '100%' });
+    root.style.overflow = 'visible';
+    root.style.display = 'block';
+    root.appendChild(svg('circle', { r: 47, fill: 'none', stroke: color, 'stroke-opacity': 0.35, 'stroke-width': 1.1 * f }));
+    const marks = /^analog-m/.test(w.format || '');
+    if (marks) {
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6, long = i % 3 === 0;
+        const r1 = long ? 36 : 39.5, r2 = 43.5;
+        root.appendChild(svg('line', { x1: (Math.sin(a) * r1).toFixed(2), y1: (-Math.cos(a) * r1).toFixed(2), x2: (Math.sin(a) * r2).toFixed(2), y2: (-Math.cos(a) * r2).toFixed(2),
+          stroke: color, 'stroke-opacity': long ? 0.9 : 0.55, 'stroke-width': (long ? 2.2 : 1.3) * f, 'stroke-linecap': 'round' }));
+      }
+    }
+    const hand = (len, width, opacity) => {
+      const l = svg('line', { x1: 0, y1: (len * 0.16).toFixed(2), x2: 0, y2: -len, stroke: color, 'stroke-width': width * f, 'stroke-linecap': 'round', 'stroke-opacity': opacity });
+      root.appendChild(l);
+      return l;
+    };
+    const hands = { h: hand(25, 3.4, 1), m: hand(36, 2.3, 1), s: SECONDS_FORMATS.includes(w.format) ? hand(41, 0.9, 0.85) : null, last: '' };
+    root.appendChild(svg('circle', { r: 2.2 * Math.min(f, 1.4), fill: color }));
+    el.appendChild(root);
+    el._dial = hands;
+  }
+  function drawDial(el, d) {
+    const hands = el._dial;
+    if (!hands) return;
+    const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+    const key = hands.s ? `${h}:${m}` : `${d.getHours()}:${d.getMinutes()}`;
+    if (key === hands.last) return;
+    hands.last = key;
+    hands.h.setAttribute('transform', `rotate(${(h * 30).toFixed(2)})`);
+    hands.m.setAttribute('transform', `rotate(${((hands.s ? m : d.getMinutes()) * 6).toFixed(2)})`);
+    if (hands.s) hands.s.setAttribute('transform', `rotate(${s * 6})`);
+  }
+
   function clockText(format, d) {
     const h24 = d.getHours(), m = pad(d.getMinutes()), s = pad(d.getSeconds());
     const h12 = h24 % 12 || 12;
@@ -43,6 +107,7 @@
       case '12': return `${h12}:${m}`;
       case '12s': return `${h12}:${m}:${s}`;
       case 'stack': return `${pad(h24)}\n${m}`;
+      case 'words': return wordsText(d);
       default: return `${pad(h24)}:${m}`;
     }
   }
@@ -256,7 +321,7 @@
 
   function textOf(w, d) {
     switch (w.kind) {
-      case 'clock': return clockText(w.format, d);
+      case 'clock': return isAnalog(w) ? '' : clockText(w.format, d);
       case 'date': return dateText(w.format, d);
       case 'greeting': return greetingText(w.text, d);
       case 'title': return typeof w.text === 'string' ? w.text.slice(0, 80) : '';
@@ -290,6 +355,17 @@
       el.classList.add('widget-card');
       if (w.effect === 'none') el.classList.add('bare');
       if (w.effect === 'glow') el.style.textShadow = `0 0 ${size * 0.5}px ${color}88`;
+      return;
+    }
+    if (isAnalog(w)) {
+      // A dial: the size is its diameter (twice the text height a digital clock of this size would have).
+      const dia = Math.min(size * 2, short * 0.9 / k);
+      el.style.width = dia + 'px';
+      el.style.height = dia + 'px';
+      el.style.color = color;
+      el.style.filter = w.effect === 'glow'
+        ? `drop-shadow(0 0 ${(dia * 0.03).toFixed(1)}px ${color}) drop-shadow(0 0 ${(dia * 0.09).toFixed(1)}px ${color}88)`
+        : w.effect === 'shadow' ? `drop-shadow(0 ${Math.max(1, dia * 0.01).toFixed(1)}px ${Math.max(2, dia * 0.03).toFixed(1)}px rgba(0,0,0,0.4))` : 'none';
       return;
     }
     if (w.kind === 'divider') {
@@ -330,6 +406,7 @@
       el.className = 'widget widget-' + w.kind;
       if (opts && opts.editing && typeof w.id === 'string') el.dataset.id = w.id;
       style(el, w, k > 0 ? k : 1);
+      if (isAnalog(w)) buildDial(el, w);
       layer.appendChild(el);
       items.push({ w, el });
     }
@@ -337,12 +414,13 @@
     // Live values for the cards (focus timer, weather, music); the editor shows samples instead.
     let data = opts && opts.editing ? SAMPLE : (opts && opts.data) || {};
     // Seconds ticking: a clock with seconds, or a focus timer (its countdown).
-    const seconds = items.some(i => i.w.kind === 'clock' && /s$/.test(i.w.format || '') || i.w.kind === 'timer');
+    const seconds = items.some(i => i.w.kind === 'clock' && SECONDS_FORMATS.includes(i.w.format) || i.w.kind === 'timer');
     const update = () => {
       const d = new Date();
       for (const { w, el } of items) {
         if (w.kind === 'divider') continue;
         if (CARD_KINDS.includes(w.kind)) { drawCard(el, w, data); continue; }
+        if (isAnalog(w)) { drawDial(el, d); continue; }
         const t = textOf(w, d);
         if (el.textContent !== t) el.textContent = t;
       }
@@ -453,5 +531,5 @@
     };
   }
 
-  window.WavelitWidgets = { render, fonts: Object.keys(FONTS), textOf };
+  window.WavelitWidgets = { render, fonts: Object.keys(FONTS), textOf, clockFormats: CLOCK_FORMATS, secondsFormats: SECONDS_FORMATS };
 })();

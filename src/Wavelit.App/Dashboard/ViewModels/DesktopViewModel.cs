@@ -39,6 +39,15 @@ public sealed record WidgetKindCard(string Kind, string Name, string Blurb, Wpf.
     }
 }
 
+/// <summary>A clock type in the Clock widget's editor (digital, analog, in words), with its picture.</summary>
+public sealed record ClockTypeCard(string Type, string Name, ImageSource Picture, bool IsCurrent);
+
+/// <summary>A ready-made set in the Add widget gallery: a picture of the whole set (Assets/Widgets/set-&lt;id&gt;.png).</summary>
+public sealed record SetCard(string Id, string Name, string Blurb)
+{
+    public ImageSource Picture { get; } = WidgetKindCard.Load("set-" + Id);
+}
+
 /// <summary>One of your widgets on the display being edited, shown as a picture tile.</summary>
 public sealed record WidgetTile(string Id, string Name, string Detail, ImageSource Picture, bool IsSelected);
 
@@ -81,7 +90,14 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         _ttbTimer = new DispatcherTimer(TimeSpan.FromSeconds(3), DispatcherPriority.Background, (_, _) => RefreshTranslucentTb(), _dispatcher);
         _ttbTimer.Stop();
 
-        foreach (var (id, name, blurb) in WidgetThemes.All) Themes.Add(MakeThemeCard(id, name, blurb));
+        foreach (var (id, name, blurb) in WidgetThemes.All)
+        {
+            Sets.Add(new SetCard(id, name, blurb));
+            // Clock styles come from the sets' clocks; sets whose clock looks the same as an earlier one are skipped.
+            var card = MakeThemeCard(id, name, blurb);
+            if (!ClockStyles.Any(c => c.Font.Source == card.Font.Source && c.Weight == card.Weight && c.Ink.Color == card.Ink.Color && c.Glow == card.Glow))
+                ClockStyles.Add(card);
+        }
         foreach (var (id, (name, _)) in WidgetFonts.All) Fonts.Add(new FontChoice(id, name, new FontFamily(WpfFont(id))));
         foreach (var (hex, name) in new[]
         {
@@ -98,7 +114,11 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
 
     public DashboardContext Context { get; }
     public AppPaths Paths { get; }
-    public ObservableCollection<ThemeCard> Themes { get; } = [];
+    /// <summary>Looks for a clock (font, weight, colour, glow), taken from the ready-made sets' clocks.</summary>
+    public ObservableCollection<ThemeCard> ClockStyles { get; } = [];
+    /// <summary>Ready-made sets, in the Add widget gallery.</summary>
+    public ObservableCollection<SetCard> Sets { get; } = [];
+    public ObservableCollection<ClockTypeCard> ClockTypes { get; } = [];
     public ObservableCollection<FontChoice> Fonts { get; } = [];
     public ObservableCollection<Swatch> Swatches { get; } = [];
     public ObservableCollection<MonitorChoice> Monitors { get; } = [];
@@ -106,6 +126,7 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<Choice> Aligns { get; } = [new("left", "Left"), new("center", "Centre"), new("right", "Right")];
     public IReadOnlyList<Choice> Effects { get; } = [new("none", "None"), new("shadow", "Soft shadow"), new("glow", "Glow")];
+    /// <summary>The digital clock's formats (analog and word clocks are chosen with the type tiles).</summary>
     public IReadOnlyList<Choice> ClockFormats { get; } =
         [new("24", "24-hour  (21:47)"), new("24s", "24-hour with seconds"), new("12", "12-hour  (9:47)"), new("12s", "12-hour with seconds"), new("stack", "Stacked hours over minutes")];
     public IReadOnlyList<Choice> DateFormats { get; } =
@@ -182,19 +203,57 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
 
     public string CurrentTheme => D.Theme;
 
+    /// <summary>A ready-made set from the gallery: replaces the widgets on the display being edited (others stay).</summary>
     [RelayCommand]
-    private void ApplyTheme(ThemeCard? card)
+    private void ApplySet(SetCard? card)
     {
+        GalleryOpen = false;
         if (card is null) return;
         PushUndo(force: true);
-        // A theme keeps your greeting's name and title text, and turns widgets on (that's why you clicked it).
+        // A set keeps your greeting's name, and turns widgets on (that's why you clicked it).
         var keep = D.Items.Where(w => w.Text is { Length: > 0 }).GroupBy(w => w.Kind).ToDictionary(g => g.Key, g => g.First().Text);
-        var widgets = WidgetThemes.Build(card.Id)
+        string suffix = Guid.NewGuid().ToString("N")[..4];
+        var others = D.Items.Where(w => !OnMonitor(w, EditMonitor)).ToList();
+        var added = WidgetThemes.Build(card.Id)
             .Select(w => keep.TryGetValue(w.Kind, out var text) && w.Kind is DesktopWidget.Greeting ? w with { Text = text } : w)
-            .Select(w => w with { MonitorId = EditMonitor?.Id })
+            .Select(w => w with { Id = w.Id + "-" + suffix, MonitorId = EditMonitor?.Id })
+            .Take(Math.Max(0, DesktopSettings.MaxWidgets - others.Count))
             .ToList();
-        Update(d => d with { Theme = card.Id, Widgets = widgets, WidgetsOn = true }, undoable: false);
+        Update(d => d with { Theme = card.Id, Widgets = [.. others, .. added], WidgetsOn = true }, undoable: false);
         SelectedId = null;
+        Context.Notify("Set applied", $"“{card.Name}” is on this display. Undo brings your widgets back.", NoticeLevel.Success);
+    }
+
+    /// <summary>Restyles the selected clock like one of the sets' clocks; keeps its type, place and size.</summary>
+    [RelayCommand]
+    private void ApplyClockStyle(ThemeCard? card)
+    {
+        if (card is null || Sel is not { Kind: DesktopWidget.Clock }) return;
+        var look = WidgetThemes.Build(card.Id).First(w => w.Kind == DesktopWidget.Clock);
+        EditById(Sel.Id, w => w with { Font = look.Font, Weight = look.Weight, Color = look.Color, Effect = look.Effect,
+            Spacing = look.Spacing, Italic = look.Italic, Upper = look.Upper }, coalesce: false);
+    }
+
+    /// <summary>Digital, analog or in words. Switching keeps the clock's look; analog starts with hour marks.</summary>
+    [RelayCommand]
+    private void SetClockType(ClockTypeCard? card)
+    {
+        if (card is null || Sel is not { Kind: DesktopWidget.Clock } w || ClockTypeOf(w) == card.Type) return;
+        string format = card.Type switch { "analog" => "analog-m", "words" => "words", _ => "24" };
+        EditById(w.Id, x => x with { Format = format }, coalesce: false);
+    }
+
+    private static string ClockTypeOf(DesktopWidget w) => w.IsAnalog ? "analog" : w.Format == "words" ? "words" : "digital";
+
+    private static readonly (string Type, string Name, string Picture)[] ClockTypeList =
+        [("digital", "Digital", DesktopWidget.Clock), ("analog", "Analog", "clock-analog"), ("words", "In words", "clock-words")];
+
+    private void RebuildClockTypes()
+    {
+        string? current = Sel is { Kind: DesktopWidget.Clock } w ? ClockTypeOf(w) : null;
+        if (ClockTypes.Count == ClockTypeList.Length && ClockTypes.Select(c => c.IsCurrent).SequenceEqual(ClockTypeList.Select(t => t.Type == current))) return;
+        ClockTypes.Clear();
+        foreach (var (type, name, picture) in ClockTypeList) ClockTypes.Add(new ClockTypeCard(type, name, Picture(picture), type == current));
     }
 
     [RelayCommand]
@@ -277,12 +336,19 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     private ImageSource Picture(string kind)
     {
         if (!_pictures.TryGetValue(kind, out var pic))
-            _pictures[kind] = pic = AddKinds.FirstOrDefault(k => k.Kind == kind)?.Picture ?? WidgetKindCard.Load(DesktopWidget.Title);
+            _pictures[kind] = pic = AddKinds.FirstOrDefault(k => k.Kind == kind)?.Picture ?? TryLoad(kind) ?? WidgetKindCard.Load(DesktopWidget.Title);
         return pic;
+    }
+
+    private static ImageSource? TryLoad(string name)
+    {
+        try { return WidgetKindCard.Load(name); }
+        catch (Exception ex) when (ex is System.IO.IOException or NotSupportedException) { return null; }
     }
 
     private static string Describe(DesktopWidget w) => w.Kind switch
     {
+        DesktopWidget.Clock => w.IsAnalog ? "Analog" : w.Format == "words" ? "In words" : "Digital",
         DesktopWidget.Note => (w.Text ?? "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() is { } first ? Trim(first) : "Empty list",
         DesktopWidget.Title or DesktopWidget.Greeting => w.Text is { Length: > 0 } s ? Trim(s) : w.Kind == DesktopWidget.Greeting ? "No name" : "",
         DesktopWidget.Timer => FocusTimer.Presets.FirstOrDefault(p => p.Id == w.Format)?.Name ?? "",
@@ -295,7 +361,8 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     private void RebuildTiles()
     {
         var on = D.Items.Where(w => OnMonitor(w, EditMonitor)).ToList();
-        var next = on.Select(w => new WidgetTile(w.Id, AddKinds.FirstOrDefault(k => k.Kind == w.Kind)?.Name ?? w.Kind, Describe(w), Picture(w.Kind), w.Id == SelectedId)).ToList();
+        var next = on.Select(w => new WidgetTile(w.Id, AddKinds.FirstOrDefault(k => k.Kind == w.Kind)?.Name ?? w.Kind, Describe(w),
+            Picture(w.IsAnalog ? "clock-analog" : w.Kind == DesktopWidget.Clock && w.Format == "words" ? "clock-words" : w.Kind), w.Id == SelectedId)).ToList();
         if (!next.SequenceEqual(MyWidgets))
         {
             MyWidgets.Clear();
@@ -339,6 +406,25 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     public bool SelIsTypography => SelIsText && !SelIsCard;
     public bool SelIsClock => Sel?.Kind == DesktopWidget.Clock;
     public bool SelIsDate => Sel?.Kind == DesktopWidget.Date;
+    public bool SelIsDigital => Sel is { Kind: DesktopWidget.Clock } w && ClockTypeOf(w) == "digital";
+    public bool SelIsAnalog => Sel is { IsAnalog: true };
+    /// <summary>Widgets drawn as letters get a font (an analog dial has none; its weight sets the line width).</summary>
+    public bool SelHasFont => SelIsText && !SelIsAnalog;
+    public bool SelHasLetters => SelIsTypography && !SelIsAnalog;
+    public string SelWeightLabel => SelIsAnalog ? "Line weight" : "Weight";
+    /// <summary>Analog: hour marks round the dial.</summary>
+    public bool SelHourMarks
+    {
+        get => Sel?.Format is "analog-m" or "analog-ms";
+        set { if (Sel is { IsAnalog: true }) Edit(x => x with { Format = AnalogFormat(value, SelSecondsHand) }); }
+    }
+    /// <summary>Analog: a seconds hand (the clock then redraws every second).</summary>
+    public bool SelSecondsHand
+    {
+        get => Sel?.Format is "analog-s" or "analog-ms";
+        set { if (Sel is { IsAnalog: true }) Edit(x => x with { Format = AnalogFormat(SelHourMarks, value) }); }
+    }
+    private static string AnalogFormat(bool marks, bool seconds) => "analog" + (marks || seconds ? "-" : "") + (marks ? "m" : "") + (seconds ? "s" : "");
     public string SelTitle => Sel?.Kind switch
     {
         DesktopWidget.Clock => "Clock",
@@ -451,6 +537,7 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         foreach (var name in new[]
         {
             nameof(HasSelection), nameof(SelIsText), nameof(SelHasText), nameof(SelIsClock), nameof(SelIsDate), nameof(SelTitle),
+            nameof(SelIsDigital), nameof(SelIsAnalog), nameof(SelHasFont), nameof(SelHasLetters), nameof(SelWeightLabel), nameof(SelHourMarks), nameof(SelSecondsHand),
             nameof(SelTextLabel), nameof(SelText), nameof(SelFont), nameof(SelWeight), nameof(SelSize), nameof(SelOpacity),
             nameof(SelSpacing), nameof(SelUpper), nameof(SelItalic), nameof(SelAlign), nameof(SelEffect), nameof(SelClockFormat),
             nameof(SelDateFormat), nameof(SelColor), nameof(SelMonitor), nameof(SelIsNote), nameof(SelIsTimer), nameof(SelIsWeather),
@@ -461,6 +548,7 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         DeleteSelectedCommand.NotifyCanExecuteChanged();
         RebuildTiles();
         RebuildPositions();
+        RebuildClockTypes();
     }
 
     // Called by the editor (Web/desk.js) through the view.
@@ -699,7 +787,8 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         string? url = null;
         try
         {
-            BitmapSource? image = await Context.Wallpapers.CaptureMonitorAsync(id);
+            // Without the widgets: the editor draws them itself, so a captured copy would linger behind every change.
+            BitmapSource? image = await Context.Wallpapers.CaptureMonitorAsync(id, withoutWidgets: true);
             if (image is null)
             {
                 string? itemId = Context.Snapshot.Hosts.FirstOrDefault(h => h.MonitorIds.Contains(id))?.ItemId;
@@ -770,7 +859,7 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     private static ThemeCard MakeThemeCard(string id, string name, string blurb)
     {
         var clock = WidgetThemes.Build(id).First(w => w.Kind == DesktopWidget.Clock);
-        string sample = clock.Format switch { "stack" => "21\n47", "24s" => "21:47:08", "12" or "12s" => "9:47", _ => "21:47" };
+        const string sample = "21:47";   // a style changes the look only, never the clock's type or format
         var ink = (SolidColorBrush)new BrushConverter().ConvertFromString(clock.Color)!;
         ink.Freeze();
         return new ThemeCard(id, name, blurb, new FontFamily(WpfFont(clock.Font)), FontWeight.FromOpenTypeWeight(clock.Weight), sample, ink, clock.Effect == "glow");

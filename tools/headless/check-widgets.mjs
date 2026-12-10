@@ -69,6 +69,33 @@ try {
   expect('pause rests the transform', paused === 'translate(-50%, -50%)', paused);
   await evaluate('window.__h.dispose(); true');
   expect('dispose removes the layer', (await evaluate('document.querySelectorAll(".widgets").length')) === 0);
+
+  // Clock types (round 13): an analog dial draws hands that point at the time; the word clock reads naturally.
+  const clocks = await evaluate(`(() => {
+    const area = { x: 0, y: 0, width: 1920, height: 1080 };
+    const list = [
+      { id: 'a', kind: 'clock', x: 0.3, y: 0.5, size: 10, format: 'analog-ms', color: '#ffffff', weight: 300, area },
+      { id: 'b', kind: 'clock', x: 0.7, y: 0.5, size: 10, format: 'analog', color: '#ffffff', weight: 300, area },
+      { id: 'w', kind: 'clock', x: 0.5, y: 0.8, size: 6, format: 'words', area },
+    ];
+    const h = window.WavelitWidgets.render(list, document.body, 1, { static: true });
+    const a = h.elements.get('a'), b = h.elements.get('b');
+    const box = a.getBoundingClientRect();
+    const rot = (el) => [...el.querySelectorAll('line')].map(l => l.getAttribute('transform')).filter(Boolean);
+    const d = new Date(2026, 11, 9, 9, 15, 30);
+    const W = window.WavelitWidgets;
+    const words = [[9, 0], [9, 15], [9, 30], [9, 40], [9, 58], [23, 33]].map(([hh, mm]) => W.textOf({ kind: 'clock', format: 'words' }, new Date(2026, 0, 1, hh, mm)));
+    const out = { width: box.width, height: box.height, linesA: a.querySelectorAll('line').length, linesB: b.querySelectorAll('line').length,
+      rotA: rot(a).length, rotB: rot(b).length, text: a.textContent, words, formats: W.clockFormats, seconds: W.secondsFormats };
+    h.dispose();
+    return out;
+  })()`);
+  expect('analog dial is round and sized from the text size', Math.abs(clocks.width - clocks.height) < 0.5 && clocks.width > 150 && clocks.width < 260, `${clocks.width}x${clocks.height}`);
+  expect('marks + seconds dial: 12 marks and 3 hands', clocks.linesA === 15 && clocks.rotA === 3, `${clocks.linesA} lines, ${clocks.rotA} rotated`);
+  expect('plain dial: 2 hands, no marks', clocks.linesB === 2 && clocks.rotB === 2, `${clocks.linesB} lines`);
+  expect('analog dial has no text', clocks.text === '');
+  const wantWords = ["nine o'clock", 'quarter past nine', 'half past nine', 'twenty to ten', "ten o'clock", 'twenty-five to twelve'];
+  expect('word clock reads naturally', JSON.stringify(clocks.words) === JSON.stringify(wantWords), clocks.words.join(' | '));
   ws.close();
 } finally {
   proc.kill(); await sleep(300);

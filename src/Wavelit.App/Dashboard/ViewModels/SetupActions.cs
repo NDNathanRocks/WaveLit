@@ -102,10 +102,7 @@ public sealed partial class SetupActions(DashboardContext context, SetupSharing 
             IsBusy = true;
             BusyText = $"Setting up “{contents.Setup.Name}”…";
             await sharing.ApplyAsync(contents, null, CancellationToken.None);
-            _before = before;
-            _beforeName = contents.Setup.Name;
-            OnPropertyChanged(nameof(CanUndo));
-            OnPropertyChanged(nameof(UndoLabel));
+            RememberForUndo(before, contents.Setup.Name);
             context.Notify("Setup applied", $"“{contents.Setup.Name}” is on your desktop. Make it yours on the Overlays and Desktop pages.", NoticeLevel.Success);
         }
         catch (Exception ex) when (ex is SetupException or LibrarySourceException or HttpRequestException or IOException or TaskCanceledException or InvalidOperationException)
@@ -119,19 +116,22 @@ public sealed partial class SetupActions(DashboardContext context, SetupSharing 
         }
     }
 
+    /// <summary>Remembers the look before something replaced it (a setup or a preset), so Home's Undo brings it back.</summary>
+    public void RememberForUndo(AppSettings before, string name)
+    {
+        _before = before;
+        _beforeName = name;
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(UndoLabel));
+    }
+
     [RelayCommand]
     private void Undo()
     {
         if (_before is not { } b) return;
-        context.Settings.Update(s => s with
-        {
-            Displays = b.Displays,
-            Interactive = b.Interactive,
-            OverlayLayers = b.OverlayLayers,
-            OverlayFor = b.OverlayFor,
-            Desktop = s.Desktop with { WidgetsOn = b.Desktop.WidgetsOn, Widgets = b.Desktop.Widgets, Theme = b.Desktop.Theme,
-                FollowCursor = b.Desktop.FollowCursor, PulseWithMusic = b.Desktop.PulseWithMusic },
-        });
+        // The same "look" a preset holds (LookSnapshot), so Undo and presets never disagree.
+        var look = LookSnapshot.Of(b);
+        context.Settings.Update(s => look.ApplyTo(s));
         context.Notify("Setup undone", "Your previous wallpaper, overlays and widgets are back.", NoticeLevel.Info);
         _before = null;
         _beforeName = null;

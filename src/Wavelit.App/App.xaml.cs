@@ -91,7 +91,7 @@ public partial class App : Application
         _theme = new ThemeService(settings, Dispatcher);
         _theme.Apply();
         var wallpapers = _services.GetRequiredService<WallpaperService>();
-        _tray = new TrayService(wallpapers, _services.GetRequiredService<LibraryStore>(), () => OpenDashboard(), () => _ = QuitAsync());
+        _tray = new TrayService(wallpapers, _services.GetRequiredService<LibraryStore>(), _services.GetRequiredService<PresetService>(), () => OpenDashboard(), () => _ = QuitAsync());
         bool startWithWindows = settings.Current.StartWithWindows;
         // Settings change on any thread; the tray notification belongs on the UI thread.
         settings.Changed += (_, s) =>
@@ -192,6 +192,7 @@ public partial class App : Application
         services.AddSingleton<WidgetLiveService>();
         services.AddSingleton<CommunityService>();
         services.AddSingleton<SetupSharing>();
+        services.AddSingleton<PresetService>();
         services.AddSingleton<DayNightService>();
         services.AddSingleton<TaskbarService>();
 
@@ -206,7 +207,7 @@ public partial class App : Application
             var localAi = sp.GetRequiredService<LocalAiService>();
             var community = new CommunityViewModel(ctx, sp.GetRequiredService<CommunityService>(), new SetupActions(ctx, sp.GetRequiredService<SetupSharing>()));
             return new MainViewModel(ctx,
-                new HomeViewModel(ctx, community, wallpapers),
+                new HomeViewModel(ctx, community, wallpapers, new PresetsViewModel(ctx, sp.GetRequiredService<PresetService>(), community.Setups)),
                 community,
                 new DiscoverViewModel(ctx, sp.GetServices<IWallpaperSource>(), sp.GetRequiredService<ShadertoyClient>(), sp.GetRequiredService<CreateService>()),
                 new StudioViewModel(ctx,

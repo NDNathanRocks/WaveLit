@@ -22,7 +22,7 @@ namespace Wavelit.Core.Desktop;
 /// <param name="Upper">Upper case.</param>
 /// <param name="Italic">Italic.</param>
 /// <param name="Effect">none / shadow (soft, keeps text readable on any wallpaper) / glow.</param>
-/// <param name="Format">Clock: 24, 24s, 12, 12s, stack. Date: long, short, compact, iso, weekday.</param>
+/// <param name="Format">Clock: see <see cref="ClockFormats"/>. Date: long, short, compact, iso, weekday.</param>
 /// <param name="Text">The title's text, or the name a greeting addresses.</param>
 public sealed partial record DesktopWidget(
     string Id,
@@ -53,11 +53,15 @@ public sealed partial record DesktopWidget(
     public const int MaxNote = 1000;
     public static readonly IReadOnlyList<string> Aligns = ["left", "center", "right"];
     public static readonly IReadOnlyList<string> Effects = ["none", "shadow", "glow"];
-    public static readonly IReadOnlyList<string> ClockFormats = ["24", "24s", "12", "12s", "stack"];
+    /// <summary>Clock types (round 13): digital formats, analog dials (m = hour marks, s = seconds hand), the time in words.
+    /// Must match CLOCK_FORMATS / SECONDS_FORMATS in Web/widgets.js (a test checks).</summary>
+    public static readonly IReadOnlyList<string> ClockFormats = ["24", "24s", "12", "12s", "stack", "analog", "analog-m", "analog-s", "analog-ms", "words"];
+    public static readonly IReadOnlyList<string> SecondsFormats = ["24s", "12s", "analog-s", "analog-ms"];
     public static readonly IReadOnlyList<string> DateFormats = ["long", "short", "compact", "iso", "weekday"];
     public const int MaxText = 80;
 
-    [JsonIgnore] public bool ShowsSeconds => Kind == Clock && Format.EndsWith('s');
+    [JsonIgnore] public bool ShowsSeconds => Kind == Clock && SecondsFormats.Contains(Format);
+    [JsonIgnore] public bool IsAnalog => Kind == Clock && Format.StartsWith("analog", StringComparison.Ordinal);
     [JsonIgnore] public bool IsCard => CardKinds.Contains(Kind);
     /// <summary>The widget has buttons the user clicks on the desktop (checkboxes, timer, player controls).</summary>
     [JsonIgnore] public bool WantsClicks => Kind is Timer or Music || Kind == Note && (Text ?? "").Split('\n').Any(l => Checklist.IsBox(l, out _));
