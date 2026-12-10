@@ -157,6 +157,9 @@ public sealed class StudioPreview : Border, ViewModels.IStudioSurface
     /// <summary>The speed limit for checks (plan §21.7: 3 ms, 2 ms on the Saver preset).</summary>
     public double BudgetMs { get; set; } = ShaderStudio.DefaultBudgetMs;
 
+    /// <summary>What overlays are checked and thumbnailed over: a project's own wallpaper, else <see cref="OverlayBackground"/>.</summary>
+    public ShaderProgram? Backdrop { get; set; }
+
     /// <summary>Compiles and measures a shader in the real runtime (see Web/studio.js).</summary>
     public async Task<LabReport> CheckAsync(string code, ShaderKind kind, CancellationToken ct)
     {
@@ -172,7 +175,7 @@ public sealed class StudioPreview : Border, ViewModels.IStudioSurface
                 id,
                 kind = kind == ShaderKind.Overlay ? "overlay" : "wallpaper",
                 code,
-                background = kind == ShaderKind.Overlay ? OverlayBackground : null,
+                background = kind == ShaderKind.Overlay ? Backdrop ?? OverlayBackground : null,
                 budget = BudgetMs,
             });
             return await tcs.Task.WaitAsync(CheckTimeout, ct);

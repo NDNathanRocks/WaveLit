@@ -288,20 +288,22 @@ public class StudioTests
     // ---- storage
 
     [Fact]
-    public void History_keeps_the_newest_fifty_and_their_thumbnails()
+    public void A_project_keeps_its_newest_versions_and_their_thumbnails()
     {
         var paths = new AppPaths(Path.Combine(Path.GetTempPath(), "wavelit-test-" + Guid.NewGuid().ToString("N")));
         try
         {
             var history = new StudioHistory(paths);
-            StudioEntry Entry(int i) => new() { Id = "st-" + i, Kind = ShaderKind.Wallpaper, Prompt = "p" + i, Title = "T" + i, Code = Good };
+            var project = history.CreateProject("Night sea");
+            StudioEntry Entry(int i) => new() { Id = "st-" + i, Kind = ShaderKind.Wallpaper, Prompt = "p" + i, Title = "T" + i, Code = Good, ProjectId = project.Id };
             var first = history.Add(Entry(0), [1, 2, 3]);
             Assert.True(File.Exists(first.ThumbnailPath));
-            for (int i = 1; i <= StudioHistory.Capacity; i++) history.Add(Entry(i), [4]);
-            Assert.Equal(StudioHistory.Capacity, history.All.Count);
-            Assert.Equal("st-50", history.All[0].Id);
-            Assert.False(File.Exists(first.ThumbnailPath));   // trimmed with its entry
-            Assert.Equal(StudioHistory.Capacity, new StudioHistory(paths).All.Count);   // persisted
+            for (int i = 1; i <= StudioHistory.MaxVersions; i++) history.Add(Entry(i), [4]);
+            Assert.Equal(StudioHistory.MaxVersions, history.Versions(project.Id).Count);
+            Assert.Equal("st-30", history.All[0].Id);
+            Assert.False(File.Exists(first.ThumbnailPath));   // pruned with its version
+            Assert.Single(new StudioHistory(paths).Projects);   // persisted, still one project
+            Assert.Equal(StudioHistory.MaxVersions, new StudioHistory(paths).All.Count);
         }
         finally
         {

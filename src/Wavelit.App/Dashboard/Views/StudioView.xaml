@@ -4,6 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:vm="clr-namespace:Wavelit.App.Dashboard.ViewModels"
              xmlns:controls="clr-namespace:Wavelit.App.Dashboard.Controls"
+             xmlns:cs="clr-namespace:Wavelit.Core.Create.Shaders;assembly=Wavelit.Core"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:StudioViewModel}">
@@ -46,14 +47,14 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <DataTemplate x:Key="HistoryTile" DataType="{x:Type vm:StudioHistoryItem}">
+        <DataTemplate x:Key="VersionTile" DataType="{x:Type vm:StudioHistoryItem}">
             <Button Margin="0,0,8,8" Padding="0" Width="108" Height="61" ToolTip="{Binding Tooltip}" Cursor="Hand" FocusVisualStyle="{StaticResource WlFocusVisual}"
                     AutomationProperties.Name="{Binding Entry.Title}"
-                    Command="{Binding DataContext.OpenHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    Command="{Binding DataContext.OpenVersionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border CornerRadius="6" ClipToBounds="True" BorderThickness="1" x:Name="Frame"
+                        <Border CornerRadius="6" ClipToBounds="True" BorderThickness="1.5" x:Name="Frame"
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                             <Grid>
@@ -64,9 +65,22 @@
                                         <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.9" />
                                     </TextBlock.Effect>
                                 </TextBlock>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,3,0">
+                                    <Border Padding="3,1" CornerRadius="4" Background="#B0000000" Margin="2,0,0,0" ToolTip="In your Library or on the Overlays page"
+                                            Visibility="{Binding IsPublished, Converter={StaticResource BoolToVisibility}}">
+                                        <ui:SymbolIcon Symbol="CheckmarkCircle16" FontSize="11" Foreground="White" />
+                                    </Border>
+                                    <Border Padding="3,1" CornerRadius="4" Background="#B0000000" Margin="2,0,0,0" ToolTip="The one"
+                                            Visibility="{Binding IsStar, Converter={StaticResource BoolToVisibility}}">
+                                        <ui:SymbolIcon Symbol="Star16" Filled="True" FontSize="11" Foreground="#FFD27A" />
+                                    </Border>
+                                </StackPanel>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsShowing}" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                             </Trigger>
@@ -75,17 +89,67 @@
                 </Button.Template>
                 <Button.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Remix (load its idea and options)"
-                                  Command="{Binding PlacementTarget.Tag.RemixCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        <MenuItem Header="Mark as the one (or unmark)"
+                                  Command="{Binding PlacementTarget.Tag.StarVersionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding}" />
-                        <MenuItem Header="Remove from history"
-                                  Command="{Binding PlacementTarget.Tag.RemoveHistoryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        <MenuItem Header="Remove this version"
+                                  Command="{Binding PlacementTarget.Tag.RemoveVersionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding}" />
                     </ContextMenu>
                 </Button.ContextMenu>
                 <Button.Tag>
                     <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
                 </Button.Tag>
+            </Button>
+        </DataTemplate>
+        <!-- A project on the Studio's first page -->
+        <DataTemplate x:Key="ProjectCard" DataType="{x:Type vm:StudioProjectCard}">
+            <Button Margin="0,0,14,14" Padding="0" Width="232" Cursor="Hand" FocusVisualStyle="{StaticResource WlFocusVisual}"
+                    AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Summary}"
+                    Command="{Binding DataContext.OpenProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame" CornerRadius="10" ClipToBounds="True" BorderThickness="1.5"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                            <StackPanel>
+                                <Grid Height="130">
+                                    <Border Background="#0B0B10" CornerRadius="9,9,0,0" />
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                    <WrapPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,8,0,0">
+                                        <Border Padding="7,2" CornerRadius="9" Background="#C0101018" Margin="0,0,4,0"
+                                                Visibility="{Binding InLibrary, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="In Library" FontSize="10.5" Foreground="White" />
+                                        </Border>
+                                        <Border Padding="7,2" CornerRadius="9" Background="#C0101018" Margin="0,0,4,0"
+                                                Visibility="{Binding InOverlays, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="In Overlays" FontSize="10.5" Foreground="White" />
+                                        </Border>
+                                        <Border Padding="7,2" CornerRadius="9" Background="#C0101018"
+                                                Visibility="{Binding IsDraft, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="Draft" FontSize="10.5" Foreground="White" />
+                                        </Border>
+                                    </WrapPanel>
+                                </Grid>
+                                <DockPanel Margin="12,8,6,10">
+                                    <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Padding="6,2" Icon="{ui:SymbolIcon MoreHorizontal20}"
+                                               AutomationProperties.Name="More for this project" Click="OnProjectMore"
+                                               Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Edited}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
             </Button>
         </DataTemplate>
     </UserControl.Resources>
@@ -105,8 +169,29 @@
             </StackPanel>
             <DockPanel Margin="0,0,0,12" Visibility="{Binding IsChoosing, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
                 <ui:Button DockPanel.Dock="Left" Icon="{ui:SymbolIcon ArrowLeft24}" Content="Studio" Appearance="Secondary" Command="{Binding BackCommand}"
-                           ToolTip="Back to the Studio's choices" AutomationProperties.Name="Back to Studio" VerticalAlignment="Center" />
-                <TextBlock DockPanel.Dock="Left" Text="{Binding ModeTitle}" Style="{StaticResource PageTitle}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           ToolTip="Back to your projects" AutomationProperties.Name="Back to Studio" VerticalAlignment="Center" />
+                <!-- Picture keeps a plain title; shader paths are projects with a name you can edit -->
+                <TextBlock DockPanel.Dock="Left" Text="{Binding ModeTitle}" Style="{StaticResource PageTitle}" Margin="14,0,0,0" VerticalAlignment="Center"
+                           Visibility="{Binding IsPicture, Converter={StaticResource BoolToVisibility}}" />
+                <ui:TextBox x:Name="ProjectNameBox" DockPanel.Dock="Left" Width="260" Margin="14,0,0,0" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"
+                            MaxLength="40" PlaceholderText="Name your project" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"
+                            ToolTip="The project's name. What you add to your Library or Overlays carries it." AutomationProperties.Name="Project name"
+                            LostKeyboardFocus="OnProjectNameLostFocus"
+                            Visibility="{Binding IsShaderTab, Converter={StaticResource BoolToVisibility}}">
+                    <ui:TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding RenameProjectCommand}" />
+                    </ui:TextBox.InputBindings>
+                </ui:TextBox>
+                <!-- The project's two tracks -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center"
+                            Visibility="{Binding IsShaderTab, Converter={StaticResource BoolToVisibility}}">
+                    <RadioButton Content="{Binding WallpaperTrackLabel}" GroupName="Track" IsChecked="{Binding IsWallpaperMode, Mode=OneWay}" Margin="0,0,10,0"
+                                 Command="{Binding SwitchTrackCommand}" CommandParameter="{x:Static cs:ShaderKind.Wallpaper}"
+                                 ToolTip="The project's live wallpaper" AutomationProperties.Name="Wallpaper track" />
+                    <RadioButton Content="{Binding OverlayTrackLabel}" GroupName="Track" IsChecked="{Binding IsOverlayMode, Mode=OneWay}"
+                                 Command="{Binding SwitchTrackCommand}" CommandParameter="{x:Static cs:ShaderKind.Overlay}"
+                                 ToolTip="An overlay for this project, matched to its wallpaper and previewed on top of it" AutomationProperties.Name="Overlay track" />
+                </StackPanel>
                 <!-- Overlay: two ways to get one -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                             Visibility="{Binding IsOverlayMode, Converter={StaticResource BoolToVisibility}}">
@@ -123,6 +208,17 @@
         <!-- Chooser -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsChoosing, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Margin="0,16,0,0">
+                <StackPanel Visibility="{Binding HasProjects, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+                    <TextBlock Text="Your projects" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap"
+                               Text="Every try is kept as a version inside its project. Nothing reaches your Library or Overlays until you add it." />
+                    <ItemsControl ItemsSource="{Binding Projects}" ItemTemplate="{StaticResource ProjectCard}" Focusable="False" AutomationProperties.Name="Your projects">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock Text="Start something new" Style="{StaticResource SectionHeader}" Margin="0,8,0,8" />
+                </StackPanel>
                 <ItemsControl ItemsSource="{Binding ModeCards}" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -144,14 +240,6 @@
                 </ItemsControl>
                 <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap"
                            Text="Everything here is checked on your own graphics card before you see it. AI paths need your own key or a free account, or you can copy a prompt into any chat AI; the Overlay Designer and pictures with Quick try need nothing at all." />
-                <StackPanel Margin="0,20,0,0" Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="Your creations" Style="{StaticResource SectionHeader}" Margin="0,0,0,8" />
-                    <ItemsControl ItemsSource="{Binding History}" ItemTemplate="{StaticResource HistoryTile}" Focusable="False">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
@@ -242,10 +330,10 @@
                                        Text="Colour comes from the Overlays page (Natural uses the overlay's own light). The preview on the right follows every change." />
 
                             <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                <ui:Button Appearance="Primary" Content="Use it now" Icon="{ui:SymbolIcon Checkmark24}" Padding="18,8"
-                                           Command="{Binding UseDesignCommand}" ToolTip="Checks it on your graphics card, saves it and turns it on over your wallpaper" />
-                                <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Padding="16,8" Margin="8,0,0,0"
-                                           Command="{Binding SaveDesignCommand}" ToolTip="Saves it to Your creations and the Overlays page without changing your current overlay (Ctrl+S)" />
+                                <ui:Button Appearance="Primary" Content="Save version" Icon="{ui:SymbolIcon Save24}" Padding="18,8"
+                                           Command="{Binding SaveDesignCommand}" ToolTip="Checks it on your graphics card and keeps it as a version of this project (Ctrl+S). Your desktop doesn't change." />
+                                <ui:Button Content="Try on desktop" Icon="{ui:SymbolIcon Desktop24}" Padding="16,8" Margin="8,0,0,0"
+                                           Command="{Binding UseDesignCommand}" ToolTip="Saves a version and turns it on over your wallpaper as a draft. Add it to Overlays to keep it there." />
                                 <ui:Button Content="Stop" Margin="8,0,0,0" Command="{Binding CancelCommand}"
                                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
@@ -332,6 +420,15 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
+
+                            <!-- Matching overlay: told about the project's wallpaper, previewed on top of it -->
+                            <DockPanel Margin="0,12,0,0" Visibility="{Binding CanMatchWallpaper, Converter={StaticResource BoolToVisibility}}">
+                                <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding MatchWallpaper}" AutomationProperties.Name="Match the wallpaper" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Match this project's wallpaper" FontWeight="SemiBold" />
+                                    <TextBlock Text="The AI gets its colours, mood and motion, so the overlay belongs with it." Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
 
                             <!-- Music: an option, not a separate place -->
                             <DockPanel Margin="0,12,0,0">
@@ -471,10 +568,12 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- History -->
-                    <StackPanel Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="Your creations" Style="{StaticResource SectionHeader}" Margin="0,4,0,8" />
-                        <ItemsControl ItemsSource="{Binding History}" ItemTemplate="{StaticResource HistoryTile}" Focusable="False">
+                    <!-- Versions of this track -->
+                    <StackPanel Visibility="{Binding HasVersions, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Versions" Style="{StaticResource SectionHeader}" Margin="0,4,0,2" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8" TextWrapping="Wrap"
+                                   Text="Newest first. Click one to go back to it; Refine builds on the one showing. Right-click to mark the one you like or remove a try." />
+                        <ItemsControl ItemsSource="{Binding Versions}" ItemTemplate="{StaticResource VersionTile}" Focusable="False" AutomationProperties.Name="Versions">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -519,7 +618,7 @@
                               Visibility="{Binding HasSeveralScreens, Converter={StaticResource BoolToVisibility}}"
                               ToolTip="Preview it across your real monitor layout" />
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="Live preview over a sample wallpaper. Move the mouse over it to try the cursor. “Save” keeps it for later; “Use it now” also turns it on." />
+                               Text="Live preview over the project's wallpaper (or a sample). Move the mouse over it to try the cursor. “Save version” keeps it in the project; “Try on desktop” also turns it on as a draft." />
                 </DockPanel>
 
                 <!-- Result bar: title and speed, then options on the left and actions on the right (wrapping) -->
@@ -531,7 +630,25 @@
                                 ToolTip="Measured on your graphics card at 1920 × 1080 before it was shown.">
                             <TextBlock Text="{Binding SpeedBadge}" FontSize="11" />
                         </Border>
-                        <TextBlock Text="{Binding Current.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <ui:Button DockPanel.Dock="Left" Appearance="Transparent" Padding="4,2" Margin="-4,0,4,0" VerticalAlignment="Center"
+                                   Command="{Binding StarVersionCommand}" ToolTip="Mark this version as the one (it's never pruned and the project shows it first)"
+                                   AutomationProperties.Name="Mark as the one">
+                            <ui:SymbolIcon Symbol="Star20" FontSize="18">
+                                <ui:SymbolIcon.Style>
+                                    <Style TargetType="ui:SymbolIcon">
+                                        <Setter Property="Filled" Value="False" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsStarred}" Value="True">
+                                                <Setter Property="Filled" Value="True" />
+                                                <Setter Property="Foreground" Value="#FFD27A" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:SymbolIcon.Style>
+                            </ui:SymbolIcon>
+                        </ui:Button>
+                        <TextBlock Text="{Binding Current.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </DockPanel>
                     <TextBlock Text="{Binding Current.Description}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"
                                Visibility="{Binding Current.Description, Converter={StaticResource NotEmptyToVisibility}}" />
@@ -596,13 +713,19 @@
                         <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
                             <ui:Button Content="Copy code" Margin="0,0,8,6" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyCodeCommand}"
                                        Visibility="{Binding ShowCode, Converter={StaticResource BoolToVisibility}}" />
-                            <ui:Button Content="Save to Library" Margin="0,0,8,6" Command="{Binding SaveToLibraryCommand}"
+                            <CheckBox Content="With its overlay" IsChecked="{Binding WithOverlay}" Margin="0,0,10,6" VerticalAlignment="Center"
+                                      Visibility="{Binding CanUseBoth, Converter={StaticResource BoolToVisibility}}"
+                                      ToolTip="Puts the project's overlay on this wallpaper too, as its own overlay, so they always appear together" />
+                            <ui:Button Content="Save as new" Margin="0,0,8,6" Command="{Binding SaveAsNewWallpaperCommand}" Appearance="Secondary"
+                                       ToolTip="Adds this version to your Library as a separate wallpaper, leaving the project's own one as it is"
                                        Visibility="{Binding IsWallpaperResult, Converter={StaticResource BoolToVisibility}}" />
+                            <ui:Button Content="{Binding PublishLabel}" Margin="0,0,8,6" Icon="{ui:SymbolIcon Add24}" Command="{Binding PublishCommand}"
+                                       ToolTip="{Binding PublishHint}" />
                             <ui:Button Appearance="Primary" Content="Set as wallpaper" Icon="{ui:SymbolIcon Checkmark24}" Margin="0,0,0,6"
-                                       Command="{Binding SetAsWallpaperCommand}"
+                                       Command="{Binding UseOnDesktopCommand}" ToolTip="Puts it on your desktop (it's added to your Library under the project's name)"
                                        Visibility="{Binding IsWallpaperResult, Converter={StaticResource BoolToVisibility}}" />
-                            <ui:Button Appearance="Primary" Content="Use as overlay" Icon="{ui:SymbolIcon Layer24}" Margin="0,0,0,6"
-                                       Command="{Binding UseAsOverlayCommand}"
+                            <ui:Button Appearance="Primary" Content="Try on desktop" Icon="{ui:SymbolIcon Layer24}" Margin="0,0,0,6"
+                                       Command="{Binding UseOnDesktopCommand}" ToolTip="Turns it on over your wallpaper. Until you add it to Overlays it's a draft that goes away when you switch it off."
                                        Visibility="{Binding IsOverlayResult, Converter={StaticResource BoolToVisibility}}" />
                         </WrapPanel>
                     </DockPanel>

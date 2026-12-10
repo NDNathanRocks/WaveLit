@@ -64,8 +64,10 @@ public sealed record AppSettings
     public AppSettings Normalize()
     {
         var s = Migrate();
+        // Draft overlays (tried from a Studio project) live only while something uses them.
+        var used = UsedOverlayIds(s);
         var custom = (s.CustomOverlays ?? new())
-            .Where(kv => InteractiveSettings.IsCustom(kv.Key) && kv.Value is { Code.Length: > 0 })
+            .Where(kv => InteractiveSettings.IsCustom(kv.Key) && kv.Value is { Code.Length: > 0 } && (!kv.Value.IsDraft || used.Contains(kv.Key)))
             .ToDictionary(kv => kv.Key, kv => kv.Value);
         return s with
         {
@@ -98,6 +100,24 @@ public sealed record AppSettings
         };
     }
 
+    /// <summary>Every overlay id the desktop, a layer, a single wallpaper or a preset uses.</summary>
+    public static HashSet<string> UsedOverlayIds(AppSettings s)
+    {
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        void Add(InteractiveSettings? i) { if (i?.Style is { } st) used.Add(st); }
+        Add(s.Interactive);
+        foreach (var l in s.OverlayLayers ?? []) Add(l);
+        foreach (var v in (s.OverlayFor ?? new()).Values) used.Add(v);
+        foreach (var p in s.Presets ?? [])
+        {
+            if (p?.Look is not { } look) continue;
+            Add(look.Interactive);
+            foreach (var l in look.OverlayLayers ?? []) Add(l);
+            foreach (var v in (look.OverlayFor ?? new()).Values) used.Add(v);
+        }
+        return used;
+    }
+
     private AppSettings Migrate()
     {
         var s = this;
@@ -114,8 +134,10 @@ public sealed record AppSettings
 /// <summary>An overlay written in the Studio. Its GLSL runs after the shared overlay helpers (Web/interact.js).</summary>
 /// <param name="Params">Its slider values (null = the defaults it declares).</param>
 /// <param name="Model">The AI that wrote it (provenance; "Made with AI").</param>
+/// <param name="IsDraft">Being tried from a Studio project (round 14): hidden from the Overlays page and its pickers,
+/// and dropped as soon as nothing uses it. "Add to Overlays" clears it.</param>
 public sealed record CustomOverlay(string Title, string Code, bool UsesPointer, string? ThumbnailPath = null, string? Prompt = null,
-    IReadOnlyList<double>? Params = null, string? Model = null);
+    IReadOnlyList<double>? Params = null, string? Model = null, bool IsDraft = false);
 
 /// <summary>Thread-safe settings holder. Every update is persisted immediately (atomic write).</summary>
 public sealed class SettingsStore

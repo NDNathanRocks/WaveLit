@@ -22,6 +22,8 @@ public interface IStudioSurface : IShaderLab
     void ClearPreview();
     void SetParams(IReadOnlyList<double> values);
     double BudgetMs { get; set; }
+    /// <summary>What overlays are checked and thumbnailed over (null = the default calm built-in).</summary>
+    ShaderProgram? Backdrop { get; set; }
 }
 
 /// <summary>One slider an AI shader offers (its "// @params" line).</summary>
@@ -39,7 +41,7 @@ public sealed partial class ParamSlider(ShaderParam param, double value, Action 
 }
 
 /// <summary>What the user is making. The Studio opens on the choice; each path shows only what it needs.</summary>
-public enum StudioMode { Choose, Wallpaper, Overlay, Picture }
+public enum StudioMode { Choose, Wallpaper, Overlay, Picture, Both }
 
 /// <summary>Two ways to an overlay: build one from choices (no key needed), or describe it to an AI.</summary>
 public enum OverlayWay { Design, Describe }
@@ -51,10 +53,16 @@ public sealed record StudioAuthorOption(string Id, string Label, string Descript
     public override string ToString() => Label;
 }
 
-/// <summary>A past creation in the history strip.</summary>
-public sealed class StudioHistoryItem(StudioEntry entry)
+/// <summary>One version in a project's version strip.</summary>
+public sealed class StudioHistoryItem(StudioEntry entry, bool isStar = false, bool isPublished = false, bool isShowing = false)
 {
     public StudioEntry Entry { get; } = entry;
+    /// <summary>The version the user marked as the one.</summary>
+    public bool IsStar { get; } = isStar;
+    /// <summary>The version that's in the Library or on the Overlays page.</summary>
+    public bool IsPublished { get; } = isPublished;
+    /// <summary>The version in the preview.</summary>
+    public bool IsShowing { get; } = isShowing;
     public ImageSource? Thumbnail { get; } = Load(entry.ThumbnailPath);
     public string Tooltip => $"{Entry.Title}: {(Entry.IsDesigned ? Entry.Design?.Describe() ?? "Overlay Designer" : Entry.Prompt)}";
     public string KindLabel => Entry.Kind == ShaderKind.Overlay ? "Overlay" : "Wallpaper";
@@ -81,8 +89,41 @@ public sealed class StudioHistoryItem(StudioEntry entry)
     }
 }
 
+/// <summary>A project card on the Studio's first page.</summary>
+public sealed class StudioProjectCard(StudioProject project, StudioEntry? cover, int wallpapers, int overlays)
+{
+    public StudioProject Project { get; } = project;
+    public string Name => Project.Name;
+    public ImageSource? Thumbnail { get; } = StudioHistoryItem.Load(cover?.ThumbnailPath);
+    public bool InLibrary => Project.LibraryItemId is not null;
+    public bool InOverlays => Project.OverlayId is not null;
+    public bool IsDraft => !Project.IsPublished;
+    public string Summary
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (wallpapers > 0) parts.Add(wallpapers == 1 ? "1 wallpaper version" : $"{wallpapers} wallpaper versions");
+            if (overlays > 0) parts.Add(overlays == 1 ? "1 overlay version" : $"{overlays} overlay versions");
+            return parts.Count == 0 ? "Empty" : string.Join(" · ", parts);
+        }
+    }
+    public string Edited => Ago(Project.UpdatedAt);
+    public override string ToString() => Name;
+
+    internal static string Ago(DateTimeOffset when)
+    {
+        var d = DateTimeOffset.UtcNow - when;
+        return d.TotalMinutes < 1 ? "Edited just now"
+            : d.TotalHours < 1 ? $"Edited {(int)d.TotalMinutes} min ago"
+            : d.TotalDays < 1 ? $"Edited {(int)d.TotalHours} h ago"
+            : d.TotalDays < 7 ? $"Edited {(int)d.TotalDays} d ago"
+            : "Edited " + when.LocalDateTime.ToString("d MMM");
+    }
+}
+
 /// <summary>
-/// Studio (plan §19, reshaped in round 9): choose what to make (a live wallpaper, an overlay or a picture), then
+/// Studio (plan §19, reshaped in round 9; projects in round 14): choose what to make (a live wallpaper, an overlay or a picture), then
 /// one focused path. Overlays can be built in the Designer from choices alone (no key), or described to an AI.
 /// Music is an option on either shader path, not a separate place. Nothing is applied until the user says so.
 /// </summary>
@@ -95,7 +136,6 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _designTimer;
     private IStudioSurface? _surface;
     private CancellationTokenSource? _cts;
-    private string? _keptDesignOverlayId;   // the overlay the last "Keep" created, replaced by the next Keep
     private bool _loadingEntry;
     private bool _disposed;
 
@@ -145,6 +185,11 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _reportNote = "";
     [ObservableProperty] private bool _reportIncludeDetails;
     [ObservableProperty] private string? _lastRunCost;
+    // Projects (round 14).
+    [ObservableProperty] private StudioProject? _project;
+    [ObservableProperty] private string _projectName = "";
+    [ObservableProperty] private bool _matchWallpaper = true;
+    [ObservableProperty] private bool _withOverlay = true;
 
     public StudioViewModel(DashboardContext context, CreateViewModel picture, ShaderStudioServices services)
     {
@@ -162,14 +207,19 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         _designCursor = DesignCursors[0];
         // Best available by default: Claude with a key, then Cloudflare, then any chat AI.
         _selectedAuthor = services.Claude.IsConfigured ? Authors[0] : services.Cloudflare.IsConfigured ? Authors[1] : Authors[2];
-        foreach (var e in services.History.All) History.Add(new StudioHistoryItem(e));
+        // Badges for things published before projects existed.
+        services.History.LinkPublished(context.Library.All, context.Settings.Current.CustomOverlays);
+        RefreshProjects();
         _designTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(180), DispatcherPriority.Background, (sender, args) => { ((DispatcherTimer)sender!).Stop(); _ = ShowDesignAsync(); }, Dispatcher.CurrentDispatcher);
         _designTimer.Stop();
     }
 
     public DashboardContext Context { get; }
     public CreateViewModel Picture { get; }
-    public ObservableCollection<StudioHistoryItem> History { get; } = [];
+    /// <summary>Projects on the Studio's first page, most recent first.</summary>
+    public ObservableCollection<StudioProjectCard> Projects { get; } = [];
+    /// <summary>The open project's versions on the current track, newest first.</summary>
+    public ObservableCollection<StudioHistoryItem> Versions { get; } = [];
     /// <summary>The current result's sliders (empty when it declares none).</summary>
     public ObservableCollection<ParamSlider> Sliders { get; } = [];
 
@@ -177,6 +227,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     [
         new(StudioMode.Wallpaper, "Live wallpaper", "An animated scene written as a shader, for every monitor at once.", "Describe it, or let the AI surprise you.", Wpf.Ui.Controls.SymbolRegular.Sparkle24),
         new(StudioMode.Overlay, "Overlay", "Petals, snow, embers or anything else drifting over the wallpaper you already have.", "Build it from choices, no key needed, or describe it.", Wpf.Ui.Controls.SymbolRegular.Layer24),
+        new(StudioMode.Both, "Wallpaper + overlay", "A live wallpaper and an overlay made to match it, kept together and used together.", "Start with the wallpaper, then add its overlay.", Wpf.Ui.Controls.SymbolRegular.LayerDiagonal24),
         new(StudioMode.Picture, "Picture", "A still image shaped exactly like your screens, made on this PC or in the cloud.", "Then bring it to life with a motion effect.", Wpf.Ui.Controls.SymbolRegular.Image24),
     ];
 
@@ -327,7 +378,37 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     public bool IsOverlayResult => Current?.Kind == ShaderKind.Overlay;
     public bool IsWallpaperResult => Current?.Kind == ShaderKind.Wallpaper;
     public bool HasSeveralScreens => Context.Snapshot.Monitors.Count > 1;
-    public bool HasHistory => History.Count > 0;
+    public bool HasProjects => Projects.Count > 0;
+    public bool HasVersions => Versions.Count > 0;
+    public bool InProject => Project is not null;
+    /// <summary>The project's newest wallpaper version (its starred one first), which its overlay matches and is previewed over.</summary>
+    public StudioEntry? ProjectWallpaper => Project is { } p
+        ? _services.History.Find(p.WallpaperStar) ?? _services.History.Versions(p.Id, ShaderKind.Wallpaper).FirstOrDefault()
+        : null;
+    public StudioEntry? ProjectOverlay => Project is { } p
+        ? _services.History.Find(p.OverlayStar) ?? _services.History.Versions(p.Id, ShaderKind.Overlay).FirstOrDefault()
+        : null;
+    public bool HasProjectWallpaper => ProjectWallpaper is not null;
+    /// <summary>On the overlay track with a wallpaper in the project: offer to match it.</summary>
+    public bool CanMatchWallpaper => IsOverlayMode && HasProjectWallpaper;
+    public bool HasProjectOverlay => ProjectOverlay is not null;
+    public int WallpaperVersionCount => Project is { } p ? _services.History.Versions(p.Id, ShaderKind.Wallpaper).Count : 0;
+    public int OverlayVersionCount => Project is { } p ? _services.History.Versions(p.Id, ShaderKind.Overlay).Count : 0;
+    public string WallpaperTrackLabel => WallpaperVersionCount == 0 ? "Wallpaper" : $"Wallpaper ({WallpaperVersionCount})";
+    public string OverlayTrackLabel => OverlayVersionCount == 0 ? "Overlay" : $"Overlay ({OverlayVersionCount})";
+    public bool IsStarred => Current is { } c && Project?.StarFor(c.Kind) == c.Id;
+    /// <summary>What the Library / Overlays button says for the version showing.</summary>
+    public string PublishLabel => Current is not { } c || Project is not { } p ? ""
+        : c.Kind == ShaderKind.Wallpaper
+            ? p.LibraryItemId is null ? "Add to Library" : p.LibraryEntryId == c.Id ? "In your Library" : "Update in Library"
+            : p.OverlayId is null ? "Add to Overlays" : p.OverlayEntryId == c.Id ? "On the Overlays page" : "Update in Overlays";
+    public bool CanPublish => Current is { } c && (Project is not { } p || p.PublishedEntryFor(c.Kind) != c.Id
+        || (c.Kind == ShaderKind.Wallpaper ? p.LibraryItemId is null : p.OverlayId is null));
+    public string PublishHint => Current?.Kind == ShaderKind.Overlay
+        ? "Adds this version to the Overlays page under the project's name. Until then it stays a draft here."
+        : "Adds this version to your Library under the project's name. Updating later replaces it everywhere it's used.";
+    /// <summary>"Use on desktop" can bring the project's other track along.</summary>
+    public bool CanUseBoth => Current is { Kind: ShaderKind.Wallpaper } && HasProjectOverlay;
     public string SpeedBadge => Current is null ? "" : Current.FrameMs switch
     {
         < 0.1 => "Very light · under 0.1 ms",
@@ -343,11 +424,13 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     [
         nameof(IsChoosing), nameof(IsPicture), nameof(IsShaderTab), nameof(IsWallpaperMode), nameof(IsOverlayMode), nameof(IsDesigning),
         nameof(IsDescribing), nameof(IsAudioTab), nameof(Kind), nameof(ModeTitle), nameof(Ideas), nameof(Placeholder), nameof(ChatPrompt), nameof(RecipeSentence),
+        nameof(CanMatchWallpaper),
     ];
 
     partial void OnModeChanged(StudioMode value)
     {
         foreach (var name in ModeProperties) OnPropertyChanged(name);
+        if (!_loadingEntry && IsShaderTab) RefreshVersions();
         SyncRecipePrompt();
         Message = null;
         if (value == StudioMode.Picture) Picture.Activate();
@@ -422,6 +505,8 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         IsReporting = false;
         foreach (var name in new[] { nameof(HasResult), nameof(IsOverlayResult), nameof(IsWallpaperResult), nameof(SpeedBadge), nameof(ChatPrompt), nameof(HasSliders), nameof(IsAiResult), nameof(CanRefineResult) })
             OnPropertyChanged(name);
+        NotifyProjectState();
+        if (!_loadingEntry) RefreshVersions();
         RefineCommand.NotifyCanExecuteChanged();
         if (value is not null) IsDesignLive = false;
         _ = ShowCurrentAsync();
@@ -461,14 +546,23 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
                 return;
             }
             surface.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
+            surface.Backdrop = Backdrop();
             await surface.ShowAsync(c.Kind, c.Code, c.UsesPointer, BothScreens && HasSeveralScreens ? ExtendLayout() : null,
-                c.Kind == ShaderKind.Overlay ? Controls.StudioPreview.OverlayBackground : null, SliderValues());
+                c.Kind == ShaderKind.Overlay ? surface.Backdrop : null, SliderValues());
         }
         catch (Exception ex) when (IsPreviewFailure(ex) || ex is OperationCanceledException)
         {
             Log.Warning(ex, "Studio preview failed to start");
             Message = "The preview couldn't start. Set it as your wallpaper to see it, or restart Wavelit.";
         }
+    }
+
+    /// <summary>What an overlay is previewed (and thumbnailed) over: the project's own wallpaper, else a calm built-in.</summary>
+    private ShaderProgram? Backdrop()
+    {
+        if (ProjectWallpaper is { } w && PastedShader.Validate(w.Code) is null)
+            return new ShaderProgram(w.Title, [new ShaderPass("image", w.Code, null, [])], w.Params);
+        return Controls.StudioPreview.OverlayBackground;
     }
 
     /// <summary>The user's real Extend canvas, for the two-screen preview (canvas units, as the wallpaper uses).</summary>
@@ -524,8 +618,9 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             // A new design replaces whatever result was showing; the design is the preview now.
             if (Current is not null) { Current = null; }
             IsDesignLive = true;
+            surface.Backdrop = Backdrop();
             await surface.ShowAsync(ShaderKind.Overlay, design.ToGlsl(), design.UsesPointer, BothScreens && HasSeveralScreens ? ExtendLayout() : null,
-                Controls.StudioPreview.OverlayBackground, null);
+                surface.Backdrop, null);
         }
         catch (Exception ex) when (IsPreviewFailure(ex) || ex is OperationCanceledException)
         {
@@ -550,15 +645,15 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     private bool CanKeepDesign() => !IsBusy;
 
-    /// <summary>Saves the design (Your creations + the Overlays gallery) without changing the overlay on the desktop.</summary>
+    /// <summary>Saves the design as a version of the project, without changing the desktop (Ctrl+S).</summary>
     [RelayCommand(CanExecute = nameof(CanKeepDesign))]
     private Task SaveDesign() => IsDesigning ? KeepDesign(turnOn: false) : Task.CompletedTask;
 
-    /// <summary>Saves the design and turns it on over the wallpaper.</summary>
+    /// <summary>Saves the design and tries it over the wallpaper (a draft until it's added to Overlays).</summary>
     [RelayCommand(CanExecute = nameof(CanKeepDesign))]
     private Task UseDesign() => KeepDesign(turnOn: true);
 
-    /// <summary>Checks the design in the lab like any shader (compile, time, blank test, thumbnail), keeps it and, when asked, turns it on.</summary>
+    /// <summary>Checks the design in the lab like any shader (compile, time, blank test, thumbnail) and keeps it as a version.</summary>
     private async Task KeepDesign(bool turnOn)
     {
         if (IsBusy) return;
@@ -573,6 +668,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
             _surface.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
+            _surface.Backdrop = Backdrop();
             var check = await new ShaderStudio(_surface, () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(code, ShaderKind.Overlay, _cts.Token);
             if (!check.Passed)
             {
@@ -583,38 +679,11 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             }
             var request = new ShaderRequest(ShaderKind.Overlay, design.Describe(), design.UsesPointer ? Interactivity.Reacts : Interactivity.None);
             var draft = new ShaderDraft(design.Title, design.Describe(), code, "nature", design.UsesPointer);
-            // "Use it now" replaces the overlay the last one turned on (tweaking live shouldn't fill the gallery with
-            // near-duplicates). Save never removes anything: saved work stays saved. Identical designs share an id.
-            string? previous = turnOn ? _keptDesignOverlayId : null;
-            // Saving the same design again (Save, then Use it now) keeps one entry in Your creations.
+            // Saving the same design again (Save, then Use it now) keeps one version.
             if (Current is not { Design: not null } same || same.Code != code)
                 Keep(draft, check.Report!, request, OverlayDesign.Author, parentId: null, design);
-            var (id, overlay) = GeneratedShaders.CreateOverlay(_services.Paths, CurrentWithParams!);
-            string? replacedThumb = null;
-            Context.Settings.Update(s =>
-            {
-                var custom = new Dictionary<string, CustomOverlay>(s.CustomOverlays);
-                if (previous is not null && previous != id && s.Interactive.Style == previous && custom.Remove(previous, out var old))
-                    replacedThumb = old.ThumbnailPath;
-                custom[id] = overlay;
-                return turnOn
-                    ? s with { CustomOverlays = custom, Interactive = s.Interactive with { Style = id } }
-                    : s with { CustomOverlays = custom };
-            });
-            if (replacedThumb is not null && replacedThumb != overlay.ThumbnailPath
-                && Path.GetFullPath(replacedThumb).StartsWith(_services.Paths.Creations + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            {
-                try { File.Delete(replacedThumb); } catch (IOException) { }
-            }
-            if (turnOn)
-            {
-                _keptDesignOverlayId = id;
-                Context.Notify("Overlay on", $"“{overlay.Title}” is over your wallpaper. Keep tweaking here, or fine-tune it on the Overlays page.", NoticeLevel.Success);
-            }
-            else
-            {
-                Message = $"Saved “{overlay.Title}”. It's in Your creations and on the Overlays page, ready whenever you want it.";
-            }
+            if (turnOn) TryOverlayOnDesktop();
+            else Message = $"Saved as a version of “{Project?.Name}”. Add it to Overlays when you're happy with it.";
         }
         catch (OperationCanceledException)
         {
@@ -649,7 +718,8 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         Kind, Prompt.Trim(), SelectedInteractivity.Value, SelectedPalette.Value, SelectedSpeed.Value,
         refine ? Current?.Code : null, refine ? RefineNote.Trim() : null,
         UseRecipe && !Recipe.IsEmpty ? Recipe : null,
-        MusicOn ? new MusicReaction(SelectedReactsTo.Value, SelectedReactsBy.Value) : null);
+        MusicOn ? new MusicReaction(SelectedReactsTo.Value, SelectedReactsBy.Value) : null,
+        Complements: Kind == ShaderKind.Overlay && MatchWallpaper && ProjectWallpaper is { } w ? WallpaperBrief.Of(w) : null);
 
     private double[]? SliderValues() => Sliders.Count == 0 ? null : Sliders.Select(s => s.Value).ToArray();
 
@@ -658,11 +728,14 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     {
         if (Current is not { } c || SliderValues() is not { } values) return;
         _surface?.SetParams(values);
-        string itemId = GeneratedShaders.CreateItem(_services.Paths, c, copyThumbnail: false).Id;
+        // Only the version that's published (or being tried) follows the sliders live.
+        var p = Project;
+        string itemId = p?.LibraryEntryId == c.Id && p.LibraryItemId is { } li ? li : "";
         var settings = Context.Settings.Current;
-        bool isWallpaper = Context.Library.Find(itemId) is not null;
-        string overlayId = GeneratedShaders.OverlayId(c);
-        bool isOverlay = settings.CustomOverlays.ContainsKey(overlayId);
+        bool isWallpaper = itemId.Length > 0 && Context.Library.Find(itemId) is not null;
+        string overlayId = p is null ? "" : p.OverlayEntryId == c.Id && p.OverlayId is { } oi ? oi : GeneratedShaders.ProjectDraftOverlayId(p.Id);
+        bool isOverlay = c.Kind == ShaderKind.Overlay
+            && settings.CustomOverlays.TryGetValue(overlayId, out var existing) && existing.Code == c.Code;
         if (!isWallpaper && !isOverlay) return;
         Context.Settings.Update(s => s with
         {
@@ -683,14 +756,45 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         _ => null,
     };
 
+    /// <summary>Starts a new project on one path (Both starts on the wallpaper, with the overlay track ready).</summary>
     [RelayCommand]
-    private void Choose(StudioMode mode) => Mode = mode;
+    private void Choose(StudioMode mode)
+    {
+        CloseProject();
+        if (mode == StudioMode.Both)
+        {
+            Mode = StudioMode.Wallpaper;
+            Message = "Make the wallpaper first. Then switch to Overlay above to make one that matches it.";
+            return;
+        }
+        Mode = mode;
+    }
 
     [RelayCommand]
     private void Back()
     {
         _cts?.Cancel();
         Mode = StudioMode.Choose;
+        CloseProject();
+        RefreshProjects();
+    }
+
+    private void CloseProject()
+    {
+        _loadingEntry = true;
+        try
+        {
+            Project = null;
+            ProjectName = "";
+            Current = null;
+            Versions.Clear();
+            Message = null;
+        }
+        finally
+        {
+            _loadingEntry = false;
+        }
+        NotifyProjectState();
     }
 
     [RelayCommand]
@@ -872,9 +976,11 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     private void Keep(ShaderDraft draft, LabReport report, ShaderRequest request, string model, string? parentId, OverlayDesign? design)
     {
+        var project = EnsureProject();
         var entry = _services.History.Add(new StudioEntry
         {
             Id = StudioHistory.NewId(),
+            ProjectId = project.Id,
             Kind = request.Kind,
             Prompt = request.Prompt,
             Interactivity = request.Interactivity,
@@ -892,9 +998,8 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             Music = request.Music,
             Design = design,
         }, report.Thumbnail);
-        History.Insert(0, new StudioHistoryItem(entry));
-        while (History.Count > StudioHistory.Capacity) History.RemoveAt(History.Count - 1);
-        OnPropertyChanged(nameof(HasHistory));
+        Project = _services.History.Project(project.Id);
+        if (Project is { Named: false } p) ProjectName = p.Name;
         RefineNote = "";
         ShowCode = false;
         IsDesignLive = false;
@@ -904,11 +1009,16 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Cancel() => _cts?.Cancel();
 
+    /// <summary>Shows a version (its options and idea are loaded too, so Refine builds on it).</summary>
     [RelayCommand]
-    private void OpenHistory(StudioHistoryItem? item)
+    private void OpenVersion(StudioHistoryItem? item)
     {
         if (item is null || IsBusy) return;
-        var e = item.Entry;
+        ShowVersion(item.Entry);
+    }
+
+    private void ShowVersion(StudioEntry e)
+    {
         _loadingEntry = true;
         try
         {
@@ -936,42 +1046,210 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void RemoveHistory(StudioHistoryItem? item)
+    private void RemoveVersion(StudioHistoryItem? item)
     {
-        if (item is null) return;
+        if (item is null || Project is not { } p) return;
+        if (p.PublishedEntryFor(item.Entry.Kind) == item.Entry.Id)
+        {
+            Message = "That version is the one in your Library or on the Overlays page, so it stays. Publish another version first to remove it.";
+            return;
+        }
         _services.History.Remove(item.Entry.Id);
-        History.Remove(item);
-        OnPropertyChanged(nameof(HasHistory));
+        Project = _services.History.Project(p.Id);
         if (Current?.Id == item.Entry.Id) Current = null;
+        RefreshVersions();
     }
 
-    /// <summary>Loads a past creation's idea and options (or design) to make a variation, without opening it.</summary>
+    /// <summary>Marks the version showing as "the one" (or unmarks it).</summary>
     [RelayCommand]
-    private void Remix(StudioHistoryItem? item)
+    private void StarVersion(StudioHistoryItem? item)
     {
-        if (item is null || IsBusy) return;
-        var e = item.Entry;
+        var entry = item?.Entry ?? Current;
+        if (entry is null || Project is not { } p) return;
+        Project = _services.History.Star(p.Id, entry);
+        RefreshVersions();
+    }
+
+    /// <summary>Switches between the project's wallpaper and overlay tracks, showing that track's starred or newest version.</summary>
+    [RelayCommand]
+    private void SwitchTrack(ShaderKind kind)
+    {
+        if (IsBusy || Kind == kind && IsShaderTab) return;
+        var target = Project is { } p ? _services.History.Find(p.StarFor(kind)) ?? _services.History.Versions(p.Id, kind).FirstOrDefault() : null;
+        if (target is not null) { ShowVersion(target); return; }
         _loadingEntry = true;
         try
         {
-            Mode = e.Kind == ShaderKind.Overlay ? StudioMode.Overlay : StudioMode.Wallpaper;
-            if (e.Design is { } d) { OverlayWay = OverlayWay.Design; LoadDesign(d); }
-            else
+            Current = null;
+            Mode = kind == ShaderKind.Overlay ? StudioMode.Overlay : StudioMode.Wallpaper;
+            if (kind == ShaderKind.Overlay && HasProjectWallpaper)
             {
                 OverlayWay = OverlayWay.Describe;
-                SelectedInteractivity = Interactivities.FirstOrDefault(i => i.Value == e.Interactivity) ?? Interactivities[0];
-                SelectedPalette = Palettes.FirstOrDefault(p => p.Value == e.Palette) ?? Palettes[0];
-                SelectedSpeed = Speeds.FirstOrDefault(s => s.Value == e.Speed) ?? Speeds[1];
-                LoadRecipe(e);
-                if (!UseRecipe) Prompt = e.Prompt;
+                MatchWallpaper = true;
+                Prompt = "";
             }
         }
         finally
         {
             _loadingEntry = false;
         }
-        if (IsDesigning) RequestDesign();
-        Message = e.Design is null ? "Loaded “" + e.Title + "”. Change anything, then Create for a new variation." : null;
+        RefreshVersions();
+        Message = kind == ShaderKind.Overlay && HasProjectWallpaper
+            ? "Describe an overlay for this wallpaper. It's matched to its colours and mood, and previewed on top of it."
+            : null;
+        if (IsDesigning) RequestDesign(); else _ = ShowCurrentAsync();
+    }
+
+    [RelayCommand]
+    private void OpenProject(StudioProjectCard? card)
+    {
+        if (card is null || IsBusy) return;
+        var p = _services.History.Project(card.Project.Id);
+        if (p is null) { RefreshProjects(); return; }
+        Project = p;
+        ProjectName = p.Name;
+        var first = _services.History.Find(p.WallpaperStar) ?? _services.History.Find(p.OverlayStar)
+            ?? _services.History.Versions(p.Id).FirstOrDefault();
+        if (first is not null) ShowVersion(first);
+        else { Mode = StudioMode.Wallpaper; RefreshVersions(); }
+    }
+
+    /// <summary>Opens a project by id (from the Library's "Open in Studio").</summary>
+    public void OpenProjectById(string projectId)
+    {
+        if (_services.History.Project(projectId) is { } p)
+            OpenProject(new StudioProjectCard(p, null, 0, 0));
+    }
+
+    /// <summary>
+    /// The Library's "Open in Studio": the project that published this item, or a new project holding the item's
+    /// code as its first version (pasted and older shaders).
+    /// </summary>
+    public void OpenForLibraryItem(WallpaperItem item)
+    {
+        var existing = _services.History.Projects.FirstOrDefault(p => p.LibraryItemId == item.Id);
+        if (existing is null)
+        {
+            if (item.ShaderCode is not { Length: > 0 } code) return;
+            var project = _services.History.CreateProject(item.Title);
+            byte[]? thumb = null;
+            string? picture = item.ThumbnailPath ?? (File.Exists(Wallpaper.WallpaperService.CapturedThumbnailPath(_services.Paths, item.Id))
+                ? Wallpaper.WallpaperService.CapturedThumbnailPath(_services.Paths, item.Id) : null);
+            try { if (picture is not null && File.Exists(picture)) thumb = File.ReadAllBytes(picture); }
+            catch (IOException) { }
+            var entry = _services.History.Add(new StudioEntry
+            {
+                Id = StudioHistory.NewId(),
+                ProjectId = project.Id,
+                Kind = ShaderKind.Wallpaper,
+                Prompt = item.Prompt ?? "",
+                Title = item.Title,
+                Code = code,
+                UsesPointer = code.Contains("iPointer", StringComparison.Ordinal) || code.Contains("iTrail", StringComparison.Ordinal)
+                    || code.Contains("iClick", StringComparison.Ordinal),
+                Model = item.Source == WallpaperSources.GeneratedShader ? item.MadeWith ?? "pasted" : "pasted",
+            }, thumb);
+            existing = _services.History.Update(project.Id, p => p with { LibraryItemId = item.Id, LibraryEntryId = entry.Id, Named = true });
+        }
+        if (existing is not null) OpenProjectById(existing.Id);
+    }
+
+    [RelayCommand]
+    private void RenameProject()
+    {
+        string? clean = StudioProject.CleanName(ProjectName);
+        if (clean is null) { ProjectName = Project?.Name ?? ""; return; }
+        ProjectName = clean;
+        if (Project is not { } p || p.Name == clean && p.Named) return;
+        Project = _services.History.Rename(p.Id, clean);
+        // The published items carry the project's name.
+        if (Project is { } now) SyncPublishedNames(now);
+    }
+
+    partial void OnProjectNameChanged(string value) => OnPropertyChanged(nameof(ProjectTitle));
+    public string ProjectTitle => ProjectName.Length > 0 ? ProjectName : "New project";
+
+    [RelayCommand]
+    private void DeleteProject(StudioProjectCard? card)
+    {
+        if (card is null) return;
+        var p = card.Project;
+        string kept = p.IsPublished ? " What you added to your Library or Overlays stays there." : "";
+        var answer = System.Windows.MessageBox.Show($"Delete the project “{p.Name}” and all its versions?{kept}", "Delete project",
+            System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.Cancel);
+        if (answer != System.Windows.MessageBoxResult.OK) return;
+        _services.History.DeleteProject(p.Id);
+        if (Project?.Id == p.Id) CloseProject();
+        // A draft overlay being tried from this project goes with it (published ones stay).
+        string draftId = GeneratedShaders.ProjectDraftOverlayId(p.Id);
+        if (Context.Settings.Current.CustomOverlays.TryGetValue(draftId, out var o) && o.IsDraft)
+            Context.Settings.Update(s => TurnOffOverlay(s with { CustomOverlays = s.CustomOverlays.Where(kv => kv.Key != draftId).ToDictionary(kv => kv.Key, kv => kv.Value) }, draftId));
+        RefreshProjects();
+    }
+
+    private static AppSettings TurnOffOverlay(AppSettings s, string id) => s with
+    {
+        Interactive = s.Interactive.Style == id ? s.Interactive with { Style = InteractiveSettings.Off } : s.Interactive,
+        OverlayLayers = s.OverlayLayers.Where(l => l.Style != id).ToList(),
+        OverlayFor = s.OverlayFor.Where(kv => kv.Value != id).ToDictionary(kv => kv.Key, kv => kv.Value),
+    };
+
+    [RelayCommand]
+    private void RenameProjectCard(StudioProjectCard? card)
+    {
+        if (card is null) return;
+        OpenProject(card);
+        RenameRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The page focuses the project name box.</summary>
+    public event EventHandler? RenameRequested;
+
+    private StudioProject EnsureProject()
+    {
+        if (Project is { } open && _services.History.Project(open.Id) is { } fresh) return fresh;
+        var created = _services.History.CreateProject(StudioProject.CleanName(ProjectName));
+        Project = created;
+        if (ProjectName.Length == 0) ProjectName = created.Named ? created.Name : "";
+        return created;
+    }
+
+    partial void OnProjectChanged(StudioProject? value) => NotifyProjectState();
+
+    private void NotifyProjectState()
+    {
+        foreach (var name in new[]
+        {
+            nameof(InProject), nameof(ProjectWallpaper), nameof(ProjectOverlay), nameof(HasProjectWallpaper), nameof(HasProjectOverlay),
+            nameof(CanMatchWallpaper), nameof(WallpaperVersionCount), nameof(OverlayVersionCount), nameof(WallpaperTrackLabel),
+            nameof(OverlayTrackLabel), nameof(IsStarred), nameof(PublishLabel), nameof(CanPublish), nameof(PublishHint), nameof(CanUseBoth),
+        })
+            OnPropertyChanged(name);
+        PublishCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RefreshVersions()
+    {
+        Versions.Clear();
+        if (Project is { } p)
+            foreach (var v in _services.History.Versions(p.Id, Kind))
+                Versions.Add(new StudioHistoryItem(v, p.StarFor(v.Kind) == v.Id, p.PublishedEntryFor(v.Kind) == v.Id, Current?.Id == v.Id));
+        OnPropertyChanged(nameof(HasVersions));
+        NotifyProjectState();
+    }
+
+    private void RefreshProjects()
+    {
+        Projects.Clear();
+        foreach (var p in _services.History.Projects)
+        {
+            var versions = _services.History.Versions(p.Id);
+            if (versions.Count == 0 && !p.IsPublished && Project?.Id != p.Id) continue;   // nothing in it yet
+            var cover = _services.History.Find(p.WallpaperStar) ?? versions.FirstOrDefault(v => v.Kind == ShaderKind.Wallpaper)
+                ?? _services.History.Find(p.OverlayStar) ?? versions.FirstOrDefault();
+            Projects.Add(new StudioProjectCard(p, cover, versions.Count(v => v.Kind == ShaderKind.Wallpaper), versions.Count(v => v.Kind == ShaderKind.Overlay)));
+        }
+        OnPropertyChanged(nameof(HasProjects));
     }
 
     private void LoadRecipe(StudioEntry e)
@@ -1028,38 +1306,134 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void CancelReport() => IsReporting = false;
 
+    /// <summary>Adds the version showing to the Library or the Overlays page, or updates what the project published there.</summary>
+    [RelayCommand(CanExecute = nameof(CanPublish))]
+    private void Publish()
+    {
+        if (CurrentWithParams is not { } c) return;
+        if (c.Kind == ShaderKind.Wallpaper)
+        {
+            bool update = Project?.LibraryItemId is not null;
+            var item = PublishWallpaper(c, asNew: false);
+            Context.Notify(update ? "Updated in your Library" : "Added to your Library",
+                update ? $"“{item.Title}” now shows this version everywhere it's used." : $"“{item.Title}” is in your Library, under Made by you.", NoticeLevel.Success);
+        }
+        else
+        {
+            bool update = Project?.OverlayId is not null;
+            var id = PublishOverlay(c, draft: false);
+            Context.Notify(update ? "Overlay updated" : "Added to Overlays",
+                $"“{Context.Settings.Current.CustomOverlays[id].Title}” is on the Overlays page, ready to turn on or stack.", NoticeLevel.Success);
+        }
+        RefreshVersions();
+    }
+
+    /// <summary>Adds this wallpaper version as a separate Library item (the project's own item is left as it is).</summary>
     [RelayCommand]
-    private void SetAsWallpaper()
+    private void SaveAsNewWallpaper()
     {
         if (CurrentWithParams is not { Kind: ShaderKind.Wallpaper } c) return;
-        var item = Context.Library.Upsert(GeneratedShaders.CreateItem(_services.Paths, c));
-        if (c.Params is { } chosen)
-            Context.Settings.Update(s => s with { ParamsFor = new Dictionary<string, double[]>(s.ParamsFor) { [item.Id] = chosen } });
+        var item = PublishWallpaper(c, asNew: true);
+        Context.Notify("Saved as a new wallpaper", $"“{item.Title}” is in your Library.", NoticeLevel.Success);
+    }
+
+    /// <summary>
+    /// Puts the version showing on the desktop: a wallpaper goes into the Library (as Add to Library would) and is set;
+    /// with "and its overlay", the project's overlay becomes that wallpaper's own overlay. An overlay is tried as a draft
+    /// until it's added to Overlays.
+    /// </summary>
+    [RelayCommand]
+    private void UseOnDesktop()
+    {
+        if (CurrentWithParams is not { } c) return;
+        if (c.Kind == ShaderKind.Overlay) { TryOverlayOnDesktop(); return; }
+        var item = PublishWallpaper(c, asNew: false);
         Context.Actions.Assign(item.Id, Context.TargetMonitorId);
-        Context.Notify("Wallpaper set", $"“{item.Title}” is now your wallpaper. It's saved in your Library.", NoticeLevel.Success);
+        if (WithOverlay && CanUseBoth && ProjectOverlay is { } overlay)
+        {
+            string id = Project is { OverlayId: { } published } pp && pp.OverlayEntryId == overlay.Id ? published : PublishOverlay(overlay, draft: true);
+            Context.Settings.Update(s => s with { OverlayFor = new Dictionary<string, string>(s.OverlayFor) { [item.Id] = id } });
+            Context.Notify("Wallpaper and overlay on", $"“{item.Title}” is your wallpaper, with its own overlay on top. They stay together.", NoticeLevel.Success);
+        }
+        else
+        {
+            Context.Notify("Wallpaper set", $"“{item.Title}” is now your wallpaper. It's in your Library too.", NoticeLevel.Success);
+        }
+        RefreshVersions();
     }
 
-    [RelayCommand]
-    private void SaveToLibrary()
-    {
-        if (CurrentWithParams is not { Kind: ShaderKind.Wallpaper } c) return;
-        var item = Context.Library.Upsert(GeneratedShaders.CreateItem(_services.Paths, c));
-        if (c.Params is { } chosen)
-            Context.Settings.Update(s => s with { ParamsFor = new Dictionary<string, double[]>(s.ParamsFor) { [item.Id] = chosen } });
-        Context.Notify("Saved", $"“{item.Title}” is in your Library.", NoticeLevel.Success);
-    }
-
-    [RelayCommand]
-    private void UseAsOverlay()
+    /// <summary>Turns the overlay version showing on over the wallpaper: published if the project published one, else a draft.</summary>
+    private void TryOverlayOnDesktop()
     {
         if (CurrentWithParams is not { Kind: ShaderKind.Overlay } c) return;
-        var (id, overlay) = GeneratedShaders.CreateOverlay(_services.Paths, c);
-        Context.Settings.Update(s => s with
+        bool published = Project?.OverlayId is not null && Project.OverlayEntryId == c.Id;
+        string id = published ? Project!.OverlayId! : PublishOverlay(c, draft: true);
+        Context.Settings.Update(s => s with { Interactive = s.Interactive with { Style = id } });
+        string title = Context.Settings.Current.CustomOverlays.TryGetValue(id, out var o) ? o.Title : c.Title;
+        Context.Notify("Overlay on", o?.IsDraft == true
+            ? $"Trying “{title}” over your wallpaper. It's a draft: add it to Overlays to keep it on the Overlays page."
+            : $"“{title}” is over your wallpaper.", NoticeLevel.Success);
+        RefreshVersions();
+    }
+
+    private WallpaperItem PublishWallpaper(StudioEntry c, bool asNew)
+    {
+        var p = EnsureProject();
+        WallpaperItem item;
+        if (asNew)
         {
-            CustomOverlays = new Dictionary<string, CustomOverlay>(s.CustomOverlays) { [id] = overlay },
-            Interactive = s.Interactive with { Style = id },
+            item = GeneratedShaders.CreateItem(_services.Paths, c);
+            item = Context.Library.Upsert(item with { Title = p.Name });
+        }
+        else
+        {
+            string id = p.LibraryItemId ?? GeneratedShaders.ProjectItemId(p.Id);
+            item = Context.Library.Upsert(GeneratedShaders.CreateItem(_services.Paths, c, id, p.Name));
+            Project = _services.History.Update(p.Id, x => x with { LibraryItemId = id, LibraryEntryId = c.Id, UpdatedAt = DateTimeOffset.UtcNow });
+            if (p.LibraryItemId is not null) Context.Wallpapers.Reload(id);   // it may be on the desktop with the old code
+        }
+        Context.Settings.Update(s => c.Params is { } chosen
+            ? s with { ParamsFor = new Dictionary<string, double[]>(s.ParamsFor) { [item.Id] = chosen } }
+            : s with { ParamsFor = s.ParamsFor.Where(kv => kv.Key != item.Id).ToDictionary(kv => kv.Key, kv => kv.Value) });
+        return item;
+    }
+
+    /// <summary>
+    /// Writes the project's overlay and returns its id: a draft under the project's draft id (never touching what was
+    /// published), or kept on the Overlays page under its own id. Keeping the version being tried moves the desktop
+    /// over to the kept one, so the draft goes away by itself.
+    /// </summary>
+    private string PublishOverlay(StudioEntry c, bool draft)
+    {
+        var p = EnsureProject();
+        string draftId = GeneratedShaders.ProjectDraftOverlayId(p.Id);
+        string id = draft ? draftId : p.OverlayId ?? GeneratedShaders.ProjectOverlayId(p.Id);
+        var overlay = GeneratedShaders.CreateOverlay(_services.Paths, c, id, p.Name, draft);
+        Context.Settings.Update(s =>
+        {
+            var next = s with { CustomOverlays = new Dictionary<string, CustomOverlay>(s.CustomOverlays) { [id] = overlay } };
+            if (!draft && s.CustomOverlays.TryGetValue(draftId, out var tried) && tried.Code == c.Code) next = Swap(next, draftId, id);
+            return next;
         });
-        Context.Notify("Overlay on", $"“{overlay.Title}” is over your wallpaper. Fine-tune or switch it on the Overlays page.", NoticeLevel.Success);
+        if (!draft) Project = _services.History.Update(p.Id, x => x with { OverlayId = id, OverlayEntryId = c.Id, UpdatedAt = DateTimeOffset.UtcNow });
+        return id;
+    }
+
+    private static AppSettings Swap(AppSettings s, string from, string to) => s with
+    {
+        Interactive = s.Interactive.Style == from ? s.Interactive with { Style = to } : s.Interactive,
+        OverlayLayers = s.OverlayLayers.Select(l => l.Style == from ? l with { Style = to } : l).ToList(),
+        OverlayFor = s.OverlayFor.ToDictionary(kv => kv.Key, kv => kv.Value == from ? to : kv.Value),
+    };
+
+    /// <summary>After a rename, the Library item and the overlay carry the new name.</summary>
+    private void SyncPublishedNames(StudioProject p)
+    {
+        if (p.LibraryItemId is { } li && Context.Library.Find(li) is { } item && item.Title != p.Name)
+            Context.Library.Upsert(item with { Title = p.Name });
+        foreach (string oid in new[] { p.OverlayId ?? GeneratedShaders.ProjectOverlayId(p.Id), GeneratedShaders.ProjectDraftOverlayId(p.Id) })
+            if (Context.Settings.Current.CustomOverlays.TryGetValue(oid, out var o) && o.Title != p.Name)
+                Context.Settings.Update(s => s with { CustomOverlays = new Dictionary<string, CustomOverlay>(s.CustomOverlays) { [oid] = o with { Title = p.Name } } });
     }
 
     [RelayCommand]

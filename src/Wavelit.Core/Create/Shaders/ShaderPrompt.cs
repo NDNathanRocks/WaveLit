@@ -215,6 +215,9 @@ public static class ShaderPrompt
             _ => "calm",
         }).Append('\n');
         if (request.Recipe is { } r) r.AppendTo(sb, Clean);
+        if (request.Kind == ShaderKind.Overlay && request.Complements is { Length: > 0 } brief)
+            sb.Append("It goes over this live wallpaper, as a matching pair: ").Append(Clean(brief))
+              .Append(". Use colours that belong to it (or wavelitTint), complement its motion instead of repeating its subject, and leave its focal area at p = 0 mostly clear.\n");
         sb.Append("Music: ").Append(request.Music is { } m
             ? $"reacts to the music playing ({m.Describe()}); read the music uniforms and idle calmly in silence"
             : "none (do not read the music uniforms)").Append('\n');

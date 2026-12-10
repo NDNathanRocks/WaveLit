@@ -16,6 +16,7 @@ public enum Interactivity { None, Reacts, Playful }
 public enum MotionSpeed { Still, Calm, Lively }
 
 /// <summary>A shader to make, or a change to one (<paramref name="Previous"/> + <paramref name="RefineNote"/>).</summary>
+/// <param name="Complements">An overlay made for a project's wallpaper: a short description of that wallpaper (<see cref="WallpaperBrief"/>).</param>
 /// <param name="Palette">A palette chip ("auto" lets the model choose).</param>
 public sealed record ShaderRequest(
     ShaderKind Kind,
@@ -26,7 +27,8 @@ public sealed record ShaderRequest(
     string? Previous = null,
     string? RefineNote = null,
     ShaderRecipe? Recipe = null,
-    MusicReaction? Music = null)
+    MusicReaction? Music = null,
+    string? Complements = null)
 {
     public const int MaxPromptLength = 400;
 
@@ -135,4 +137,39 @@ public sealed record MusicReaction(string ReactsTo = "all", string ReactsBy = "p
     public static readonly IReadOnlyList<string> By = ["pulsing", "shaking", "glowing", "gathering into patterns"];
 
     public string Describe() => $"reacts to {(To.Contains(ReactsTo) ? ReactsTo : "all")} by {(By.Contains(ReactsBy) ? ReactsBy : "pulsing")}";
+}
+
+/// <summary>
+/// What an overlay is told about the wallpaper it goes over (round 14, "Make a matching overlay"): title, idea,
+/// palette, speed and the colours its code uses. A summary, not the code, to keep the request small.
+/// </summary>
+public static class WallpaperBrief
+{
+    public const int MaxLength = 400;
+
+    public static string Of(StudioEntry wallpaper)
+    {
+        var parts = new List<string> { $"“{wallpaper.Title}”" };
+        if (wallpaper.Description.Length > 0) parts.Add(wallpaper.Description.TrimEnd('.'));
+        if (wallpaper.Prompt.Length > 0) parts.Add("idea: " + wallpaper.Prompt);
+        if (wallpaper.Palette != ShaderPalettes.Auto) parts.Add("palette: " + ShaderPalettes.Describe(wallpaper.Palette));
+        parts.Add("motion: " + wallpaper.Speed.ToString().ToLowerInvariant());
+        if (Colours(wallpaper.Code) is { Length: > 0 } c) parts.Add("its main colours (rgb): " + c);
+        string text = string.Join("; ", parts);
+        text = string.Join(' ', text.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries));
+        return text.Length > MaxLength ? text[..MaxLength] : text;
+    }
+
+    /// <summary>Up to four vec3 colour literals from the code (e.g. "0.10 0.20 0.45"), the cheapest hint at its palette.</summary>
+    internal static string Colours(string code)
+    {
+        var found = System.Text.RegularExpressions.Regex.Matches(code, @"vec3\(\s*(\d*\.\d+|\d+\.?)\s*,\s*(\d*\.\d+|\d+\.?)\s*,\s*(\d*\.\d+|\d+\.?)\s*\)")
+            .Select(m => (R: Num(m.Groups[1].Value), G: Num(m.Groups[2].Value), B: Num(m.Groups[3].Value)))
+            .Where(c => c.R <= 1 && c.G <= 1 && c.B <= 1 && Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B)) > 0.08)
+            .Select(c => FormattableString.Invariant($"{c.R:0.##} {c.G:0.##} {c.B:0.##}"))
+            .Distinct().Take(4);
+        return string.Join(", ", found);
+    }
+
+    private static double Num(string s) => double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 2;
 }

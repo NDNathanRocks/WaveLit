@@ -14,6 +14,8 @@ public sealed partial class OverlayCard(string id, string name, string descripti
     public string Name { get; } = name;
     public string Description { get; } = description;
     public bool IsCustom => InteractiveSettings.IsCustom(Id);
+    /// <summary>A Studio draft that's on right now; not offered as a layer.</summary>
+    public bool IsDraft { get; init; }
     public ImageSource? Thumbnail { get; } = LoadThumbnail(id, thumbnailPath);
     [ObservableProperty] private bool _isSelected;
 
@@ -28,6 +30,8 @@ public sealed partial class OverlayCard(string id, string name, string descripti
             image.BeginInit();
             image.UriSource = path is not null ? new Uri(path) : new Uri($"pack://application:,,,/Assets/Overlays/{id}.jpg");
             image.CacheOption = BitmapCacheOption.OnLoad;
+            // A project republishes its overlay under the same id (and picture path): never show a stale picture.
+            if (path is not null) image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
             image.EndInit();
             image.Freeze();
             return image;
@@ -86,16 +90,29 @@ public sealed partial class OverlaysViewModel : ObservableObject, IDisposable
     /// <summary>The built-in styles, then the user's Studio overlays (newest last).</summary>
     public ObservableCollection<OverlayCard> Cards { get; } = [];
 
-    /// <summary>Keeps the Studio overlays in the gallery in step with settings.</summary>
+    private readonly Dictionary<string, CustomOverlay> _shownCustom = [];
+
+    /// <summary>
+    /// Keeps the Studio overlays in the gallery in step with settings. Drafts (tried from a Studio project) appear
+    /// only while they're on, labelled as drafts; a project that updates its overlay replaces its card.
+    /// </summary>
     private void SyncCustomCards()
     {
         var custom = Context.Settings.Current.CustomOverlays;
-        var shown = Cards.Where(c => c.IsCustom).ToList();
-        foreach (var card in shown.Where(c => !custom.ContainsKey(c.Id))) Cards.Remove(card);
+        foreach (var card in Cards.Where(c => c.IsCustom).ToList())
+        {
+            if (custom.TryGetValue(card.Id, out var now) && _shownCustom.TryGetValue(card.Id, out var shown) && shown == now) continue;
+            Cards.Remove(card);
+            _shownCustom.Remove(card.Id);
+        }
         foreach (var (id, overlay) in custom)
         {
-            if (shown.Any(c => c.Id == id)) continue;
-            Cards.Add(new OverlayCard(id, overlay.Title, "Made in Studio" + (overlay.Prompt is { Length: > 0 } p ? ": " + p : "."), overlay.ThumbnailPath));
+            if (_shownCustom.ContainsKey(id)) continue;
+            string description = overlay.IsDraft
+                ? "Draft from the Studio. Add it to Overlays from its project to keep it."
+                : "Made in Studio" + (overlay.Prompt is { Length: > 0 } p ? ": " + p : ".");
+            Cards.Add(new OverlayCard(id, overlay.IsDraft ? overlay.Title + " (draft)" : overlay.Title, description, overlay.ThumbnailPath) { IsDraft = overlay.IsDraft });
+            _shownCustom[id] = overlay;
         }
     }
 
@@ -208,7 +225,7 @@ public sealed partial class OverlaysViewModel : ObservableObject, IDisposable
     public ObservableCollection<OverlayLayerViewModel> Layers { get; } = [];
 
     /// <summary>Styles a layer can use (every overlay except "None").</summary>
-    public IEnumerable<OverlayCard> LayerChoices => Cards.Where(c => c.Id != InteractiveSettings.Off);
+    public IEnumerable<OverlayCard> LayerChoices => Cards.Where(c => c.Id != InteractiveSettings.Off && !c.IsDraft);
 
     public bool CanAddLayer => HasOverlay && Layers.Count < AppSettings.MaxOverlayLayers;
     public bool HasLayers => Layers.Count > 0;
