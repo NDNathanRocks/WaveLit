@@ -12,6 +12,9 @@ public sealed record TargetOption(string Label, string? MonitorId);
 
 public enum NoticeLevel { Info, Success, Warning, Error }
 
+/// <summary>What the Studio is asked to open: pasted shader code (<see cref="Code"/>), or a library item (<see cref="Item"/>).</summary>
+public sealed record StudioRequest(string? Title = null, string? Code = null, Wavelit.Core.Library.WallpaperItem? Item = null);
+
 /// <summary>State shared by all dashboard pages: target display, wallpaper status and the notice banner.</summary>
 public sealed partial class DashboardContext : ObservableObject, IDisposable
 {
@@ -58,6 +61,16 @@ public sealed partial class DashboardContext : ObservableObject, IDisposable
     public string? TargetMonitorId => SelectedTarget?.MonitorId;
 
     public void RequestNavigation(string page) => NavigationRequested?.Invoke(this, page);
+
+    /// <summary>Something for the Studio to open (round 14): pasted code to check, or a library shader to edit.</summary>
+    public event EventHandler<StudioRequest>? StudioRequested;
+
+    /// <summary>Opens the Studio with pasted code (checked there before it's added) or a library shader.</summary>
+    public void OpenInStudio(StudioRequest request)
+    {
+        StudioRequested?.Invoke(this, request);
+        RequestNavigation("Studio");
+    }
 
     public void SelectTarget(string? monitorId)
         => SelectedTarget = Targets.FirstOrDefault(t => t.MonitorId == monitorId) ?? Targets.FirstOrDefault();

@@ -210,6 +210,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         // Badges for things published before projects existed.
         services.History.LinkPublished(context.Library.All, context.Settings.Current.CustomOverlays);
         RefreshProjects();
+        context.StudioRequested += OnStudioRequested;
         _designTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(180), DispatcherPriority.Background, (sender, args) => { ((DispatcherTimer)sender!).Stop(); _ = ShowDesignAsync(); }, Dispatcher.CurrentDispatcher);
         _designTimer.Stop();
     }
@@ -222,6 +223,139 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     public ObservableCollection<StudioHistoryItem> Versions { get; } = [];
     /// <summary>The current result's sliders (empty when it declares none).</summary>
     public ObservableCollection<ParamSlider> Sliders { get; } = [];
+
+    // ---------------------------------------------------------------- requests from other pages
+
+    private StudioRequest? _pendingRequest;
+
+    private void OnStudioRequested(object? sender, StudioRequest request)
+    {
+        if (IsBusy) { Context.Notify("The Studio is busy", "Wait for it to finish, then try again.", NoticeLevel.Warning); return; }
+        _pendingRequest = request;
+        if (_surface is not null) _ = RunPendingAsync();   // otherwise when the page attaches
+    }
+
+    private async Task RunPendingAsync()
+    {
+        if (_pendingRequest is not { } request || _surface is null) return;
+        _pendingRequest = null;
+        if (request.Item is { } item) { OpenForLibraryItem(item); return; }
+        if (request.Code is { } code) await ImportAsync(request.Title, code);
+    }
+
+    /// <summary>
+    /// Pasted shader code from the Library: checked in the lab like any Studio result, kept as the first version of a
+    /// new project, then added to the Library and set. If it fails, it stays here with the problem, ready to fix.
+    /// </summary>
+    private async Task ImportAsync(string? title, string code)
+    {
+        CloseProject();
+        _loadingEntry = true;
+        try
+        {
+            Mode = StudioMode.Wallpaper;
+            OverlayWay = OverlayWay.Describe;
+            UseRecipe = false;
+            Prompt = "";
+        }
+        finally
+        {
+            _loadingEntry = false;
+        }
+        var project = _services.History.CreateProject(StudioProject.CleanName(title) ?? "Pasted shader");
+        Project = project;
+        ProjectName = project.Named ? project.Name : "";
+        IsBusy = true;
+        Stage = "Checking it runs smoothly…";
+        try
+        {
+            _cts?.Dispose();
+            _cts = new CancellationTokenSource();
+            _surface!.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
+            string normalized = code.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
+            var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(normalized, ShaderKind.Wallpaper, _cts.Token);
+            if (!check.Passed)
+            {
+                Message = (check.Failure == CheckFailure.Compile ? "That code has an error, so it wasn't added: " : "That shader didn't pass the check, so it wasn't added: ")
+                    + check.Problem + " Paste a fixed version in the Library, or ask an AI chat to fix it.";
+                SendBackText = ShaderPrompt.ChatFixMessage(check.Problem!) + "\n\n```glsl\n" + normalized + "\n```";
+                return;
+            }
+            var draft = new ShaderDraft(project.Name, "", normalized, "abstract",
+                normalized.Contains("iPointer", StringComparison.Ordinal) || normalized.Contains("iTrail", StringComparison.Ordinal) || normalized.Contains("iClick", StringComparison.Ordinal));
+            Keep(draft, check.Report!, new ShaderRequest(ShaderKind.Wallpaper, ""), GeneratedShaders.Imported, parentId: null, design: null);
+            if (CurrentWithParams is { } c)
+            {
+                var item = PublishWallpaper(c, asNew: false);
+                Context.Actions.Assign(item.Id, Context.TargetMonitorId);
+                Context.Notify("Shader added", $"“{item.Title}” passed the check and is now your wallpaper. It's in your Library, and here as a project you can refine.", NoticeLevel.Success);
+                RefreshVersions();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Message = "Stopped.";
+        }
+        catch (Exception ex) when (IsPreviewFailure(ex))
+        {
+            Log.Warning(ex, "Studio: the preview couldn't check pasted code");
+            Message = PreviewDown;
+        }
+        finally
+        {
+            IsBusy = false;
+            Stage = "";
+        }
+    }
+
+    /// <summary>
+    /// Library shaders without any picture (pasted before round 14, or never shown) get one from the lab, one at a
+    /// time, while the Studio is open and idle.
+    /// </summary>
+    private async Task FillMissingPicturesAsync()
+    {
+        if (_fillingPictures) return;
+        _fillingPictures = true;
+        try
+        {
+            var missing = Context.Library.All.Where(i => !i.IsBuiltIn && i.Kind == WallpaperKind.Shader && i.ShaderCode is { Length: > 0 }
+                && Services.ItemPictures.FileFor(_services.Paths, i) is null).Take(12).ToList();
+            foreach (var item in missing)
+            {
+                if (_surface is null || _disposed) return;
+                while (IsBusy) { await Task.Delay(1000); if (_surface is null || _disposed) return; }
+                LabReport report;
+                try { report = await Gated(_surface).CheckAsync(item.ShaderCode!, ShaderKind.Wallpaper, CancellationToken.None); }
+                catch (Exception ex) when (IsPreviewFailure(ex) || ex is OperationCanceledException) { return; }
+                if (report.Thumbnail is not { Length: > 0 } png) continue;
+                string path = Path.Combine(_services.Paths.Creations, "pic-" + MediaCache.FileNameFor(item.Id, ".png"));
+                try { await File.WriteAllBytesAsync(path, png); }
+                catch (IOException) { continue; }
+                if (Context.Library.Find(item.Id) is { } fresh) Context.Library.Upsert(fresh with { ThumbnailPath = path });
+                Log.Information("Studio: drew a picture for {Item}", item.Id);
+            }
+        }
+        finally
+        {
+            _fillingPictures = false;
+        }
+    }
+
+    private bool _fillingPictures;
+
+    // One check at a time on the GPU: two at once would make each other look slow.
+    private readonly SemaphoreSlim _labGate = new(1, 1);
+    private IShaderLab Gated(IShaderLab lab) => new GatedLab(lab, _labGate);
+
+    private sealed class GatedLab(IShaderLab inner, SemaphoreSlim gate) : IShaderLab
+    {
+        public async Task<LabReport> CheckAsync(string code, ShaderKind kind, CancellationToken ct)
+        {
+            await gate.WaitAsync(ct);
+            try { return await inner.CheckAsync(code, kind, ct); }
+            finally { gate.Release(); }
+        }
+    }
 
     public IReadOnlyList<StudioModeCard> ModeCards { get; } =
     [
@@ -519,6 +653,11 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     /// <summary>Called by the page when it appears.</summary>
     public void Activate()
     {
+        if (!InProject && !IsBusy)
+        {
+            _services.History.LinkPublished(Context.Library.All, Context.Settings.Current.CustomOverlays);
+            RefreshProjects();
+        }
         OnPropertyChanged(nameof(NeedsSetup));
         OnPropertyChanged(nameof(HasSeveralScreens));
         if (IsPicture) Picture.Activate();
@@ -530,6 +669,8 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         // The window disposes view models before its pages unload.
         if (_disposed) return;
         _surface = surface;
+        if (surface is not null && _pendingRequest is not null) { _ = RunPendingAsync(); _ = FillMissingPicturesAsync(); return; }
+        if (surface is not null) _ = FillMissingPicturesAsync();
         if (surface is null) _cts?.Cancel();   // the lab is gone; nothing can be checked
         else if (IsDesigning && Current is null) RequestDesign();
         else _ = ShowCurrentAsync();
@@ -669,7 +810,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             _cts = new CancellationTokenSource();
             _surface.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
             _surface.Backdrop = Backdrop();
-            var check = await new ShaderStudio(_surface, () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(code, ShaderKind.Overlay, _cts.Token);
+            var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(code, ShaderKind.Overlay, _cts.Token);
             if (!check.Passed)
             {
                 Message = check.Failure == CheckFailure.TooSlow
@@ -868,7 +1009,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         try
         {
             _surface.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
-            var outcome = await new ShaderStudio(_surface, () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CreateAsync(author, request, progress, _cts.Token);
+            var outcome = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CreateAsync(author, request, progress, _cts.Token);
             if (outcome.Usage is { } u)
             {
                 Log.Information("Studio: {Model}, {Rounds} fix round(s), tokens in {In} (cache read {Read}, write {Write}), out {Out}",
@@ -934,7 +1075,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             _cts?.Dispose();
             _cts = new CancellationTokenSource();
             _surface.BudgetMs = ShaderStudio.BudgetFor(Context.Settings.Current);
-            var check = await new ShaderStudio(_surface, () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(draft.Code, request.Kind, _cts.Token);
+            var check = await new ShaderStudio(Gated(_surface), () => _surface?.BudgetMs ?? ShaderStudio.DefaultBudgetMs).CheckAsync(draft.Code, request.Kind, _cts.Token);
             if (!check.Passed)
             {
                 Message = check.Failure == CheckFailure.Compile ? "That code has an error. Send this back to your AI chat:" : "That shader didn't pass the check. Send this back to your AI chat:";
@@ -1147,9 +1288,12 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
                 Code = code,
                 UsesPointer = code.Contains("iPointer", StringComparison.Ordinal) || code.Contains("iTrail", StringComparison.Ordinal)
                     || code.Contains("iClick", StringComparison.Ordinal),
-                Model = item.Source == WallpaperSources.GeneratedShader ? item.MadeWith ?? "pasted" : "pasted",
+                Model = item.Source == WallpaperSources.GeneratedShader ? item.MadeWith ?? "pasted" : GeneratedShaders.Imported,
             }, thumb);
-            existing = _services.History.Update(project.Id, p => p with { LibraryItemId = item.Id, LibraryEntryId = entry.Id, Named = true });
+            // Linked only to a real library item (an included shader opens as an unlinked copy).
+            existing = Context.Library.Find(item.Id) is { IsBuiltIn: false }
+                ? _services.History.Update(project.Id, p => p with { LibraryItemId = item.Id, LibraryEntryId = entry.Id, Named = true })
+                : _services.History.Update(project.Id, p => p with { Named = true });
         }
         if (existing is not null) OpenProjectById(existing.Id);
     }
@@ -1390,7 +1534,12 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             string id = p.LibraryItemId ?? GeneratedShaders.ProjectItemId(p.Id);
             item = Context.Library.Upsert(GeneratedShaders.CreateItem(_services.Paths, c, id, p.Name));
             Project = _services.History.Update(p.Id, x => x with { LibraryItemId = id, LibraryEntryId = c.Id, UpdatedAt = DateTimeOffset.UtcNow });
-            if (p.LibraryItemId is not null) Context.Wallpapers.Reload(id);   // it may be on the desktop with the old code
+            if (p.LibraryItemId is not null)
+            {
+                // A frame captured from the old version would hide the new picture.
+                try { File.Delete(Wallpaper.WallpaperService.CapturedThumbnailPath(_services.Paths, id)); } catch (IOException) { }
+                Context.Wallpapers.Reload(id);   // it may be on the desktop with the old code
+            }
         }
         Context.Settings.Update(s => c.Params is { } chosen
             ? s with { ParamsFor = new Dictionary<string, double[]>(s.ParamsFor) { [item.Id] = chosen } }
@@ -1468,6 +1617,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        Context.StudioRequested -= OnStudioRequested;
         _designTimer.Stop();
         _surface = null;
         _cts?.Cancel();

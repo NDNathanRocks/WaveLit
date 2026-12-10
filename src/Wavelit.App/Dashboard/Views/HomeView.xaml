@@ -134,6 +134,10 @@
                                                   Command="{Binding PlacementTarget.Tag.RenameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                         <MenuItem Header="Update to current look" Icon="{ui:SymbolIcon ArrowSync20}" CommandParameter="{Binding}"
                                                   Command="{Binding PlacementTarget.Tag.UpdateCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                        <MenuItem Header="Retake picture" Icon="{ui:SymbolIcon Camera20}" CommandParameter="{Binding}"
+                                                  Command="{Binding PlacementTarget.Tag.RetakePictureCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                        <MenuItem Header="Choose picture…" Icon="{ui:SymbolIcon ImageEdit20}" CommandParameter="{Binding}"
+                                                  Command="{Binding PlacementTarget.Tag.ChoosePictureCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                         <MenuItem Header="Share as a file" Icon="{ui:SymbolIcon Share20}" CommandParameter="{Binding}"
                                                   Command="{Binding PlacementTarget.Tag.ShareCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                         <Separator />

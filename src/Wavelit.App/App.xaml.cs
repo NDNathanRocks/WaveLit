@@ -213,7 +213,7 @@ public partial class App : Application
                 new StudioViewModel(ctx,
                     new CreateViewModel(ctx, sp.GetRequiredService<CreateService>(), new LocalAiViewModel(localAi, paths), sp.GetRequiredService<SecretStore>()),
                     sp.GetRequiredService<ShaderStudioServices>()),
-                new LibraryViewModel(ctx, wallpapers),
+                new LibraryViewModel(ctx, wallpapers, sp.GetRequiredService<AppPaths>()),
                 new DisplaysViewModel(ctx, wallpapers),
                 new OverlaysViewModel(ctx, paths),
                 new DesktopViewModel(ctx, sp.GetRequiredService<TaskbarService>(), paths, sp.GetRequiredService<WeatherClient>()),

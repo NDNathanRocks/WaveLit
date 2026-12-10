@@ -77,7 +77,12 @@ public sealed class LibraryActions(
     public void Remove(WallpaperItem item)
     {
         if (item.IsBuiltIn) return;
-        settings.Update(s => s with { Displays = s.Displays.WithoutItem(item.Id, BuiltInShaders.DefaultItemId) });
+        settings.Update(s => LibraryOrganizer.Forget(s with
+        {
+            Displays = s.Displays.WithoutItem(item.Id, BuiltInShaders.DefaultItemId),
+            OverlayFor = s.OverlayFor.Where(kv => kv.Key != item.Id).ToDictionary(kv => kv.Key, kv => kv.Value),
+            ParamsFor = s.ParamsFor.Where(kv => kv.Key != item.Id).ToDictionary(kv => kv.Key, kv => kv.Value),
+        }, item.Id));
         library.Remove(item.Id);
         if (item.IsCachedMedia && item.FilePath is not null)
         {
@@ -95,6 +100,12 @@ public sealed class LibraryActions(
         {
             try { File.Delete(item.ThumbnailPath); }
             catch (IOException ex) { logger.LogDebug(ex, "Could not delete creation thumbnail"); }
+        }
+        // A picture the user chose (pictures/) or the Studio drew for it (creations/pic-*) goes with it.
+        if (item.ThumbnailPath is { } pic && (pic.StartsWith(ItemPictures.Folder(paths) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            || Path.GetFileName(pic).StartsWith("pic-", StringComparison.Ordinal) && ItemPictures.IsOurs(paths, pic)))
+        {
+            try { File.Delete(pic); } catch (IOException) { }
         }
         try { File.Delete(WallpaperService.CapturedThumbnailPath(paths, item.Id)); }
         catch (IOException) { }

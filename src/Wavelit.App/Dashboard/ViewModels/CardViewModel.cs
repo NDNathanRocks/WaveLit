@@ -34,6 +34,21 @@ public sealed partial class CardViewModel : ObservableObject
     [ObservableProperty] private bool _isDetailsLoaded = true;
     /// <summary>"Perfect fit" / "Good fit" / "Will crop" / "Low resolution" for the user's screens.</summary>
     [ObservableProperty] private string? _fitLabel;
+    // Library (round 14): favourites, selecting several, the "…" menu.
+    [ObservableProperty] private bool _isFavourite;
+    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] private bool _selectMode;
+    [ObservableProperty] private bool _isHidden;
+
+    /// <summary>Opens the card's "…" menu next to the given element (Library only).</summary>
+    public Action<CardViewModel, System.Windows.FrameworkElement>? OnMore { get; init; }
+    public bool HasMore => OnMore is not null;
+
+    [RelayCommand]
+    private void More(System.Windows.FrameworkElement? anchor) { if (anchor is not null) OnMore?.Invoke(this, anchor); }
+
+    [RelayCommand]
+    private void ToggleSelected() => IsSelected = !IsSelected;
 
     public CardViewModel(SearchResult result, Func<CardViewModel, Task> onSet, Action<CardViewModel>? onRemove = null)
     {

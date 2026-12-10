@@ -43,6 +43,13 @@ public sealed record AppSettings
     public Dictionary<string, double[]> ParamsFor { get; init; } = new();
     /// <summary>Looks the user saved by name (round 13; at most <see cref="Preset.Max"/>).</summary>
     public IReadOnlyList<Preset> Presets { get; init; } = [];
+    /// <summary>Library folders the user made (round 14; at most <see cref="LibraryFolder.Max"/>).</summary>
+    public IReadOnlyList<LibraryFolder> LibraryFolders { get; init; } = [];
+    /// <summary>Library items marked as favourites (item ids).</summary>
+    public IReadOnlyList<string> Favourites { get; init; } = [];
+    /// <summary>Included shaders the user hid from the Library (they can't be deleted).</summary>
+    public IReadOnlyList<string> HiddenBuiltIns { get; init; } = [];
+    public LibrarySort LibrarySort { get; init; } = LibrarySort.Recent;
     /// <summary>The Claude model the Studio uses (see <c>ClaudeShaderAuthor.Models</c>).</summary>
     public string StudioModel { get; init; } = "claude-opus-5-5";
 
@@ -69,7 +76,7 @@ public sealed record AppSettings
         var custom = (s.CustomOverlays ?? new())
             .Where(kv => InteractiveSettings.IsCustom(kv.Key) && kv.Value is { Code.Length: > 0 } && (!kv.Value.IsDraft || used.Contains(kv.Key)))
             .ToDictionary(kv => kv.Key, kv => kv.Value);
-        return s with
+        return LibraryOrganizer.Normalize(s) with
         {
             CustomOverlays = custom,
             StudioModel = string.IsNullOrWhiteSpace(s.StudioModel) ? "claude-opus-5-5" : s.StudioModel,

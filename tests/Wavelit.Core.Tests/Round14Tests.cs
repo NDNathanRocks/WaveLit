@@ -187,4 +187,116 @@ public class Round14Tests : IDisposable
         var o = JsonSerializer.Deserialize<CustomOverlay>("""{"title":"Old","code":"x","usesPointer":false}""", JsonFile.Options)!;
         Assert.False(o.IsDraft);
     }
+
+    // ---------------------------------------------------------------- library
+
+    private static WallpaperItem Item(string id, string source, string title, int day = 1, WallpaperKind kind = WallpaperKind.Image)
+        => new() { Id = id, Kind = kind, Source = source, Title = title, AddedAt = new DateTimeOffset(2026, 12, day, 0, 0, 0, TimeSpan.Zero) };
+
+    [Fact]
+    public void Library_sections_sort_and_search()
+    {
+        var builtIn = Wavelit.Core.Library.BuiltIn.BuiltInShaders.Items[0];
+        var items = new List<WallpaperItem>
+        {
+            builtIn,
+            Item("w1", WallpaperSources.Wallhaven, "Zebra dunes", 2),
+            Item("g1", WallpaperSources.GeneratedShader, "Aurora mine", 5, WallpaperKind.Shader),
+            Item("l1", WallpaperSources.Local, "beach video", 3, WallpaperKind.Video),
+            Item("u1", WallpaperSources.Url, "Clock page", 4, WallpaperKind.Web),
+        };
+        var s = LibraryOrganizer.SetFavourite(new AppSettings(), ["w1"], true);
+        Assert.Equal(["g1", "u1", "l1", "w1", builtIn.Id], LibraryOrganizer.Filter(items, s, LibraryOrganizer.All, null, LibrarySort.Recent).Select(i => i.Id));
+        Assert.Equal(["g1"], LibraryOrganizer.Filter(items, s, LibraryOrganizer.Mine, null, LibrarySort.Recent).Select(i => i.Id));
+        Assert.Equal(["w1"], LibraryOrganizer.Filter(items, s, LibraryOrganizer.Favourites, null, LibrarySort.Recent).Select(i => i.Id));
+        Assert.Equal(["w1"], LibraryOrganizer.Filter(items, s, LibraryOrganizer.Downloaded, null, LibrarySort.Recent).Select(i => i.Id));
+        Assert.Equal(["u1", "l1"], LibraryOrganizer.Filter(items, s, LibraryOrganizer.Files, null, LibrarySort.Recent).Select(i => i.Id));
+        Assert.Equal(["l1", "u1"], LibraryOrganizer.Filter(items, s, LibraryOrganizer.Files, null, LibrarySort.Name).Select(i => i.Id));
+        Assert.Equal(["g1"], LibraryOrganizer.Filter(items, s, LibraryOrganizer.All, "MINE", LibrarySort.Recent).Select(i => i.Id));
+        // Hidden built-ins only show when asked.
+        var hidden = LibraryOrganizer.SetHidden(s, [builtIn.Id], true);
+        Assert.DoesNotContain(builtIn, LibraryOrganizer.Filter(items, hidden, LibraryOrganizer.All, null, LibrarySort.Recent));
+        Assert.Contains(builtIn, LibraryOrganizer.Filter(items, hidden, LibraryOrganizer.All, null, LibrarySort.Recent, showHidden: true));
+    }
+
+    [Fact]
+    public void Folders_hold_items_and_survive_a_restart()
+    {
+        var s = LibraryOrganizer.AddFolder(new AppSettings(), "  Cozy   nights ", out var folder);
+        Assert.NotNull(folder);
+        Assert.Equal("Cozy nights", folder!.Name);
+        s = LibraryOrganizer.AddToFolder(s, folder.Id, ["a", "b", "a"]);
+        s = LibraryOrganizer.AddFolder(s, "Work", out var work);
+        s = LibraryOrganizer.AddToFolder(s, work!.Id, ["a"]);   // in several folders
+        Assert.True(LibraryOrganizer.InSection(folder.Id, Item("a", WallpaperSources.Local, "A"), s));
+        Assert.True(LibraryOrganizer.InSection(work.Id, Item("a", WallpaperSources.Local, "A"), s));
+        s = LibraryOrganizer.RemoveFromFolder(s, folder.Id, ["b"]);
+        s = LibraryOrganizer.RenameFolder(s, work.Id, "Focus");
+        var back = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(s, JsonFile.Options), JsonFile.Options)!.Normalize();
+        Assert.Equal(["a"], back.LibraryFolders.Single(f => f.Id == folder.Id).ItemIds);
+        Assert.Equal("Focus", back.LibraryFolders.Single(f => f.Id == work.Id).Name);
+        // Removing an item from the Library forgets it everywhere.
+        var forgotten = LibraryOrganizer.Forget(LibraryOrganizer.SetFavourite(back, ["a"], true), "a");
+        Assert.Empty(forgotten.Favourites);
+        Assert.All(forgotten.LibraryFolders, f => Assert.DoesNotContain("a", f.ItemIds));
+        Assert.Single(LibraryOrganizer.DeleteFolder(back, folder.Id).LibraryFolders);
+    }
+
+    [Fact]
+    public void Folder_limits_and_bad_data_are_cleaned()
+    {
+        var s = new AppSettings();
+        for (int i = 0; i < LibraryFolder.Max + 5; i++) s = LibraryOrganizer.AddFolder(s, "F" + i, out _);
+        Assert.Equal(LibraryFolder.Max, s.LibraryFolders.Count);
+        Assert.Same(s, LibraryOrganizer.AddFolder(s, "   ", out var none));
+        Assert.Null(none);
+        var bad = new AppSettings
+        {
+            LibraryFolders = [new LibraryFolder("../evil", "x", []), new LibraryFolder("f0123456789", "", []), new LibraryFolder("fabcdefabcd", "Ok", ["a", "a", ""])],
+            Favourites = ["a", "a"],
+        }.Normalize();
+        Assert.Equal("fabcdefabcd", bad.LibraryFolders.Single().Id);
+        Assert.Equal(["a"], bad.LibraryFolders.Single().ItemIds);
+        Assert.Equal(["a"], bad.Favourites);
+    }
+
+    [Fact]
+    public void Uses_are_reported_before_removing()
+    {
+        var s = new AppSettings
+        {
+            Displays = new DisplayAssignments { SharedItemId = "x" },
+            Presets = [new Preset("p0123456789", "Rainy focus", DateTime.UtcNow, new LookSnapshot { Displays = new DisplayAssignments { SharedItemId = "x" } })],
+        };
+        var uses = LibraryOrganizer.UsesOf(s, "x");
+        Assert.Contains("on your desktop", uses);
+        Assert.Contains("in the preset “Rainy focus”", uses);
+        Assert.Empty(LibraryOrganizer.UsesOf(s, "y"));
+    }
+
+    [Fact]
+    public void A_matching_overlay_request_describes_the_wallpaper()
+    {
+        var wall = new StudioEntry
+        {
+            Id = "w", Kind = ShaderKind.Wallpaper, Prompt = "slow ink\nin water", Title = "Ink", Description = "Ink blooms.", Palette = "night",
+            Code = "vec3 a = vec3(0.1, 0.2, 0.6); vec3 g = vec3(0.5, 0.5, 0.5); vec3 b = vec3(2.0, 0.1, 0.1);",
+        };
+        string brief = WallpaperBrief.Of(wall);
+        Assert.Contains("“Ink”", brief);
+        Assert.Contains("0.1 0.2 0.6", brief);
+        Assert.DoesNotContain("0.5 0.5 0.5", brief);   // grey isn't a colour hint
+        Assert.DoesNotContain("\n", brief);
+        Assert.True(brief.Length <= WallpaperBrief.MaxLength);
+        var request = new ShaderRequest(ShaderKind.Overlay, "embers", Complements: brief);
+        Assert.Contains("matching pair", ShaderPrompt.UserMessage(request));
+        Assert.DoesNotContain("matching pair", ShaderPrompt.UserMessage(request with { Kind = ShaderKind.Wallpaper }));
+    }
+
+    [Fact]
+    public void Imported_code_is_not_labelled_as_ai()
+    {
+        Assert.Null(GeneratedShaders.MadeWith(GeneratedShaders.Imported));
+        Assert.Equal("ai-chat", GeneratedShaders.MadeWith("pasted"));
+    }
 }

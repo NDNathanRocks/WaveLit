@@ -440,14 +440,18 @@ public static class GeneratedShaders
     /// <summary>Provenance for the "Made with AI" label: null for the Overlay Designer (no AI involved).</summary>
     public static string? MadeWith(string model) => model switch
     {
-        OverlayDesign.Author => null,
+        OverlayDesign.Author or Imported => null,
         "" or "pasted" => "ai-chat",
         _ => model,
     };
 
+    /// <summary>Code the user pasted from elsewhere (the Library's "Paste a shader"): not labelled as AI.</summary>
+    public const string Imported = "imported";
+
     public static string AuthorLine(string model) => model switch
     {
         OverlayDesign.Author => "You, in the Overlay Designer",
+        Imported => "You (pasted code)",
         "" or "pasted" => "You, with an AI chat",
         _ when model.StartsWith("claude-", StringComparison.Ordinal) => "You, with Claude",
         _ => "You, with " + model,

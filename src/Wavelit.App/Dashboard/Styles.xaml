@@ -294,6 +294,11 @@
                     <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold" Foreground="White" />
                 </Border>
 
+                <!-- Favourite (Library) -->
+                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" Padding="5,4" CornerRadius="4" Background="#B3000000"
+                        Visibility="{Binding IsFavourite, Converter={StaticResource BoolToVisibility}}" ToolTip="Favourite">
+                    <ui:SymbolIcon Symbol="Heart16" Filled="True" FontSize="12" Foreground="#FF7A9C" />
+                </Border>
                 <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Padding="7,3" CornerRadius="4"
                         Background="{DynamicResource AccentFillColorDefaultBrush}"
                         Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
@@ -325,12 +330,25 @@
                                        Command="{Binding ReportCommand}" Foreground="White"
                                        Visibility="{Binding CanReport, Converter={StaticResource BoolToVisibility}}" />
                             <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete24}" ToolTip="Remove from library"
-                                       Command="{Binding RemoveCommand}" Foreground="White"
+                                       Command="{Binding RemoveCommand}" Foreground="White" AutomationProperties.Name="Remove from library"
                                        Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}" />
+                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon MoreHorizontal24}" ToolTip="More: rename, favourite, folders, picture, Studio…"
+                                       Command="{Binding MoreCommand}" CommandParameter="{Binding RelativeSource={RelativeSource Self}}" Foreground="White"
+                                       AutomationProperties.Name="{Binding Title, StringFormat=More for {0}}"
+                                       Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
 
+                <!-- Selecting several (Library): a tick box over the whole picture -->
+                <Grid Visibility="{Binding SelectMode, Converter={StaticResource BoolToVisibility}}" Background="Transparent" Cursor="Hand">
+                    <Grid.InputBindings>
+                        <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleSelectedCommand}" />
+                    </Grid.InputBindings>
+                    <Border x:Name="SelectWash" Background="#40000000" />
+                    <CheckBox HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,8,0,0" IsChecked="{Binding IsSelected}"
+                              AutomationProperties.Name="{Binding Title, StringFormat=Select {0}}" />
+                </Grid>
                 <ProgressBar VerticalAlignment="Bottom" Height="4" Margin="0" Minimum="0" Maximum="100"
                              Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
@@ -355,7 +373,18 @@
                 <Setter TargetName="Overlay" Property="Opacity" Value="1" />
                 <Setter TargetName="Overlay" Property="IsEnabled" Value="False" />
             </DataTrigger>
-        </DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding SelectMode}" Value="True">
+                <Setter TargetName="Overlay" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Root" Property="BorderThickness" Value="2" />
+                <Setter TargetName="SelectWash" Property="Background" Value="#14FFFFFF" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                <Setter TargetName="Root" Property="Opacity" Value="0.55" />
+            </DataTrigger>
+</DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- Local AI pack card: shared by the Create page, Settings and first-run setup. -->

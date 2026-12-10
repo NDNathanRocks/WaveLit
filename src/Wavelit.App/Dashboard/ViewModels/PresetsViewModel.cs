@@ -38,6 +38,9 @@ public sealed partial class PresetsViewModel : ObservableObject, IDisposable
         _presets = presets;
         _setups = setups;
         context.Settings.Changed += OnSettingsChanged;
+        // Presets saved while the wallpaper was paused have no picture: give them their wallpaper's.
+        try { presets.FillMissingPictures(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Serilog.Log.Debug(ex, "Preset pictures not filled"); }
         Rebuild();
     }
 
@@ -91,6 +94,35 @@ public sealed partial class PresetsViewModel : ObservableObject, IDisposable
         _pictures.Remove(card.Id);
         Rebuild();
         _context.Notify("Preset updated", $"“{card.Name}” now matches your desktop.", NoticeLevel.Success);
+    }
+
+    [RelayCommand]
+    private async Task RetakePictureAsync(PresetCard? card)
+    {
+        if (card is null) return;
+        bool ok = await _presets.RetakePictureAsync(card.Id);
+        _pictures.Remove(card.Id);
+        Rebuild();
+        if (!ok) _context.Notify("No picture yet", "Wavelit couldn't take a picture of your desktop or the preset's wallpaper. Try again with the wallpaper showing.", NoticeLevel.Warning);
+    }
+
+    [RelayCommand]
+    private void ChoosePicture(PresetCard? card)
+    {
+        if (card is null) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = $"Choose a picture for “{card.Name}”",
+            Filter = "Pictures|*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif",
+        };
+        if (dialog.ShowDialog() != true) return;
+        if (!_presets.ChoosePicture(card.Id, dialog.FileName))
+        {
+            _context.Notify("Couldn't use that picture", "Pick a JPEG, PNG, WebP, BMP or GIF under 50 MB.", NoticeLevel.Warning);
+            return;
+        }
+        _pictures.Remove(card.Id);
+        Rebuild();
     }
 
     [RelayCommand]

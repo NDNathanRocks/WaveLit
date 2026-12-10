@@ -43,7 +43,7 @@ public sealed class PresetService(SettingsStore settings, LibraryStore library, 
         string? clean = Preset.CleanName(name);
         if (clean is null || IsFull) return null;
         var preset = new Preset(Preset.NewId(), clean, DateTime.UtcNow, LookSnapshot.Of(settings.Current));
-        await CapturePreviewAsync(preset.Id);
+        await CapturePreviewAsync(preset.Id, preset.Look);
         settings.Update(s => s with { Presets = [.. s.Presets, preset] });
         logger.LogInformation("Saved preset {Name}", clean);
         return preset;
@@ -71,8 +71,41 @@ public sealed class PresetService(SettingsStore settings, LibraryStore library, 
     {
         if (!All.Any(p => p.Id == id)) return;
         var look = LookSnapshot.Of(settings.Current);
-        await CapturePreviewAsync(id);
+        await CapturePreviewAsync(id, look);
         settings.Update(s => s with { Presets = s.Presets.Select(p => p.Id == id ? p with { Look = look } : p).ToList() });
+    }
+
+    /// <summary>Takes the preset's picture again from the desktop as it is now (it doesn't change the preset's look).</summary>
+    public async Task<bool> RetakePictureAsync(string id)
+    {
+        if (All.FirstOrDefault(p => p.Id == id) is not { } preset) return false;
+        return await CapturePreviewAsync(id, preset.Look);
+    }
+
+    /// <summary>Uses a picture file the user chose as the preset's cover (copied and resized). False if it can't be read.</summary>
+    public bool ChoosePicture(string id, string file)
+    {
+        if (!All.Any(p => p.Id == id)) return false;
+        try
+        {
+            var info = new FileInfo(file);
+            if (!info.Exists || info.Length > 50 * 1024 * 1024) return false;
+            return ItemPictures.Reencode(File.ReadAllBytes(file), 960) is { } jpg && Write(id, jpg);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            logger.LogWarning(ex, "Couldn't use that picture for the preset");
+            return false;
+        }
+    }
+
+    /// <summary>Gives presets saved without a picture (the wallpaper was paused) one from their wallpaper. Returns how many.</summary>
+    public int FillMissingPictures()
+    {
+        int filled = 0;
+        foreach (var p in All)
+            if (!File.Exists(PreviewPath(p.Id)) && Fallback(p.Look) is { } jpg && Write(p.Id, jpg)) filled++;
+        return filled;
     }
 
     public void Delete(string id)
@@ -104,20 +137,43 @@ public sealed class PresetService(SettingsStore settings, LibraryStore library, 
         return null;
     }
 
-    private async Task CapturePreviewAsync(string id)
+    /// <summary>
+    /// The live desktop (wallpaper, overlays and widgets) when it can be captured; otherwise, for example while the
+    /// wallpaper is paused behind a maximised window, the wallpaper's own picture, so a preset always has a cover.
+    /// </summary>
+    private async Task<bool> CapturePreviewAsync(string id, LookSnapshot look)
+    {
+        byte[]? jpg = await sharing.PreviewAsync();
+        if (jpg is null)
+        {
+            logger.LogInformation("Preset picture: the desktop couldn't be captured, using the wallpaper's own picture");
+            jpg = Fallback(look);
+        }
+        return jpg is not null && Write(id, jpg);
+    }
+
+    private byte[]? Fallback(LookSnapshot look)
+    {
+        foreach (string itemId in look.ItemIds)
+            if ((library.Find(itemId) ?? BuiltInShaders.Find(itemId)) is { } item && ItemPictures.Jpeg(paths, item) is { } jpg)
+                return jpg;
+        return null;
+    }
+
+    private bool Write(string id, byte[] jpg)
     {
         try
         {
-            byte[]? jpg = await sharing.PreviewAsync();
-            if (jpg is null) return;
             Directory.CreateDirectory(Folder);
             string path = PreviewPath(id), tmp = path + ".part";
-            await File.WriteAllBytesAsync(tmp, jpg);
+            File.WriteAllBytes(tmp, jpg);
             File.Move(tmp, path, overwrite: true);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             logger.LogWarning(ex, "Couldn't save the preset's picture");
+            return false;
         }
     }
 }
