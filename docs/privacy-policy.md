@@ -1,6 +1,6 @@
 # Wavelit Privacy Policy
 
-_Last updated: 8 December 2026_
+_Last updated: 13 December 2026_
 
 Wavelit is a live-wallpaper app for Windows. This policy explains what data it handles.
 
@@ -15,7 +15,8 @@ Wavelit stores these files in `%LOCALAPPDATA%\Wavelit` on your computer:
 - your settings and wallpaper library, including the wallpapers remembered for each monitor setup;
 - API keys and tokens you choose to enter, encrypted with Windows Data Protection (DPAPI) so only your Windows account can read them;
 - downloaded videos, images, shader data and thumbnails (a cache you can clear in Settings);
-- images, live wallpapers and overlays you make in the Studio (`creations`, including the Studio history), and the optional Local AI pack (`models`), which you can remove in Settings;
+- images, live wallpapers and overlays you make in the Studio (`creations`, including your Studio projects and their versions), and the optional Local AI pack (`models`), which you can remove in Settings;
+- your Library folders and favourites, and pictures you choose for wallpapers and presets (`pictures`);
 - the city you pick for day-and-night wallpapers (used only to work out sunrise and sunset on your PC);
 - log files for troubleshooting, kept for 7 days. Logs never contain API keys or prompts (the Studio logs only the number of AI tokens used, so you can see the cost).
 
@@ -81,7 +82,7 @@ Wavelit only connects to these services when you use the matching feature. Like 
 
 **Creating "On this PC"** (Local AI) runs entirely on your computer: prompts and images never leave it.
 
-**"Any AI chat"** in the Studio sends nothing: Wavelit copies a prompt to your clipboard, and you choose where to paste it. No screenshots, files or other data are ever sent to an AI service, and AI-written shaders are only run as graphics code on your PC after Wavelit has checked them.
+**"Any AI chat"** in the Studio sends nothing: Wavelit copies a prompt to your clipboard, and you choose where to paste it. While that option is open in the Studio, Wavelit looks at the text on your clipboard when you switch back to its window, only to offer to check a shader you copied from your chat; that text stays on your PC, isn't saved unless you check it, and the clipboard isn't read anywhere else in the app. No screenshots, files or other data are ever sent to an AI service, and AI-written shaders are only run as graphics code on your PC after Wavelit has checked them.
 
 These services have their own privacy policies: [Wallhaven](https://wallhaven.cc/privacy), [Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy), [NASA](https://www.nasa.gov/privacy/), [Openverse](https://openverse.org/privacy), [Pixabay](https://pixabay.com/service/privacy/), [Pexels](https://www.pexels.com/privacy-policy/), [Shadertoy](https://www.shadertoy.com/terms), [Pollinations](https://pollinations.ai), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Anthropic](https://www.anthropic.com/legal/privacy), [OpenStreetMap](https://osmfoundation.org/wiki/Privacy_Policy), [MET Norway](https://www.met.no/en/About-us/privacy), [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Hugging Face](https://huggingface.co/privacy).
 
