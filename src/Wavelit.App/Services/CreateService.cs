@@ -148,6 +148,115 @@ public sealed class CreateService(
         }
     }
 
+    /// <summary>The largest picture "Bring a picture to life" opens (pixels); bigger ones are refused before decoding.</summary>
+    public const long MaxRemixPixels = 80_000_000;
+
+    /// <summary>
+    /// "Bring a picture to life" (round 15): reads the user's picture, measures its mood, gives it a gentle auto-tone
+    /// (when <paramref name="enhance"/>), sharpens it with the bundled Real-ESRGAN until it covers the screens, and saves
+    /// the result in creations. Pictures larger than the screens are scaled down to them first. Everything runs on this
+    /// PC. Not added to the library: <see cref="KeepRemix"/> does that when the user chooses to use it.
+    /// </summary>
+    public async Task<(string Path, PictureTraits Traits, int Width, int Height, bool Sharpened)> RemixPictureAsync(string sourcePath, bool enhance,
+        string? monitorId, IProgress<(double Value, string Stage)>? progress, CancellationToken ct)
+    {
+        var (cw, ch) = CanvasSize(monitorId);
+        progress?.Report((0.05, "Reading your picture"));
+        var (pixels, w, h) = await Task.Run(() => Decode(sourcePath, cw, ch), ct);
+        if (enhance)
+        {
+            progress?.Report((0.15, "Balancing light and colour"));
+            await Task.Run(() => PictureLook.AutoTone(pixels, w, h), ct);
+        }
+        // Read the mood after the tone pass, so a hazy picture isn't mistaken for a rainy one.
+        var traits = PictureLook.Analyze(pixels, w, h);
+        byte[] jpeg = await Task.Run(() => EncodeJpeg(pixels, w, h), ct);
+        bool sharpened = false;
+        if (enhance)
+        {
+            try
+            {
+                var before = jpeg;
+                jpeg = await SharpenAsync(jpeg, cw, ch, progress, ct);
+                sharpened = !ReferenceEquals(jpeg, before);
+            }
+            catch (Exception ex) when (ex is GenerationException or IOException or NotSupportedException or InvalidOperationException)
+            {
+                logger.LogWarning(ex, "Remix: sharpening failed; keeping the toned picture");
+            }
+        }
+        Directory.CreateDirectory(PendingFolder);
+        string output = Path.Combine(PendingFolder, $"remix-{Guid.NewGuid():N}.jpg");
+        await File.WriteAllBytesAsync(output, jpeg, ct);
+        var size = BitmapDecoder.Create(new Uri(output), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+        progress?.Report((1, "Ready"));
+        return (output, traits, size.PixelWidth, size.PixelHeight, sharpened);
+    }
+
+    /// <summary>Moves a remixed picture out of pending into creations and adds it to the library with its motion.</summary>
+    public WallpaperItem KeepRemix(string pendingPath, string title, string effect)
+    {
+        if (!Path.GetFullPath(pendingPath).StartsWith(PendingFolder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Not a remix in progress.");
+        string id = "remix-" + Guid.NewGuid().ToString("N")[..12];
+        string target = Path.Combine(paths.Creations, id + ".jpg");
+        File.Move(pendingPath, target);
+        var item = new WallpaperItem
+        {
+            Id = id,
+            Kind = WallpaperKind.Image,
+            Source = WallpaperSources.Generated,
+            Title = string.IsNullOrWhiteSpace(title) ? "My picture" : title.Trim(),
+            Author = "Your picture, brought to life on this PC",
+            License = "Your own picture",
+            FilePath = target,
+            Effect = ImageEffects.Normalize(effect),
+        };
+        return library.Upsert(item);
+    }
+
+    /// <summary>Decodes to RGB24, scaled down (never up) so it just covers the canvas. EXIF rotation is applied.</summary>
+    private static (byte[] Pixels, int Width, int Height) Decode(string path, int canvasWidth, int canvasHeight)
+    {
+        using var stream = File.OpenRead(path);
+        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        BitmapSource frame = decoder.Frames[0];
+        if ((long)frame.PixelWidth * frame.PixelHeight > MaxRemixPixels)
+            throw new NotSupportedException("That picture is too large (over 80 megapixels).");
+        frame = ApplyOrientation(frame);
+        double cover = Math.Max(canvasWidth / (double)frame.PixelWidth, canvasHeight / (double)frame.PixelHeight);
+        if (cover < 1) frame = new TransformedBitmap(frame, new ScaleTransform(cover, cover));
+        var rgb = new FormatConvertedBitmap(frame, PixelFormats.Rgb24, null, 0);
+        int w = rgb.PixelWidth, h = rgb.PixelHeight;
+        var pixels = new byte[w * h * 3];
+        rgb.CopyPixels(pixels, w * 3, 0);
+        return (pixels, w, h);
+    }
+
+    private static BitmapSource ApplyOrientation(BitmapSource frame)
+    {
+        try
+        {
+            if (frame.Metadata is BitmapMetadata meta && meta.GetQuery("System.Photo.Orientation") is ushort o)
+            {
+                double angle = o switch { 3 => 180, 6 => 90, 8 => 270, _ => 0 };
+                if (angle != 0) return new TransformedBitmap(frame, new RotateTransform(angle));
+            }
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or ArgumentException) { }
+        return frame;
+    }
+
+    private static byte[] EncodeJpeg(byte[] pixels, int w, int h)
+    {
+        var bitmap = BitmapSource.Create(w, h, 96, 96, PixelFormats.Rgb24, null, pixels, w * 3);
+        var encoder = new JpegBitmapEncoder { QualityLevel = 94 };
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var output = new MemoryStream();
+        encoder.Save(output);
+        return output.ToArray();
+    }
+
     public void ClearPending()
     {
         try

@@ -41,7 +41,7 @@ public sealed partial class ParamSlider(ShaderParam param, double value, Action 
 }
 
 /// <summary>What the user is making. The Studio opens on the choice; each path shows only what it needs.</summary>
-public enum StudioMode { Choose, Wallpaper, Overlay, Picture, Both }
+public enum StudioMode { Choose, Wallpaper, Overlay, Picture, Both, Remix }
 
 /// <summary>Two ways to an overlay: build one from choices (no key needed), or describe it to an AI.</summary>
 public enum OverlayWay { Design, Describe }
@@ -199,10 +199,11 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _matchWallpaper = true;
     [ObservableProperty] private bool _withOverlay = true;
 
-    public StudioViewModel(DashboardContext context, CreateViewModel picture, ShaderStudioServices services)
+    public StudioViewModel(DashboardContext context, CreateViewModel picture, RemixViewModel remix, ShaderStudioServices services)
     {
         Context = context;
         Picture = picture;
+        Remix = remix;
         _services = services;
         _selectedReactsTo = ReactsToChoices[3];
         _selectedReactsBy = ReactsByChoices[0];
@@ -225,6 +226,8 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     public DashboardContext Context { get; }
     public CreateViewModel Picture { get; }
+    /// <summary>"Bring a picture to life" (round 15).</summary>
+    public RemixViewModel Remix { get; }
     /// <summary>Projects on the Studio's first page, most recent first.</summary>
     public ObservableCollection<StudioProjectCard> Projects { get; } = [];
     /// <summary>The open project's versions on the current track, newest first.</summary>
@@ -239,6 +242,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     private void OnStudioRequested(object? sender, StudioRequest request)
     {
         if (IsBusy) { Context.Notify("The Studio is busy", "Wait for it to finish, then try again.", NoticeLevel.Warning); return; }
+        if (request.Remix) { StartRemix(request.PicturePath); return; }   // no shader lab needed
         _pendingRequest = request;
         if (_surface is not null) _ = RunPendingAsync();   // otherwise when the page attaches
     }
@@ -367,6 +371,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<StudioModeCard> ModeCards { get; } =
     [
+        new(StudioMode.Remix, "Bring a picture to life", "Start from a picture you love: Wavelit sharpens it to your screens, balances its light and adds the overlays that suit it.", "Runs on this PC. Free, no account.", Wpf.Ui.Controls.SymbolRegular.Wand24),
         new(StudioMode.Wallpaper, "Live wallpaper", "An animated scene written as a shader, for every monitor at once.", "Describe it, or let the AI surprise you.", Wpf.Ui.Controls.SymbolRegular.Sparkle24),
         new(StudioMode.Overlay, "Overlay", "Petals, snow, embers or anything else drifting over the wallpaper you already have.", "Build it from choices, no key needed, or describe it.", Wpf.Ui.Controls.SymbolRegular.Layer24),
         new(StudioMode.Both, "Wallpaper + overlay", "A live wallpaper and an overlay made to match it, kept together and used together.", "Start with the wallpaper, then add its overlay.", Wpf.Ui.Controls.SymbolRegular.LayerDiagonal24),
@@ -453,6 +458,9 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     public bool IsChoosing => Mode == StudioMode.Choose;
     public bool IsPicture => Mode == StudioMode.Picture;
+    public bool IsRemix => Mode == StudioMode.Remix;
+    /// <summary>The plain title (no project name box) for the picture paths.</summary>
+    public bool HasPlainTitle => Mode is StudioMode.Picture or StudioMode.Remix;
     public bool IsShaderTab => Mode is StudioMode.Wallpaper or StudioMode.Overlay;
     public bool IsWallpaperMode => Mode == StudioMode.Wallpaper;
     public bool IsOverlayMode => Mode == StudioMode.Overlay;
@@ -466,6 +474,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         StudioMode.Wallpaper => "Live wallpaper",
         StudioMode.Overlay => "Overlay",
         StudioMode.Picture => "Picture",
+        StudioMode.Remix => "Bring a picture to life",
         _ => "Studio",
     };
     public IReadOnlyList<string> Ideas => Kind == ShaderKind.Overlay ? MusicOn ? OverlayAudioIdeas : OverlayIdeas : MusicOn ? AudioIdeas : WallpaperIdeas;
@@ -566,7 +575,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
 
     private static readonly string[] ModeProperties =
     [
-        nameof(IsChoosing), nameof(IsPicture), nameof(IsShaderTab), nameof(IsWallpaperMode), nameof(IsOverlayMode), nameof(IsDesigning),
+        nameof(IsChoosing), nameof(IsPicture), nameof(IsRemix), nameof(HasPlainTitle), nameof(IsShaderTab), nameof(IsWallpaperMode), nameof(IsOverlayMode), nameof(IsDesigning),
         nameof(IsDescribing), nameof(IsAudioTab), nameof(Kind), nameof(ModeTitle), nameof(Ideas), nameof(Placeholder), nameof(ChatPrompt), nameof(RecipeSentence),
         nameof(CanMatchWallpaper),
     ];
@@ -578,6 +587,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         SyncRecipePrompt();
         Message = null;
         if (value == StudioMode.Picture) Picture.Activate();
+        if (value == StudioMode.Remix) Remix.Activate();
         if (IsDesigning) RequestDesign();
         else if (!_loadingEntry && IsShaderTab && Current is { } c && c.Kind != Kind) Current = null;   // a wallpaper result doesn't belong on the overlay path
         else _ = ShowCurrentAsync();
@@ -926,6 +936,13 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
             return;
         }
         Mode = mode;
+    }
+
+    /// <summary>Opens "Bring a picture to life" with a picture (Library card, Home, a drop).</summary>
+    public void StartRemix(string? path)
+    {
+        Choose(StudioMode.Remix);
+        if (path is not null) _ = Remix.LoadAsync(path);
     }
 
     [RelayCommand]

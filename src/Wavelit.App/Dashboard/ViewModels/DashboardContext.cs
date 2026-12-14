@@ -13,7 +13,8 @@ public sealed record TargetOption(string Label, string? MonitorId);
 public enum NoticeLevel { Info, Success, Warning, Error }
 
 /// <summary>What the Studio is asked to open: pasted shader code (<see cref="Code"/>), or a library item (<see cref="Item"/>).</summary>
-public sealed record StudioRequest(string? Title = null, string? Code = null, Wavelit.Core.Library.WallpaperItem? Item = null);
+/// <summary>Something for the Studio: pasted code, a library shader, or (<paramref name="Remix"/>) a picture to bring to life.</summary>
+public sealed record StudioRequest(string? Title = null, string? Code = null, Wavelit.Core.Library.WallpaperItem? Item = null, bool Remix = false, string? PicturePath = null);
 
 /// <summary>State shared by all dashboard pages: target display, wallpaper status and the notice banner.</summary>
 public sealed partial class DashboardContext : ObservableObject, IDisposable

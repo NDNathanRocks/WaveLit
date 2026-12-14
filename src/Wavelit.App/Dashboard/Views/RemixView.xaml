@@ -1,0 +1,186 @@
+<UserControl x:Class="Wavelit.App.Dashboard.Views.RemixView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:Wavelit.App.Dashboard.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:RemixViewModel}">
+    <UserControl.Resources>
+        <!-- An overlay to pick: its moving-picture thumbnail and name; the chosen one gets the accent ring. -->
+        <DataTemplate x:Key="OverlayPick" DataType="{x:Type vm:OverlayCard}">
+            <Button x:Name="Tile" Width="132" Margin="0,0,12,12" Cursor="Hand" ToolTip="{Binding Description}"
+                    AutomationProperties.Name="{Binding Name}" FocusVisualStyle="{StaticResource WlFocusVisual}"
+                    Command="{Binding DataContext.SelectOverlayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" CornerRadius="10" BorderThickness="2" BorderBrush="Transparent" Background="{DynamicResource WlRaisedBrush}">
+                            <StackPanel>
+                                <Border Height="74" CornerRadius="8,8,0,0" Background="{DynamicResource WlPlaceholderBrush}">
+                                    <Border CornerRadius="8,8,0,0">
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                        </Border.Background>
+                                    </Border>
+                                </Border>
+                                <TextBlock Text="{Binding Name}" Margin="10,7,8,8" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource WlStrokeStrongBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource WlAccentSoftBrush}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="0,8,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="32" />
+            <ColumnDefinition Width="360" />
+        </Grid.ColumnDefinitions>
+
+        <!-- The picture: a drop zone until there is one -->
+        <Border x:Name="Stage" CornerRadius="{StaticResource WlRadiusHero}" Background="{DynamicResource WlRaisedBrush}" BorderThickness="1"
+                BorderBrush="{DynamicResource WlStrokeBrush}" AllowDrop="True" DragOver="OnStageDragOver" DragLeave="OnStageDragLeave" Drop="OnStageDrop"
+                MinHeight="320" VerticalAlignment="Stretch">
+            <Grid>
+                <Border CornerRadius="15" Background="{DynamicResource WlHeroWashBrush}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+                <!-- Empty: invite a picture -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                    <Border Width="72" Height="72" CornerRadius="36" HorizontalAlignment="Center" Background="{DynamicResource WlBrandGradientBrush}">
+                        <ui:SymbolIcon Symbol="Wand24" FontSize="32" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Drop a picture you love" Margin="0,20,0,6" HorizontalAlignment="Center" FontFamily="{StaticResource WlDisplayFont}"
+                               FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Text="A photo, an artwork, a game screenshot. Wavelit sharpens it to your screens, balances its light and brings it to life with motion and an overlay that suits it." />
+                    <ui:Button Appearance="Primary" Content="Choose a picture" Icon="{ui:SymbolIcon FolderOpen24}" HorizontalAlignment="Center" Margin="0,24,0,0"
+                               Command="{Binding ChoosePictureCommand}" />
+                    <TextBlock Text="Everything happens on this PC. Your picture never leaves it." Style="{StaticResource Caption}" Margin="0,16,0,0"
+                               HorizontalAlignment="Center" Foreground="{DynamicResource WlMutedBrush}" />
+                </StackPanel>
+
+                <!-- The picture (after, or before while held) -->
+                <Border Margin="12" CornerRadius="10" Visibility="{Binding HasPicture, Converter={StaticResource BoolToVisibility}}">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding Shown}" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+                <!-- Working -->
+                <Border Margin="12" CornerRadius="10" Background="#99000000" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="320">
+                        <ui:ProgressRing IsIndeterminate="True" Width="40" Height="40" />
+                        <TextBlock Text="{Binding Stage}" Margin="0,16,0,10" HorizontalAlignment="Center" Foreground="White" FontWeight="SemiBold" />
+                        <ProgressBar Height="4" Maximum="100" Value="{Binding Progress}" />
+                    </StackPanel>
+                </Border>
+                <!-- Before / after, and the size it ended up -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28,0,0,28"
+                            Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
+                    <ToggleButton IsChecked="{Binding ShowOriginal}" Padding="12,6" Cursor="Hand" ToolTip="Hold the original up against the enhanced picture"
+                                  AutomationProperties.Name="Show the original">
+                        <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                                <Border x:Name="B" CornerRadius="8" Padding="{TemplateBinding Padding}" Background="#B3000000">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ImageMultiple20" FontSize="14" Foreground="White" />
+                                        <TextBlock x:Name="T" Text="Show original" Margin="8,0,0,0" Foreground="White" FontSize="12.5" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="B" Property="Background" Value="{DynamicResource WlAccentFillBrush}" />
+                                        <Setter TargetName="T" Property="Text" Value="Showing the original" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                    </ToggleButton>
+                    <Border Margin="10,0,0,0" CornerRadius="8" Padding="12,6" Background="#B3000000">
+                        <TextBlock Text="{Binding ResultInfo}" Foreground="White" FontSize="12.5" VerticalAlignment="Center" />
+                    </Border>
+                </StackPanel>
+                <Border x:Name="DropHint" Margin="12" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource WlAccentFillBrush}"
+                        Background="{DynamicResource WlAccentSoftBrush}" Visibility="Collapsed" IsHitTestVisible="False">
+                    <TextBlock Text="Drop to bring it to life" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Choices -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,24">
+                <Border Margin="0,0,0,16" Padding="14,12" CornerRadius="10" Background="#26E0A030" BorderBrush="#66E0A030" BorderThickness="1"
+                        Visibility="{Binding Message, Converter={StaticResource NotEmptyToVisibility}}">
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Border>
+
+                <TextBlock Text="1 · ENHANCE" Style="{StaticResource Eyebrow}" />
+                <Border Style="{StaticResource Surface}" Padding="16,14">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Enhance}" VerticalAlignment="Center" IsEnabled="{Binding IsLive, Converter={StaticResource InverseBool}}"
+                                         AutomationProperties.Name="Enhance the picture" />
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="Sharpen and balance" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                       Text="AI sharpening (Real-ESRGAN) up to your screens' full size, with gentle light and colour balance." />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <TextBlock Text="2 · MOTION" Style="{StaticResource Eyebrow}" Margin="0,24,0,10" />
+                <ListBox ItemsSource="{Binding Motions}" SelectedItem="{Binding SelectedMotion}" Style="{StaticResource ChipRow}" AutomationProperties.Name="Motion" />
+
+                <TextBlock Text="3 · OVERLAY" Style="{StaticResource Eyebrow}" Margin="0,22,0,4" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12" Text="Suggested for this picture's colours and light. It moves on your desktop."
+                           Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding Suggested}" ItemTemplate="{StaticResource OverlayPick}" Focusable="False" AutomationProperties.Name="Suggested overlays">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ToggleButton x:Name="MoreToggle" HorizontalAlignment="Left" Cursor="Hand" Margin="0,0,0,8" AutomationProperties.Name="Show all overlays"
+                              Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}" FocusVisualStyle="{StaticResource WlFocusVisual}">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <StackPanel Orientation="Horizontal" Background="Transparent">
+                                <TextBlock x:Name="T" Text="Show all overlays" Foreground="{DynamicResource WlAccentTextBrush}" FontWeight="SemiBold" />
+                                <ui:SymbolIcon x:Name="C" Symbol="ChevronDown20" Margin="6,1,0,0" FontSize="12" Foreground="{DynamicResource WlAccentTextBrush}" />
+                            </StackPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="T" Property="Text" Value="Show fewer" />
+                                    <Setter TargetName="C" Property="Symbol" Value="ChevronUp20" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <ItemsControl ItemsSource="{Binding AllOverlays}" ItemTemplate="{StaticResource OverlayPick}" Focusable="False" AutomationProperties.Name="More overlays"
+                              Visibility="{Binding IsChecked, ElementName=MoreToggle, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <TextBlock Text="4 · USE IT" Style="{StaticResource Eyebrow}" Margin="0,24,0,10" />
+                <ui:TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Name it" MaxLength="40" AutomationProperties.Name="Name"
+                            IsEnabled="{Binding IsLive, Converter={StaticResource InverseBool}}" />
+                <ui:Button Appearance="Primary" Margin="0,12,0,0" HorizontalAlignment="Stretch" MinHeight="44" FontSize="15"
+                           Content="{Binding UseLabel}" Icon="{ui:SymbolIcon Desktop24}" Command="{Binding UseCommand}" />
+                <ui:Button Margin="0,12,0,0" HorizontalAlignment="Stretch" Content="Start over with another picture" Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
+                           Command="{Binding StartOverCommand}" Visibility="{Binding HasPicture, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Foreground="{DynamicResource WlMutedBrush}"
+                           Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}"
+                           Text="Change the motion or overlay above and your desktop follows. It's in your Library under Made by you." />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

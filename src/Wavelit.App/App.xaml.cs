@@ -215,6 +215,7 @@ public partial class App : Application
                 new DiscoverViewModel(ctx, sp.GetServices<IWallpaperSource>(), sp.GetRequiredService<CreateService>()),
                 new StudioViewModel(ctx,
                     new CreateViewModel(ctx, sp.GetRequiredService<CreateService>(), new LocalAiViewModel(localAi, paths), sp.GetRequiredService<SecretStore>()),
+                    new RemixViewModel(ctx, sp.GetRequiredService<CreateService>()),
                     sp.GetRequiredService<ShaderStudioServices>()),
                 new LibraryViewModel(ctx, wallpapers, sp.GetRequiredService<AppPaths>()),
                 new DisplaysViewModel(ctx, wallpapers),

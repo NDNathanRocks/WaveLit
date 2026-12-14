@@ -67,6 +67,15 @@ public sealed class LibraryActions(
         return item is null ? null : library.Upsert(item);
     }
 
+    /// <summary>The picture file behind an image item (your file, a creation or a cached download), or null.</summary>
+    public string? PictureFile(WallpaperItem item)
+    {
+        if (item.Kind != WallpaperKind.Image || item.FilePath is null) return null;
+        if (item.IsLocalFile) return File.Exists(item.FilePath) ? item.FilePath : null;
+        if (item.IsCachedMedia) { string p = cache.PathFor(item.FilePath); return File.Exists(p) ? p : null; }
+        return null;
+    }
+
     public void Remove(WallpaperItem item)
     {
         if (item.IsBuiltIn) return;

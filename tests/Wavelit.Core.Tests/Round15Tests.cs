@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using Wavelit.Core.Create;
 using Wavelit.Core.Library;
+using Wavelit.Core.Storage;
 using Wavelit.Core.Sharing;
 
 namespace Wavelit.Core.Tests;
@@ -47,4 +49,55 @@ public class Round15Tests
     [Fact]
     public void The_retired_source_is_listed()
         => Assert.Contains("shadertoy", WallpaperSources.RetiredSources);
+
+    private static byte[] Solid(int w, int h, byte r, byte g, byte b)
+    {
+        var px = new byte[w * h * 3];
+        for (int i = 0; i < w * h; i++) { px[i * 3] = r; px[i * 3 + 1] = g; px[i * 3 + 2] = b; }
+        return px;
+    }
+
+    [Fact]
+    public void Picture_traits_read_light_and_colour()
+    {
+        var night = PictureLook.Analyze(Solid(64, 36, 10, 14, 40), 64, 36);
+        Assert.True(night.IsNight);
+        var pink = PictureLook.Analyze(Solid(64, 36, 240, 140, 200), 64, 36);
+        Assert.True(pink.Pink > 0.3, $"pink {pink.Pink}");
+        var grey = PictureLook.Analyze(Solid(64, 36, 128, 128, 128), 64, 36);
+        Assert.True(grey.IsMuted);
+    }
+
+    [Fact]
+    public void Suggestions_suit_the_picture_and_are_real_overlays()
+    {
+        Assert.Equal("petals", PictureLook.SuggestOverlays(PictureLook.Analyze(Solid(32, 18, 240, 140, 200), 32, 18))[0]);
+        Assert.Equal("embers", PictureLook.SuggestOverlays(PictureLook.Analyze(Solid(32, 18, 200, 70, 20), 32, 18))[0]);
+        var nightBlue = PictureLook.SuggestOverlays(PictureLook.Analyze(Solid(32, 18, 12, 20, 60), 32, 18));
+        Assert.Contains(nightBlue, id => id is "stardust" or "constellation" or "snowfall");
+        foreach (var (r, g, b) in new (byte, byte, byte)[] { (0, 0, 0), (255, 255, 255), (30, 160, 60), (240, 220, 90), (90, 40, 160), (128, 128, 128) })
+        {
+            var ids = PictureLook.SuggestOverlays(PictureLook.Analyze(Solid(16, 9, r, g, b), 16, 9));
+            Assert.Equal(3, ids.Distinct().Count());
+            Assert.All(ids, id => Assert.Contains(id, InteractiveSettings.Styles));
+        }
+    }
+
+    [Fact]
+    public void Auto_tone_lifts_a_flat_picture_and_leaves_a_full_range_one_alone()
+    {
+        int w = 64, h = 4;
+        var flat = new byte[w * h * 3];
+        for (int i = 0; i < w * h; i++) { byte v = (byte)(90 + i % 64); flat[i * 3] = flat[i * 3 + 1] = flat[i * 3 + 2] = v; }
+        double meanBefore = flat.Average(v => (double)v);
+        PictureLook.AutoTone(flat, w, h);
+        Assert.True(flat.Max() - flat.Min() >= 63 * 1.4, $"range {flat.Min()}..{flat.Max()}");
+        Assert.InRange(flat.Average(v => (double)v), meanBefore - 4, meanBefore + 4);
+
+        var full = new byte[256 * 3];
+        for (int i = 0; i < 256; i++) full[i * 3] = full[i * 3 + 1] = full[i * 3 + 2] = (byte)i;
+        var before = (byte[])full.Clone();
+        PictureLook.AutoTone(full, 256, 1);
+        Assert.True(full.Zip(before).Max(p => Math.Abs(p.First - p.Second)) <= 2);
+    }
 }

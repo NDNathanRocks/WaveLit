@@ -171,8 +171,8 @@
                 <ui:Button DockPanel.Dock="Left" Icon="{ui:SymbolIcon ArrowLeft24}" Content="Studio" Appearance="Secondary" Command="{Binding BackCommand}"
                            ToolTip="Back to your projects" AutomationProperties.Name="Back to Studio" VerticalAlignment="Center" />
                 <!-- Picture keeps a plain title; shader paths are projects with a name you can edit -->
-                <TextBlock DockPanel.Dock="Left" Text="{Binding ModeTitle}" Style="{StaticResource PageTitle}" Margin="14,0,0,0" VerticalAlignment="Center"
-                           Visibility="{Binding IsPicture, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock DockPanel.Dock="Left" Text="{Binding ModeTitle}" Style="{StaticResource PageTitle}" Margin="16,0,0,0" VerticalAlignment="Center"
+                           Visibility="{Binding HasPlainTitle, Converter={StaticResource BoolToVisibility}}" />
                 <ui:TextBox x:Name="ProjectNameBox" DockPanel.Dock="Left" Width="260" Margin="14,0,0,0" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"
                             MaxLength="40" PlaceholderText="Name your project" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"
                             ToolTip="The project's name. What you add to your Library or Overlays carries it." AutomationProperties.Name="Project name"
@@ -242,6 +242,10 @@
                            Text="Everything here is checked on your own graphics card before you see it. AI paths need your own key or a free account, or you can copy a prompt into any chat AI; the Overlay Designer and pictures with Quick try need nothing at all." />
             </StackPanel>
         </ScrollViewer>
+
+        <!-- Bring a picture to life -->
+        <ContentControl Grid.Row="1" Content="{Binding Remix}" Focusable="False"
+                        Visibility="{Binding IsRemix, Converter={StaticResource BoolToVisibility}}" />
 
         <!-- Picture: the image generators -->
         <ContentControl Grid.Row="1" Content="{Binding Picture}" Focusable="False"
