@@ -33,7 +33,7 @@
                                 <Setter TargetName="Card" Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -62,7 +62,7 @@
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -71,7 +71,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,20,28,18">
+    <Grid Margin="40,32,40,24" MaxWidth="1680">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -84,10 +84,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel>
+            <StackPanel Margin="0,0,0,24">
                 <TextBlock Text="Widgets" Style="{StaticResource PageTitle}" />
                 <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
-                           Text="A clock, a to-do list, a focus timer, the weather and what's playing, drawn right on the wallpaper under your icons. Add what you like, or a ready-made set, then drag things where you want them. Tick off to-dos and start the timer straight from the desktop." />
+                           Text="Clocks, to-dos, a focus timer, weather and music, drawn right on your wallpaper under the icons. Drag them where you want them; tick off to-dos and start the timer straight from the desktop." />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="20,6,0,0">
                 <TextBlock Text="Widgets on the desktop" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="SemiBold" />
@@ -139,14 +139,14 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:WidgetKindCard}">
-                                            <Button Style="{StaticResource PictureTile}" Margin="0,0,8,8" ToolTip="{Binding Blurb}" AutomationProperties.Name="{Binding Name}"
+                                            <Button Style="{StaticResource PictureTile}" Margin="{StaticResource WlButtonGap}" ToolTip="{Binding Blurb}" AutomationProperties.Name="{Binding Name}"
                                                     Command="{Binding DataContext.AddWidgetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                                                 <StackPanel>
                                                     <Border Height="82" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
                                                         <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                                                     </Border>
                                                     <StackPanel Orientation="Horizontal" Margin="10,8,8,2">
-                                                        <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                        <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" Foreground="{DynamicResource WlAccentTextBrush}" />
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="7,0,0,0" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding Blurb}" Style="{StaticResource Caption}" Margin="10,0,8,9" TextTrimming="CharacterEllipsis" />
@@ -163,7 +163,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:SetCard}">
-                                            <Button Style="{StaticResource PictureTile}" Margin="0,0,8,8" ToolTip="{Binding Blurb}" AutomationProperties.Name="{Binding Name}"
+                                            <Button Style="{StaticResource PictureTile}" Margin="{StaticResource WlButtonGap}" ToolTip="{Binding Blurb}" AutomationProperties.Name="{Binding Name}"
                                                     Command="{Binding DataContext.ApplySetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                                                 <StackPanel>
                                                     <Border Height="96" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
@@ -219,7 +219,7 @@
                                 <Grid Width="96" Height="72" HorizontalAlignment="Center">
                                     <Border CornerRadius="10" Background="{DynamicResource WlPlaceholderBrush}" />
                                     <Border Width="40" Height="22" CornerRadius="5" Margin="10,10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                            Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.85" />
+                                            Background="{DynamicResource WlAccentFillBrush}" Opacity="0.85" />
                                     <Border Width="30" Height="30" CornerRadius="6" Margin="0,0,10,10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                             Background="{DynamicResource ControlStrokeColorSecondaryBrush}" />
                                     <ui:SymbolIcon Symbol="Add24" FontSize="22" Foreground="{DynamicResource TextFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -244,7 +244,7 @@
 
                             <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel Orientation="Horizontal" Margin="0,16,0,2">
-                                    <ui:SymbolIcon Symbol="Edit24" FontSize="15" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <ui:SymbolIcon Symbol="Edit24" FontSize="15" Foreground="{DynamicResource WlAccentTextBrush}" />
                                     <TextBlock Text="Content" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" />
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding SelHasText, Converter={StaticResource BoolToVisibility}}">
@@ -259,7 +259,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:ClockTypeCard}">
-                                                <Button Style="{StaticResource PictureTile}" Margin="0,0,6,0" Tag="{Binding IsCurrent}" AutomationProperties.Name="{Binding Name}"
+                                                <Button Style="{StaticResource PictureTile}" Margin="0,0,12,0" Tag="{Binding IsCurrent}" AutomationProperties.Name="{Binding Name}"
                                                         Command="{Binding DataContext.SetClockTypeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                                                     <StackPanel>
                                                         <Border Height="52" CornerRadius="9,9,0,0" ClipToBounds="True" Background="{DynamicResource WlPlaceholderBrush}">
@@ -336,7 +336,7 @@
                                                 <KeyBinding Key="Enter" Command="{Binding SearchPlaceCommand}" />
                                             </ui:TextBox.InputBindings>
                                         </ui:TextBox>
-                                        <ui:Button Grid.Column="1" Margin="6,0,0,0" Icon="{ui:SymbolIcon Search24}" Command="{Binding SearchPlaceCommand}" AutomationProperties.Name="Search" />
+                                        <ui:Button Grid.Column="1" Margin="12,0,0,0" Icon="{ui:SymbolIcon Search24}" Command="{Binding SearchPlaceCommand}" AutomationProperties.Name="Search" />
                                     </Grid>
                                     <TextBlock Text="{Binding PlaceStatus}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                                Visibility="{Binding PlaceStatus, Converter={StaticResource NotEmptyToVisibility}}" />
@@ -355,7 +355,7 @@
                                 </StackPanel>
 
 <StackPanel Orientation="Horizontal" Margin="0,16,0,2">
-                                    <ui:SymbolIcon Symbol="PaintBrush24" FontSize="15" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <ui:SymbolIcon Symbol="PaintBrush24" FontSize="15" Foreground="{DynamicResource WlAccentTextBrush}" />
                                     <TextBlock Text="Look" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" />
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding SelHasFont, Converter={StaticResource BoolToVisibility}}">
@@ -394,7 +394,7 @@
                                                         <Border x:Name="Dot" CornerRadius="13" Background="{Binding Brush}" BorderThickness="2" BorderBrush="#33FFFFFF" />
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="Dot" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                                <Setter TargetName="Dot" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
@@ -440,7 +440,7 @@
                                 </Grid>
 
 <StackPanel Orientation="Horizontal" Margin="0,16,0,2">
-                                    <ui:SymbolIcon Symbol="ArrowMove24" FontSize="15" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <ui:SymbolIcon Symbol="ArrowMove24" FontSize="15" Foreground="{DynamicResource WlAccentTextBrush}" />
                                     <TextBlock Text="Position" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" />
                                 </StackPanel>
                                 <Grid Margin="0,6,0,0">
@@ -465,11 +465,11 @@
                                                             </Border>
                                                             <ControlTemplate.Triggers>
                                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                                    <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                                                                 </Trigger>
                                                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                                    <Setter TargetName="Cell" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                                                    <Setter TargetName="Dot" Property="Background" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                                                    <Setter TargetName="Cell" Property="Background" Value="{DynamicResource WlAccentFillBrush}" />
+                                                                    <Setter TargetName="Dot" Property="Background" Value="{DynamicResource WlOnAccentBrush}" />
                                                                     <Setter TargetName="Dot" Property="Opacity" Value="1" />
                                                                 </DataTrigger>
                                                             </ControlTemplate.Triggers>
@@ -556,7 +556,7 @@
                                 <CheckBox Margin="0,4,0,0" Content="Solid while a window is maximized" IsChecked="{Binding SolidWhenMaximized}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                     <ui:Button Content="Start TranslucentTB" Icon="{ui:SymbolIcon Play24}" Command="{Binding StartTranslucentTbCommand}"
-                                               Visibility="{Binding TtbStopped, Converter={StaticResource BoolToVisibility}}" Margin="0,0,8,0" />
+                                               Visibility="{Binding TtbStopped, Converter={StaticResource BoolToVisibility}}" Margin="0,0,12,0" />
                                     <ui:Button Content="Undo my changes" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding RestoreTranslucentTbCommand}"
                                                Visibility="{Binding TtbHasBackup, Converter={StaticResource BoolToVisibility}}"
                                                ToolTip="Put TranslucentTB's own settings back as they were" />

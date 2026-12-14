@@ -24,9 +24,9 @@
                                 <Setter TargetName="B" Property="Background" Value="{DynamicResource WlStrongHoverFillBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="B" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="B" Property="Background" Value="{DynamicResource WlAccentFillBrush}" />
                                 <Setter TargetName="B" Property="BorderBrush" Value="Transparent" />
-                                <Setter TargetName="T" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                <Setter TargetName="T" Property="Foreground" Value="{DynamicResource WlOnAccentBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -36,10 +36,10 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="32,24,24,80" MaxWidth="1100" HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource WlPagePadding}" MaxWidth="{StaticResource WlPageMaxWidth}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                    <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Content="Open a setup" Margin="0,0,8,0" Command="{Binding Setups.ImportCommand}" />
+                    <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Content="Open a setup" Margin="0,0,12,0" Command="{Binding Setups.ImportCommand}" />
                     <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Share24}" Content="Share yours" Command="{Binding ShareCommand}"
                                ToolTip="Saves your setup as a file and opens the form to share it with everyone" />
                 </StackPanel>
@@ -74,7 +74,7 @@
             <Border Style="{StaticResource Surface}" Margin="0,16,16,0" MaxWidth="940" HorizontalAlignment="Left">
                 <DockPanel>
                     <ui:SymbolIcon Symbol="PeopleCommunity24" FontSize="28" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,16,0"
-                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                   Foreground="{DynamicResource WlAccentTextBrush}" />
                     <StackPanel>
                         <TextBlock Text="Get your setup featured" FontWeight="SemiBold" FontSize="15" />
                         <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"

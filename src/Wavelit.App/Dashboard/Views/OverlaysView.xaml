@@ -44,7 +44,7 @@
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Thumb" Property="Hover" Value="True" />
@@ -60,7 +60,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,20,28,80" MaxWidth="1000" HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource WlPagePadding}" MaxWidth="{StaticResource WlPageMaxWidth}">
             <TextBlock Text="Overlays" Style="{StaticResource PageTitle}" />
             <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
                        Text="A subtle layer over any wallpaper. Point at a card to see it move, then pick one: it applies instantly and only runs while the wallpaper is visible. Make your own in the Studio." />
@@ -135,7 +135,7 @@
 
             <StackPanel Visibility="{Binding HasOverlay, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="Fine-tune" Style="{StaticResource SectionHeader}" />
-                <ui:CardControl Icon="{ui:SymbolIcon Sparkle24}" Margin="0,0,0,4">
+                <ui:CardControl Icon="{ui:SymbolIcon Sparkle24}" Margin="0,0,0,8">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <TextBlock Text="Amount" FontWeight="SemiBold" />
@@ -145,7 +145,7 @@
                     <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                             Value="{Binding Amount, Delay=200}" AutomationProperties.Name="Amount" />
                 </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}" Margin="0,0,0,4">
+                <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}" Margin="0,0,0,8">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <TextBlock Text="Move with the music" FontWeight="SemiBold" />
@@ -157,28 +157,28 @@
                 </ui:CardControl>
                 <Expander Margin="0,16,0,0" Style="{StaticResource AdvancedExpander}" Header="Advanced" AutomationProperties.Name="Advanced overlay settings">
                     <StackPanel>
-                    <ui:CardControl Icon="{ui:SymbolIcon ResizeLarge24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon ResizeLarge24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <TextBlock Text="Size" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </ui:CardControl.Header>
                         <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                                 Value="{Binding Size, Delay=200}" AutomationProperties.Name="Size" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <TextBlock Text="Speed" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </ui:CardControl.Header>
                         <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                                 Value="{Binding Speed, Delay=200}" AutomationProperties.Name="Speed" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <TextBlock Text="Opacity" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </ui:CardControl.Header>
                         <Slider Width="220" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                                 Value="{Binding Opacity, Delay=200}" AutomationProperties.Name="Opacity" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon Color24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon Color24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Colour" FontWeight="SemiBold" />
@@ -188,7 +188,7 @@
                         <ComboBox Width="220" ItemsSource="{Binding Colors}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedColor}" AutomationProperties.Name="Colour" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon CursorHover24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon CursorHover24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Cursor response" FontWeight="SemiBold" />
@@ -198,7 +198,7 @@
                         <ComboBox Width="220" ItemsSource="{Binding Responses}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedResponse}" AutomationProperties.Name="Cursor response" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon CursorClick24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon CursorClick24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Click bursts" FontWeight="SemiBold" />

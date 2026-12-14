@@ -7,12 +7,12 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,20,28,80" MaxWidth="900" HorizontalAlignment="Stretch">
+        <StackPanel Margin="{StaticResource WlPagePadding}" MaxWidth="1040">
             <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
             <TextBlock Text="Changes apply instantly." Style="{StaticResource PageSubtitle}" />
 
             <TextBlock Text="General" Style="{StaticResource SectionHeader}" />
-            <ui:CardControl Icon="{ui:SymbolIcon DarkTheme24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon DarkTheme24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Appearance" FontWeight="SemiBold" />
@@ -22,7 +22,7 @@
                 <ComboBox MinWidth="200" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding SelectedTheme}" DisplayMemberPath="Label" AutomationProperties.Name="Appearance"
                           PreviewKeyDown="OnThemeComboKeyDown" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Rocket24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Start with Windows" FontWeight="SemiBold" />
@@ -33,7 +33,7 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Start with Windows" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Options24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Options24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Preset" FontWeight="SemiBold" />
@@ -43,7 +43,7 @@
                 </ui:CardControl.Header>
                 <ComboBox MinWidth="300" ItemsSource="{Binding PresetChoices}" SelectedItem="{Binding SelectedPreset}" DisplayMemberPath="Label" AutomationProperties.Name="Quality preset" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Play sound" FontWeight="SemiBold" />
@@ -58,7 +58,7 @@
             </ui:CardControl>
 
             <TextBlock Text="Performance &amp; battery" Style="{StaticResource SectionHeader}" />
-            <ui:CardControl Icon="{ui:SymbolIcon Games24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Games24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Pause when a game or fullscreen app is running" FontWeight="SemiBold" />
@@ -67,7 +67,7 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding PauseOnFullscreen}" AutomationProperties.Name="Pause for fullscreen apps" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Desktop24}" Margin="0,0,0,4" IsEnabled="{Binding PauseOnFullscreen}">
+            <ui:CardControl Icon="{ui:SymbolIcon Desktop24}" Margin="0,0,0,8" IsEnabled="{Binding PauseOnFullscreen}">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="…on every display" FontWeight="SemiBold" />
@@ -76,7 +76,7 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding PauseAllDisplaysOnFullscreen}" AutomationProperties.Name="Pause on every display" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon ArrowMaximize24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon ArrowMaximize24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Pause behind maximized windows" FontWeight="SemiBold" />
@@ -85,7 +85,7 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding PauseOnMaximized}" AutomationProperties.Name="Pause behind maximized windows" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Battery024}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Battery024}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Pause on battery" FontWeight="SemiBold" />
@@ -94,7 +94,7 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding PauseOnBattery}" AutomationProperties.Name="Pause on battery" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon BatterySaver24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon BatterySaver24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Pause when battery saver is on" FontWeight="SemiBold" />
@@ -103,7 +103,7 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding PauseOnBatterySaver}" AutomationProperties.Name="Pause with battery saver" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Laptop24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Laptop24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Pause during Remote Desktop" FontWeight="SemiBold" />
@@ -114,7 +114,7 @@
             </ui:CardControl>
 
             <TextBlock Text="Follows the sun" Style="{StaticResource SectionHeader}" />
-            <ui:CardExpander Icon="{ui:SymbolIcon WeatherSunny24}" IsExpanded="{Binding DayNightEnabled, Mode=OneTime}" Margin="0,0,0,4">
+            <ui:CardExpander Icon="{ui:SymbolIcon WeatherSunny24}" IsExpanded="{Binding DayNightEnabled, Mode=OneTime}" Margin="0,0,0,8">
                 <ui:CardExpander.Header>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -152,7 +152,7 @@
             </ui:CardExpander>
 
             <TextBlock Text="Music" Style="{StaticResource SectionHeader}" />
-            <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon MusicNote224}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Visualizers listen to your music" FontWeight="SemiBold" />
@@ -162,7 +162,7 @@
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch IsChecked="{Binding AudioEnabled}" AutomationProperties.Name="Visualizers listen to your music" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Eye24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Reduce flashing" FontWeight="SemiBold" />
@@ -176,7 +176,7 @@
                       AutomationProperties.Name="Advanced settings">
                 <StackPanel Margin="0,4,0,0">
                     <TextBlock Text="Motion and quality" Style="{StaticResource SectionHeader}" Margin="0,4,0,8" />
-                    <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon TopSpeed24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Motion" FontWeight="SemiBold" />
@@ -185,7 +185,7 @@
                         </ui:CardControl.Header>
                         <ComboBox MinWidth="300" ItemsSource="{Binding FpsChoices}" SelectedItem="{Binding SelectedFps}" DisplayMemberPath="Label" AutomationProperties.Name="Motion quality" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon Image24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon Image24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Shader resolution" FontWeight="SemiBold" />
@@ -194,7 +194,7 @@
                         </ui:CardControl.Header>
                         <ComboBox MinWidth="200" ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding SelectedScale}" DisplayMemberPath="Label" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon Video24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon Video24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Video scaling" FontWeight="SemiBold" />
@@ -203,7 +203,7 @@
                         </ui:CardControl.Header>
                         <ComboBox MinWidth="200" ItemsSource="{Binding ScalingChoices}" SelectedItem="{Binding SelectedScaling}" DisplayMemberPath="Label" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Seamless loop" FontWeight="SemiBold" />
@@ -212,7 +212,7 @@
                         </ui:CardControl.Header>
                         <ui:ToggleSwitch IsChecked="{Binding SmoothLoop}" AutomationProperties.Name="Seamless loop" />
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon Speaker224}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Sensitivity" FontWeight="SemiBold" />
@@ -224,7 +224,7 @@
                     <TextBlock Text="Online libraries (optional, free)" Style="{StaticResource SectionHeader}" />
                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="Wallhaven wallpapers, NASA videos and Openverse images work without any key. These free keys add more." />
-                    <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="True" Margin="0,0,0,4">
+                    <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="True" Margin="0,0,0,8">
                         <ui:CardExpander.Header>
                             <StackPanel>
                                 <TextBlock Text="Pixabay videos (recommended)" FontWeight="SemiBold" />
@@ -246,14 +246,14 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:PasswordBox Password="{Binding PixabayKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 PlaceholderText="Pixabay API key" AutomationProperties.Name="Pixabay API key" />
-                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" Content="Save &amp; test"
                                            Command="{Binding SavePixabayKeyCommand}" />
                             </Grid>
                             <TextBlock Margin="0,6,0,0" Text="{Binding PixabayStatus}" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </ui:CardExpander>
 
-                    <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="False" Margin="0,0,0,4">
+                    <ui:CardExpander Icon="{ui:SymbolIcon Video24}" IsExpanded="False" Margin="0,0,0,8">
                         <ui:CardExpander.Header>
                             <StackPanel>
                                 <TextBlock Text="Pexels videos" FontWeight="SemiBold" />
@@ -273,7 +273,7 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:PasswordBox Password="{Binding PexelsKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 PlaceholderText="Pexels API key" AutomationProperties.Name="Pexels API key" />
-                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" Content="Save &amp; test"
                                            Command="{Binding SavePexelsKeyCommand}" />
                             </Grid>
                             <TextBlock Margin="0,6,0,0" Text="{Binding PexelsStatus}" Style="{StaticResource Caption}" />
@@ -281,7 +281,7 @@
                     </ui:CardExpander>
 
                     <TextBlock Text="Studio (AI wallpapers)" Style="{StaticResource SectionHeader}" />
-                    <ui:CardExpander Icon="{ui:SymbolIcon Code24}" IsExpanded="False" Margin="0,0,0,4">
+                    <ui:CardExpander Icon="{ui:SymbolIcon Code24}" IsExpanded="False" Margin="0,0,0,8">
                         <ui:CardExpander.Header>
                             <StackPanel>
                                 <TextBlock Text="Claude for live wallpapers and overlays (optional)" FontWeight="SemiBold" />
@@ -303,7 +303,7 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:PasswordBox Password="{Binding AnthropicKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 PlaceholderText="sk-ant-…" AutomationProperties.Name="Anthropic API key" />
-                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" Content="Save &amp; test"
                                            Command="{Binding SaveAnthropicKeyCommand}" />
                             </Grid>
                             <TextBlock Margin="0,6,0,10" Text="{Binding AnthropicStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
@@ -315,7 +315,7 @@
                         </StackPanel>
                     </ui:CardExpander>
                     <ContentControl Content="{Binding LocalAi}" Focusable="False" Margin="0,0,0,4" />
-                    <ui:CardExpander Icon="{ui:SymbolIcon Cloud24}" IsExpanded="False" Margin="0,0,0,4">
+                    <ui:CardExpander Icon="{ui:SymbolIcon Cloud24}" IsExpanded="False" Margin="0,0,0,8">
                         <ui:CardExpander.Header>
                             <StackPanel>
                                 <TextBlock Text="Cloudflare Workers AI (optional)" FontWeight="SemiBold" />
@@ -339,7 +339,7 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:PasswordBox Password="{Binding CloudflareToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 PlaceholderText="API token" AutomationProperties.Name="Cloudflare API token" />
-                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
+                                <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" Content="Save &amp; test"
                                            Command="{Binding SaveCloudflareCommand}" />
                             </Grid>
                             <TextBlock Margin="0,6,0,0" Text="{Binding CloudflareStatus}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
@@ -347,7 +347,7 @@
                     </ui:CardExpander>
 
                     <TextBlock Text="Storage and diagnostics" Style="{StaticResource SectionHeader}" />
-                    <ui:CardControl Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Download cache" FontWeight="SemiBold" />
@@ -357,10 +357,10 @@
                         <StackPanel Orientation="Horizontal">
                             <ComboBox MinWidth="110" ItemsSource="{Binding CacheChoices}" SelectedItem="{Binding SelectedCache}" DisplayMemberPath="Label"
                                       AutomationProperties.Name="Cache size limit" />
-                            <ui:Button Margin="8,0,0,0" Content="Clear" Icon="{ui:SymbolIcon Broom24}" Command="{Binding ClearCacheCommand}" />
+                            <ui:Button Margin="12,0,0,0" Content="Clear" Icon="{ui:SymbolIcon Broom24}" Command="{Binding ClearCacheCommand}" />
                         </StackPanel>
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon DocumentFolder24}" Margin="0,0,0,4">
+                    <ui:CardControl Icon="{ui:SymbolIcon DocumentFolder24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Logs" FontWeight="SemiBold" />

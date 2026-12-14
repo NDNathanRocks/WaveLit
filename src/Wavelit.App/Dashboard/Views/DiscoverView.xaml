@@ -6,7 +6,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:DiscoverViewModel}">
-    <Grid Margin="28,20,20,0">
+    <Grid Margin="40,32,24,0" MaxWidth="1680">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -38,8 +38,8 @@
             </ui:TextBox>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0">
                 <ToggleButton Content="Videos" IsChecked="{Binding IncludeVideos}" Padding="14,6" />
-                <ToggleButton Content="Images" IsChecked="{Binding IncludeImages}" Padding="14,6" Margin="6,0,0,0" />
-                <ToggleButton Content="Shaders" IsChecked="{Binding IncludeShaders}" Padding="14,6" Margin="6,0,0,0" />
+                <ToggleButton Content="Images" IsChecked="{Binding IncludeImages}" Padding="14,6" Margin="12,0,0,0" />
+                <ToggleButton Content="Shaders" IsChecked="{Binding IncludeShaders}" Padding="14,6" Margin="12,0,0,0" />
                 <ToggleButton IsChecked="{Binding FitOnly}" Padding="12,6" Margin="12,0,0,0"
                               ToolTip="Only show videos and images shaped like your screens"
                               AutomationProperties.Name="Fits my screens">

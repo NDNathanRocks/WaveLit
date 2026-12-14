@@ -83,6 +83,11 @@ public sealed class ThemeService : IDisposable
         r["TextOnAccentFillColorSelectedText"] = onAccent;
         r["TextOnAccentFillColorPrimaryBrush"] = Frozen(onAccent);
         r["TextOnAccentFillColorSecondaryBrush"] = Frozen(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF));
+        // WPF-UI's theme builds these from the text colour with StaticResource, so they keep its black unless replaced.
+        foreach (var key in new[] { "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed",
+                     "CheckBoxCheckGlyphForeground", "RadioButtonCheckGlyphFill", "ToggleSwitchKnobFillOn",
+                     "ToggleSwitchKnobFillOnPointerOver", "ToggleSwitchKnobFillOnPressed" })
+            r[key] = Frozen(onAccent);
         r["AccentFillColorSecondaryBrush"] = Frozen(hover);
         r["AccentFillColorTertiaryBrush"] = Frozen(pressed);
         var text = C("WlAccentTextColor");

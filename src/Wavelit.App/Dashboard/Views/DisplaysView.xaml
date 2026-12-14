@@ -7,7 +7,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:DisplaysViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,20,28,80" MaxWidth="900" HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource WlPagePadding}" MaxWidth="1040">
             <TextBlock Text="Displays" Style="{StaticResource PageTitle}" />
             <TextBlock Text="Choose how wallpapers are arranged across your screens." Style="{StaticResource PageSubtitle}" />
 
@@ -52,7 +52,7 @@
                        Text="Click a display to pick its wallpaper. Arrangement matches Windows display settings." />
 
             <TextBlock Text="Arrangement" Style="{StaticResource SectionHeader}" />
-            <ui:CardControl Icon="{ui:SymbolIcon ArrowMaximize24}" Margin="0,0,0,4" IsEnabled="{Binding HasMultipleDisplays}">
+            <ui:CardControl Icon="{ui:SymbolIcon ArrowMaximize24}" Margin="0,0,0,8" IsEnabled="{Binding HasMultipleDisplays}">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Extend across displays" FontWeight="SemiBold" />
@@ -62,7 +62,7 @@
                 <RadioButton GroupName="Layout" IsChecked="{Binding IsSpan}" AutomationProperties.Name="Extend across displays" />
             </ui:CardControl>
             <StackPanel Margin="40,2,0,8" Visibility="{Binding IsSpan, Converter={StaticResource BoolToVisibility}}">
-                <ui:CardControl Icon="{ui:SymbolIcon Ruler24}" Margin="0,0,0,4" IsEnabled="{Binding HasMultipleDisplays}">
+                <ui:CardControl Icon="{ui:SymbolIcon Ruler24}" Margin="0,0,0,8" IsEnabled="{Binding HasMultipleDisplays}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <TextBlock Text="Match physical screen sizes" FontWeight="SemiBold" />
@@ -73,7 +73,7 @@
                     </ui:CardControl.Header>
                     <ui:ToggleSwitch IsChecked="{Binding MatchPhysicalSize}" AutomationProperties.Name="Match physical screen sizes" />
                 </ui:CardControl>
-                <ui:CardControl Icon="{ui:SymbolIcon BorderOutside24}" Margin="0,0,0,4" IsEnabled="{Binding HasMultipleDisplays}">
+                <ui:CardControl Icon="{ui:SymbolIcon BorderOutside24}" Margin="0,0,0,8" IsEnabled="{Binding HasMultipleDisplays}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <TextBlock Text="Bezel gap" FontWeight="SemiBold" />
@@ -90,7 +90,7 @@
                     </StackPanel>
                 </ui:CardControl>
             </StackPanel>
-            <ui:CardControl Icon="{ui:SymbolIcon Copy24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Copy24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Same on every display" FontWeight="SemiBold" />
@@ -99,7 +99,7 @@
                 </ui:CardControl.Header>
                 <RadioButton GroupName="Layout" IsChecked="{Binding IsDuplicate}" AutomationProperties.Name="Same on every display" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Grid24}" Margin="0,0,0,4" IsEnabled="{Binding HasMultipleDisplays}">
+            <ui:CardControl Icon="{ui:SymbolIcon Grid24}" Margin="0,0,0,8" IsEnabled="{Binding HasMultipleDisplays}">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Different on each display" FontWeight="SemiBold" />

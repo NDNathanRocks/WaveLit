@@ -7,7 +7,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:AboutViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,20,28,80" MaxWidth="900" HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource WlPagePadding}" MaxWidth="1040">
             <StackPanel Orientation="Horizontal">
                 <Image Source="/Assets/wavelit-256.png" Width="72" Height="72" />
                 <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
@@ -21,10 +21,10 @@
             </StackPanel>
 
             <TextBlock Text="Credits" Style="{StaticResource SectionHeader}" />
-            <ui:CardControl Icon="{ui:SymbolIcon Video24}" Margin="0,0,0,4" Header="Videos provided by Pexels">
+            <ui:CardControl Icon="{ui:SymbolIcon Video24}" Margin="0,0,0,8" Header="Videos provided by Pexels">
                 <ui:Button Content="pexels.com" Appearance="Transparent" Command="{Binding OpenLinkCommand}" CommandParameter="https://www.pexels.com" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon WeatherPartlyCloudyDay24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon WeatherPartlyCloudyDay24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Weather" FontWeight="SemiBold" />
@@ -34,7 +34,7 @@
                 </ui:CardControl.Header>
                 <ui:Button Content="api.met.no" Appearance="Transparent" Command="{Binding OpenLinkCommand}" CommandParameter="https://api.met.no" />
             </ui:CardControl>
-            <ui:CardControl Icon="{ui:SymbolIcon Code24}" Margin="0,0,0,4">
+            <ui:CardControl Icon="{ui:SymbolIcon Code24}" Margin="0,0,0,8">
                 <ui:CardControl.Header>
                     <StackPanel>
                         <TextBlock Text="Open source" FontWeight="SemiBold" />

@@ -400,10 +400,24 @@
             </Grid>
         </Border>
         <DataTemplate.Triggers>
+            <!-- Hover fades the actions in and out (150 ms) instead of popping; focus and busy still show them at once. -->
             <Trigger SourceName="Root" Property="IsMouseOver" Value="True">
-                <Setter TargetName="Overlay" Property="Opacity" Value="1" />
                 <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                 <Setter TargetName="Root" Property="Background" Value="{DynamicResource WlRaisedHoverBrush}" />
+                <Trigger.EnterActions>
+                    <BeginStoryboard HandoffBehavior="SnapshotAndReplace">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Overlay" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                    <BeginStoryboard HandoffBehavior="SnapshotAndReplace">
+                        <Storyboard FillBehavior="Stop">
+                            <DoubleAnimation Storyboard.TargetName="Overlay" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.ExitActions>
             </Trigger>
             <Trigger SourceName="Root" Property="IsKeyboardFocusWithin" Value="True">
                 <Setter TargetName="Overlay" Property="Opacity" Value="1" />

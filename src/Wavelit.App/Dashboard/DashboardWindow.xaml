@@ -76,7 +76,26 @@
                     BorderBrush="{DynamicResource WlStrokeBrush}"
                     Background="{DynamicResource WlSurfaceBrush}">
                 <Grid>
-                    <ContentControl Content="{Binding SelectedNav.Page}" Focusable="False" />
+                    <!-- Each page arrives with a short fade and a 10 px rise (round 15). -->
+                    <ContentControl Content="{Binding SelectedNav.Page, NotifyOnTargetUpdated=True}" Focusable="False">
+                        <ContentControl.RenderTransform>
+                            <TranslateTransform />
+                        </ContentControl.RenderTransform>
+                        <ContentControl.Triggers>
+                            <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="10" To="0" Duration="0:0:0.26">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </ContentControl.Triggers>
+                    </ContentControl>
                     <ui:InfoBar VerticalAlignment="Bottom" Margin="40,0,40,24" IsClosable="True"
                                 IsOpen="{Binding Context.IsNoticeOpen, Mode=TwoWay}"
                                 Title="{Binding Context.NoticeTitle}"
