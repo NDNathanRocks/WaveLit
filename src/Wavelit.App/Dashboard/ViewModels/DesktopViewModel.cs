@@ -147,7 +147,7 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         new(DesktopWidget.Battery, "Battery", "Charge left, for laptops", Wpf.Ui.Controls.SymbolRegular.Battery824),
         new(DesktopWidget.Greeting, "Greeting", "Good morning, with your name", Wpf.Ui.Controls.SymbolRegular.HandWave24),
         new(DesktopWidget.Title, "Title", "Any words you like", Wpf.Ui.Controls.SymbolRegular.TextT24),
-        new(DesktopWidget.Divider, "Divider line", "A thin line to group things", Wpf.Ui.Controls.SymbolRegular.LineHorizontal124),
+        new(DesktopWidget.Divider, "Divider line", "A thin line to group things", Wpf.Ui.Controls.SymbolRegular.LineHorizontal120),
     ];
     private readonly Dictionary<string, ImageSource> _pictures = new();
     public ObservableCollection<WidgetTile> MyWidgets { get; } = [];

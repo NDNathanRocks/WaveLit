@@ -382,7 +382,7 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
         new(StudioMode.Remix, "Bring a picture to life", "Start from a picture you love: Wavelit sharpens it to your screens, balances its light and adds the overlays that suit it.", "Runs on this PC. Free, no account.", Wpf.Ui.Controls.SymbolRegular.Wand24),
         new(StudioMode.Wallpaper, "Live wallpaper", "An animated scene written as a shader, for every monitor at once.", "Describe it, or let the AI surprise you.", Wpf.Ui.Controls.SymbolRegular.Sparkle24),
         new(StudioMode.Overlay, "Overlay", "Petals, snow, embers or anything else drifting over the wallpaper you already have.", "Build it from choices, no key needed, or describe it.", Wpf.Ui.Controls.SymbolRegular.Layer24),
-        new(StudioMode.Both, "Wallpaper + overlay", "A live wallpaper and an overlay made to match it, kept together and used together.", "Start with the wallpaper, then add its overlay.", Wpf.Ui.Controls.SymbolRegular.LayerDiagonal24),
+        new(StudioMode.Both, "Wallpaper + overlay", "A live wallpaper and an overlay made to match it, kept together and used together.", "Start with the wallpaper, then add its overlay.", Wpf.Ui.Controls.SymbolRegular.Stack24),
         new(StudioMode.Picture, "Picture", "A still image shaped exactly like your screens, made on this PC or in the cloud.", "Then bring it to life with a motion effect.", Wpf.Ui.Controls.SymbolRegular.Image24),
     ];
 

@@ -360,7 +360,7 @@
                             <ui:Button Margin="12,0,0,0" Content="Clear" Icon="{ui:SymbolIcon Broom24}" Command="{Binding ClearCacheCommand}" />
                         </StackPanel>
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon DocumentFolder24}" Margin="0,0,0,8">
+                    <ui:CardControl Icon="{ui:SymbolIcon FolderOpen24}" Margin="0,0,0,8">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <TextBlock Text="Logs" FontWeight="SemiBold" />
