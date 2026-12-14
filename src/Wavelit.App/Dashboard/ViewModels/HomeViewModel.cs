@@ -143,10 +143,10 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
         if (dialog.ShowDialog() != true) return;
         try
         {
-            var (added, _) = _context.Actions.AddFolder(dialog.FolderName);
+            var (added, folderId) = _context.Actions.AddFolder(dialog.FolderName);
             if (added.Count == 0) { _context.Notify("Nothing to import", "That folder has no videos or pictures Wavelit can use.", NoticeLevel.Warning); return; }
             _context.Actions.Assign(added[0].Id, _context.TargetMonitorId);
-            _context.Notify("Folder imported", $"{added.Count} wallpaper{(added.Count == 1 ? "" : "s")} added to a Library folder called “{Path.GetFileName(Path.TrimEndingDirectorySeparator(dialog.FolderName))}”.", NoticeLevel.Success);
+            _context.Notify("Folder imported", $"{added.Count} wallpaper{(added.Count == 1 ? "" : "s")} added" + (folderId is null ? " to your Library." : $" to a Library folder called “{Path.GetFileName(Path.TrimEndingDirectorySeparator(dialog.FolderName))}”. The first is on your desktop now."), NoticeLevel.Success);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

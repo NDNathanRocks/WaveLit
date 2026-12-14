@@ -103,3 +103,19 @@ html, body {
 .widget-card .winfo .whead { margin-bottom: 0.1em; }
 .widget-card .winfo .wmuted { margin-top: 0; }
 .widget-card .wsvg { width: 2.2em; height: 2.2em; flex: none; opacity: 0.92; }
+
+/* Round 15 cards: calendar, countdown, world clock, battery. */
+.widget-card .wcal { display: grid; grid-template-columns: repeat(7, 1.9em); gap: 0.15em 0.1em; margin-top: 0.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.widget-card .wcalhead { font-size: 0.72em; opacity: 0.55; padding-bottom: 0.25em; letter-spacing: 0.06em; }
+.widget-card .wcalday { font-size: 0.86em; line-height: 1.9em; border-radius: 50%; }
+.widget-card .wcalday.weekend { opacity: 0.6; }
+.widget-card .wcalday.today { opacity: 1; font-weight: 700; box-shadow: inset 0 0 0 1.5px currentColor; background: rgba(255, 255, 255, 0.12); }
+.widget-card .wcount { display: flex; align-items: baseline; gap: 0.45em; margin-top: 0.1em; }
+.widget-card .wunit { font-size: 0.95em; opacity: 0.75; }
+.widget-card .wtoday { margin-top: 0.1em; }
+.widget-card .wzone { display: flex; align-items: center; justify-content: space-between; gap: 1.4em; padding: 0.35em 0; }
+.widget-card .wzone + .wzone { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.widget-card .wcity { font-weight: 600; white-space: nowrap; }
+.widget-card .wzone .wmuted { margin-top: 0.05em; }
+.widget-card .wztime { font-size: 1.6em; font-weight: 300; font-variant-numeric: tabular-nums; }
+.widget-card .wfill.low { background: #FF6B6B; }

@@ -87,7 +87,7 @@
             <StackPanel Margin="0,0,0,24">
                 <TextBlock Text="Widgets" Style="{StaticResource PageTitle}" />
                 <TextBlock Style="{StaticResource PageSubtitle}" TextWrapping="Wrap"
-                           Text="Clocks, to-dos, a focus timer, weather and music, drawn right on your wallpaper under the icons. Drag them where you want them; tick off to-dos and start the timer straight from the desktop." />
+                           Text="Clocks, a calendar, countdowns, world clocks, to-dos, a focus timer, weather and music, drawn right on your wallpaper under the icons. Drag them where you want them; tick off to-dos and start the timer straight from the desktop." />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="20,6,0,0">
                 <TextBlock Text="Widgets on the desktop" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="SemiBold" />
@@ -226,7 +226,7 @@
                                 </Grid>
                                 <TextBlock Text="Add your first widget" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,4" />
                                 <TextBlock Style="{StaticResource Caption}" TextAlignment="Center" TextWrapping="Wrap"
-                                           Text="A clock, a to-do list, the weather, a focus timer or what's playing. Or start from a ready-made set." />
+                                           Text="A clock, a calendar, a to-do list, the weather, world clocks or what's playing. Or start from a ready-made set." />
                                 <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Choose a widget" HorizontalAlignment="Center" Margin="0,12,0,0"
                                            Command="{Binding OpenGalleryCommand}" />
                             </StackPanel>
@@ -322,6 +322,29 @@
                                     <ComboBox ItemsSource="{Binding TimerPresets}" DisplayMemberPath="Label" SelectedItem="{Binding SelTimerPreset}" AutomationProperties.Name="Timer rhythm" />
                                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
                                                Text="Focus, then a short break; every fourth break is longer. Start, skip and reset it from the desktop. Wavelit tells you when each part ends." />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsCalendar, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Weeks start on" Style="{StaticResource PanelLabel}" />
+                                    <ComboBox ItemsSource="{Binding WeekStarts}" DisplayMemberPath="Label" SelectedItem="{Binding SelWeekStart}" AutomationProperties.Name="Weeks start on" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsCountdown, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Counting down to" Style="{StaticResource PanelLabel}" />
+                                    <ui:TextBox Text="{Binding SelText, UpdateSourceTrigger=PropertyChanged, Delay=300}" MaxLength="40" PlaceholderText="Holiday, launch day, birthday…" AutomationProperties.Name="What you're counting down to" />
+                                    <TextBlock Text="Day" Style="{StaticResource PanelLabel}" />
+                                    <DatePicker SelectedDate="{Binding SelCountdownDate}" AutomationProperties.Name="Countdown day" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Text="Leave the day empty to count to the next New Year." />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsWorldClock, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Cities" Style="{StaticResource PanelLabel}" />
+                                    <ComboBox ItemsSource="{x:Static vm:DesktopViewModel.Cities}" DisplayMemberPath="Label" SelectedItem="{Binding SelCity1}" AutomationProperties.Name="First city" />
+                                    <ComboBox ItemsSource="{x:Static vm:DesktopViewModel.Cities}" DisplayMemberPath="Label" SelectedItem="{Binding SelCity2}" Margin="0,8,0,0" AutomationProperties.Name="Second city" />
+                                    <ComboBox ItemsSource="{x:Static vm:DesktopViewModel.Cities}" DisplayMemberPath="Label" SelectedItem="{Binding SelCity3}" Margin="0,8,0,0" AutomationProperties.Name="Third city" />
+                                    <TextBlock Text="Time" Style="{StaticResource PanelLabel}" />
+                                    <ComboBox ItemsSource="{Binding WorldFormats}" DisplayMemberPath="Label" SelectedItem="{Binding SelWorldFormat}" AutomationProperties.Name="World clock time format" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding SelIsBattery, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                               Text="Shows how much charge is left and whether you're plugged in. On a desktop PC without a battery it simply shows plugged in." />
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding SelIsWeather, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Text="Place" Style="{StaticResource PanelLabel}" />

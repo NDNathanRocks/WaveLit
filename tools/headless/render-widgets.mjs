@@ -31,6 +31,10 @@ const KINDS = {
   timer: { size: 6.4, align: 'left', x: 0.25, effect: 'none', format: 'classic' },
   weather: { size: 6.4, align: 'left', x: 0.28, effect: 'none', format: 'c' },
   music: { size: 6.4, align: 'left', x: 0.2, effect: 'none' },
+  calendar: { size: 4.6, align: 'left', x: 0.27, effect: 'none', format: 'mon' },
+  countdown: { size: 6.4, align: 'left', x: 0.27, effect: 'none', format: '2027-07-24', text: 'Summer holiday' },
+  worldclock: { size: 5.6, align: 'left', x: 0.2, effect: 'none', format: '24', text: 'America/New_York,Europe/London,Asia/Tokyo' },
+  battery: { size: 6.4, align: 'left', x: 0.27, effect: 'none' },
 };
 
 const page = await open(path.join(here, 'host-harness.html'), { width: W, height: H });

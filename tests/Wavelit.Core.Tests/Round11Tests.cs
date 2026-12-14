@@ -178,7 +178,7 @@ public class Round11Tests
     public void Focus_desk_theme_builds_every_card()
     {
         var kinds = WidgetThemes.Build("focus").Select(w => w.Kind).ToHashSet();
-        Assert.Superset(DesktopWidget.CardKinds.ToHashSet(), kinds);
+        Assert.Superset(new HashSet<string> { DesktopWidget.Note, DesktopWidget.Timer, DesktopWidget.Weather, DesktopWidget.Music }, kinds);
         Assert.Contains("focus", WidgetThemes.Ids);
     }
 

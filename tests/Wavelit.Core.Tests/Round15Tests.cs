@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Wavelit.Core.Desktop;
 using Wavelit.Core.Create;
 using Wavelit.Core.Library;
 using Wavelit.Core.Library.Sources;
@@ -112,4 +113,30 @@ public class Round15Tests
     [InlineData(5760, 1080, 3000, 1920, false)]  // too short for the tall display
     public void HD_only_keeps_sharp_screen_shaped_media(int? w, int? h, int cw, int ch, bool expected)
         => Assert.Equal(expected, Fit.IsHighQuality(w, h, cw, ch));
+
+    [Fact]
+    public void New_widgets_normalize_their_settings()
+    {
+        var world = new DesktopWidget("w1", DesktopWidget.WorldClock, Format: "x", Text: "Asia/Tokyo, bad zone ,Europe/London,../../etc,America/New_York,Asia/Seoul").Normalize();
+        Assert.Equal("24", world.Format);
+        Assert.Equal("Asia/Tokyo,Europe/London,America/New_York", world.Text);
+        Assert.Null(new DesktopWidget("w2", DesktopWidget.WorldClock, Text: "<script>").Normalize().Text);
+
+        Assert.Equal("2027-07-24", new DesktopWidget("c1", DesktopWidget.Countdown, Format: "2027-07-24").Normalize().Format);
+        Assert.Equal("", new DesktopWidget("c2", DesktopWidget.Countdown, Format: "2027-13-40").Normalize().Format);
+        Assert.Equal("sun", new DesktopWidget("k1", DesktopWidget.Calendar, Format: "sun").Normalize().Format);
+        Assert.Equal("mon", new DesktopWidget("k2", DesktopWidget.Calendar, Format: "tue").Normalize().Format);
+        Assert.True(new DesktopWidget("b", DesktopWidget.Battery).Normalize().IsCard);
+    }
+
+    [Theory]
+    [InlineData("planner")]
+    [InlineData("traveller")]
+    public void New_widget_sets_build_valid_widgets(string id)
+    {
+        Assert.Contains(id, WidgetThemes.Ids);
+        var set = WidgetThemes.Build(id);
+        Assert.NotEmpty(set);
+        Assert.All(set, w => Assert.Equal(w, w.Normalize()));
+    }
 }

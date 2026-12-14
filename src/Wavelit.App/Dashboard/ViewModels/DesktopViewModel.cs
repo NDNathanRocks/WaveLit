@@ -141,6 +141,10 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         new(DesktopWidget.Timer, "Focus timer", "Pomodoro: focus, then a break", Wpf.Ui.Controls.SymbolRegular.Timer24),
         new(DesktopWidget.Weather, "Weather", "Now and today, for your city", Wpf.Ui.Controls.SymbolRegular.WeatherPartlyCloudyDay24),
         new(DesktopWidget.Music, "Now playing", "What's playing, with controls", Wpf.Ui.Controls.SymbolRegular.MusicNote224),
+        new(DesktopWidget.Calendar, "Calendar", "This month, today circled", Wpf.Ui.Controls.SymbolRegular.CalendarMonth24),
+        new(DesktopWidget.Countdown, "Countdown", "Days to go until a big day", Wpf.Ui.Controls.SymbolRegular.HourglassHalf24),
+        new(DesktopWidget.WorldClock, "World clock", "The time in up to three cities", Wpf.Ui.Controls.SymbolRegular.GlobeClock24),
+        new(DesktopWidget.Battery, "Battery", "Charge left, for laptops", Wpf.Ui.Controls.SymbolRegular.Battery824),
         new(DesktopWidget.Greeting, "Greeting", "Good morning, with your name", Wpf.Ui.Controls.SymbolRegular.HandWave24),
         new(DesktopWidget.Title, "Title", "Any words you like", Wpf.Ui.Controls.SymbolRegular.TextT24),
         new(DesktopWidget.Divider, "Divider line", "A thin line to group things", Wpf.Ui.Controls.SymbolRegular.LineHorizontal124),
@@ -276,8 +280,16 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
             Font: sample?.Font ?? "segoe", Color: sample?.Color ?? "#FFFFFF", Effect: sample?.Effect ?? "shadow",
             Size: kind.Value switch { DesktopWidget.Clock => 9, DesktopWidget.Divider => 8, DesktopWidget.Title => 4, _ when DesktopWidget.CardKinds.Contains(kind.Value) => 1.5, _ => 2.2 },
             Weight: kind.Value == DesktopWidget.Clock ? 200 : 400,
-            Text: kind.Value switch { DesktopWidget.Title => "Your title", DesktopWidget.Note => "To do\n[ ] Something important\n[ ] Something fun", _ => null },
-            Format: kind.Value switch { DesktopWidget.Timer => FocusTimer.Presets[0].Id, DesktopWidget.Weather => "c", _ => "" });
+            Text: kind.Value switch
+            {
+                DesktopWidget.Title => "Your title", DesktopWidget.Note => "To do\n[ ] Something important\n[ ] Something fun",
+                DesktopWidget.WorldClock => "America/New_York,Europe/London,Asia/Tokyo", DesktopWidget.Countdown => "New Year", _ => null,
+            },
+            Format: kind.Value switch
+            {
+                DesktopWidget.Timer => FocusTimer.Presets[0].Id, DesktopWidget.Weather => "c", DesktopWidget.Calendar => WeekStartFor(),
+                DesktopWidget.WorldClock => "24", _ => "",
+            });
         if (DesktopWidget.CardKinds.Contains(kind.Value)) w = w with { Align = "left", Effect = "none" };
         Update(d => d with { Theme = "custom", Widgets = [.. d.Items, w], WidgetsOn = true });
         SelectedId = id;
@@ -353,6 +365,9 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         DesktopWidget.Title or DesktopWidget.Greeting => w.Text is { Length: > 0 } s ? Trim(s) : w.Kind == DesktopWidget.Greeting ? "No name" : "",
         DesktopWidget.Timer => FocusTimer.Presets.FirstOrDefault(p => p.Id == w.Format)?.Name ?? "",
         DesktopWidget.Weather => w.Format == "f" ? "°F" : "°C",
+        DesktopWidget.Countdown => w.Text is { Length: > 0 } label ? Trim(label) : "New Year",
+        DesktopWidget.WorldClock => string.Join(", ", (w.Text ?? "").Split(',').Select(z => Cities.FirstOrDefault(c => c.Value == z)?.Label ?? z.Split('/')[^1].Replace('_', ' ')).Take(3)) is { Length: > 0 } c ? Trim(c) : "No cities",
+        DesktopWidget.Calendar => w.Format == "sun" ? "Weeks start Sunday" : "Weeks start Monday",
         _ => "",
     };
 
@@ -401,6 +416,10 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     public bool SelIsNote => Sel?.Kind == DesktopWidget.Note;
     public bool SelIsTimer => Sel?.Kind == DesktopWidget.Timer;
     public bool SelIsWeather => Sel?.Kind == DesktopWidget.Weather;
+    public bool SelIsCalendar => Sel?.Kind == DesktopWidget.Calendar;
+    public bool SelIsCountdown => Sel?.Kind == DesktopWidget.Countdown;
+    public bool SelIsWorldClock => Sel?.Kind == DesktopWidget.WorldClock;
+    public bool SelIsBattery => Sel?.Kind == DesktopWidget.Battery;
     public bool SelIsCard => Sel is { IsCard: true };
     /// <summary>Plain text widgets get the typography controls (cards keep their own layout).</summary>
     public bool SelIsTypography => SelIsText && !SelIsCard;
@@ -436,6 +455,10 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
         DesktopWidget.Timer => "Focus timer",
         DesktopWidget.Weather => "Weather",
         DesktopWidget.Music => "Now playing",
+        DesktopWidget.Calendar => "Calendar",
+        DesktopWidget.Countdown => "Countdown",
+        DesktopWidget.WorldClock => "World clock",
+        DesktopWidget.Battery => "Battery",
         _ => "Nothing selected",
     };
     public string SelTextLabel => Sel?.Kind == DesktopWidget.Greeting ? "Your name (optional)" : "Text";
@@ -460,6 +483,52 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
     }
     public Choice? SelTimerPreset { get => TimerPresets.FirstOrDefault(a => a.Value == Sel?.Format) ?? TimerPresets[0]; set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
     public Choice? SelWeatherUnit { get => WeatherUnits.FirstOrDefault(a => a.Value == Sel?.Format) ?? WeatherUnits[0]; set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
+
+    // ---------------------------------------------------------------- calendar, countdown, world clock (round 15)
+
+    public IReadOnlyList<Choice> WeekStarts { get; } = [new("mon", "Monday"), new("sun", "Sunday")];
+    public IReadOnlyList<Choice> WorldFormats { get; } = [new("24", "24-hour"), new("12", "12-hour")];
+    /// <summary>Cities for the world clock (label, IANA zone): one per populated zone people ask for most.</summary>
+    public static IReadOnlyList<Choice> Cities { get; } =
+    [
+        new("", "None"),
+        new("Pacific/Honolulu", "Honolulu"), new("America/Los_Angeles", "Los Angeles"), new("America/Denver", "Denver"),
+        new("America/Chicago", "Chicago"), new("America/New_York", "New York"), new("America/Toronto", "Toronto"),
+        new("America/Mexico_City", "Mexico City"), new("America/Sao_Paulo", "São Paulo"), new("America/Argentina/Buenos_Aires", "Buenos Aires"),
+        new("Europe/London", "London"), new("Europe/Lisbon", "Lisbon"), new("Europe/Paris", "Paris"), new("Europe/Berlin", "Berlin"),
+        new("Europe/Madrid", "Madrid"), new("Europe/Rome", "Rome"), new("Europe/Amsterdam", "Amsterdam"), new("Europe/Stockholm", "Stockholm"),
+        new("Europe/Athens", "Athens"), new("Europe/Istanbul", "Istanbul"), new("Europe/Moscow", "Moscow"), new("Africa/Cairo", "Cairo"),
+        new("Africa/Lagos", "Lagos"), new("Africa/Johannesburg", "Johannesburg"), new("Asia/Dubai", "Dubai"), new("Asia/Karachi", "Karachi"),
+        new("Asia/Kolkata", "Mumbai"), new("Asia/Dhaka", "Dhaka"), new("Asia/Bangkok", "Bangkok"), new("Asia/Singapore", "Singapore"),
+        new("Asia/Hong_Kong", "Hong Kong"), new("Asia/Shanghai", "Shanghai"), new("Asia/Manila", "Manila"), new("Asia/Seoul", "Seoul"),
+        new("Asia/Tokyo", "Tokyo"), new("Australia/Perth", "Perth"), new("Australia/Sydney", "Sydney"), new("Pacific/Auckland", "Auckland"),
+    ];
+
+    private static string WeekStartFor() => System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek == DayOfWeek.Sunday ? "sun" : "mon";
+
+    public Choice? SelWeekStart { get => WeekStarts.FirstOrDefault(a => a.Value == Sel?.Format) ?? WeekStarts[0]; set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
+    public Choice? SelWorldFormat { get => WorldFormats.FirstOrDefault(a => a.Value == Sel?.Format) ?? WorldFormats[0]; set { if (value is not null) Edit(w => w with { Format = value.Value }); } }
+
+    /// <summary>The countdown's day; null = the next New Year.</summary>
+    public DateTime? SelCountdownDate
+    {
+        get => DateTime.TryParseExact(Sel?.Format, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : null;
+        set => Edit(w => w with { Format = value is { } d ? d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "" });
+    }
+
+    private string Zone(int i) => (Sel?.Text ?? "").Split(',') is var z && z.Length > i ? z[i] : "";
+    private void SetZone(int i, Choice? city)
+    {
+        if (city is null) return;
+        var zones = Enumerable.Range(0, DesktopWidget.MaxZones).Select(Zone).ToArray();
+        zones[i] = city.Value;
+        Edit(w => w with { Text = string.Join(',', zones.Where(z => z.Length > 0)) });
+        OnPropertyChanged(nameof(SelCity1)); OnPropertyChanged(nameof(SelCity2)); OnPropertyChanged(nameof(SelCity3));
+    }
+    private Choice CityOf(int i) => Cities.FirstOrDefault(c => c.Value == Zone(i) && c.Value.Length > 0) ?? Cities[0];
+    public Choice? SelCity1 { get => CityOf(0); set => SetZone(0, value); }
+    public Choice? SelCity2 { get => CityOf(1); set => SetZone(1, value); }
+    public Choice? SelCity3 { get => CityOf(2); set => SetZone(2, value); }
 
     // ---------------------------------------------------------------- weather place
 
@@ -542,6 +611,8 @@ public sealed partial class DesktopViewModel : ObservableObject, IDisposable
             nameof(SelSpacing), nameof(SelUpper), nameof(SelItalic), nameof(SelAlign), nameof(SelEffect), nameof(SelClockFormat),
             nameof(SelDateFormat), nameof(SelColor), nameof(SelMonitor), nameof(SelIsNote), nameof(SelIsTimer), nameof(SelIsWeather),
             nameof(SelIsCard), nameof(SelIsTypography), nameof(SelNoteText), nameof(SelTimerPreset), nameof(SelWeatherUnit),
+            nameof(SelIsCalendar), nameof(SelIsCountdown), nameof(SelIsWorldClock), nameof(SelIsBattery), nameof(SelWeekStart),
+            nameof(SelWorldFormat), nameof(SelCountdownDate), nameof(SelCity1), nameof(SelCity2), nameof(SelCity3),
             nameof(PlaceName), nameof(HasPlace),
         })
             OnPropertyChanged(name);

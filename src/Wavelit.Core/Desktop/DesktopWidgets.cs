@@ -46,9 +46,16 @@ public sealed partial record DesktopWidget(
     public const string Clock = "clock", Date = "date", Title = "title", Greeting = "greeting", Divider = "divider";
     /// <summary>Card widgets (round 11): a note or checklist, the focus timer, the weather and what's playing.</summary>
     public const string Note = "note", Timer = "timer", Weather = "weather", Music = "music";
-    public static readonly IReadOnlyList<string> Kinds = [Clock, Date, Title, Greeting, Divider, Note, Timer, Weather, Music];
+    /// <summary>Round 15: a month calendar, a countdown to a date, up to three world clocks, the battery. All local.</summary>
+    public const string Calendar = "calendar", Countdown = "countdown", WorldClock = "worldclock", Battery = "battery";
+    public static readonly IReadOnlyList<string> Kinds = [Clock, Date, Title, Greeting, Divider, Note, Timer, Weather, Music, Calendar, Countdown, WorldClock, Battery];
     /// <summary>Widgets drawn as a soft card (they have buttons or several lines).</summary>
-    public static readonly IReadOnlyList<string> CardKinds = [Note, Timer, Weather, Music];
+    public static readonly IReadOnlyList<string> CardKinds = [Note, Timer, Weather, Music, Calendar, Countdown, WorldClock, Battery];
+    /// <summary>Calendar: the first day of the week.</summary>
+    public static readonly IReadOnlyList<string> WeekStarts = ["mon", "sun"];
+    /// <summary>World clock: 24- or 12-hour.</summary>
+    public static readonly IReadOnlyList<string> WorldFormats = ["24", "12"];
+    public const int MaxZones = 3;
     public static readonly IReadOnlyList<string> WeatherFormats = ["c", "f"];
     public const int MaxNote = 1000;
     public static readonly IReadOnlyList<string> Aligns = ["left", "center", "right"];
@@ -75,10 +82,16 @@ public sealed partial record DesktopWidget(
             Date => DateFormats.Contains(Format) ? Format : "long",
             Timer => FocusTimer.Presets.Any(p => p.Id == Format) ? Format : "classic",
             Weather => WeatherFormats.Contains(Format) ? Format : "c",
+            Calendar => WeekStarts.Contains(Format) ? Format : "mon",
+            WorldClock => WorldFormats.Contains(Format) ? Format : "24",
+            // Countdown: the target day (yyyy-MM-dd); empty counts to the next New Year.
+            Countdown => DateOnly.TryParseExact(Format ?? "", "yyyy-MM-dd", out _) ? Format! : "",
             _ => "",
         };
         int max = kind == Note ? MaxNote : MaxText;
         string? text = Text is null ? null : Text.Length > max ? Text[..max] : Text;
+        // World clock: up to three IANA time zones, comma-separated ("Asia/Tokyo,Europe/London").
+        if (kind == WorldClock) text = CleanZones(text);
         return this with
         {
             Id = IdPattern().IsMatch(Id ?? "") ? Id! : "w" + Guid.NewGuid().ToString("N")[..8],
@@ -97,6 +110,17 @@ public sealed partial record DesktopWidget(
             Text = text,
         };
     }
+
+    /// <summary>The valid zone ids of a world clock, at most <see cref="MaxZones"/>; null when none.</summary>
+    public static string? CleanZones(string? text)
+    {
+        var zones = (text ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(z => ZonePattern().IsMatch(z)).Distinct().Take(MaxZones).ToList();
+        return zones.Count == 0 ? null : string.Join(',', zones);
+    }
+
+    [GeneratedRegex(@"^[A-Za-z]+(/[A-Za-z0-9_+\-]+){1,2}$")]
+    private static partial Regex ZonePattern();
 
     private static double Unit(double v, double fallback) => double.IsFinite(v) ? Math.Clamp(v, 0, 1) : fallback;
 
@@ -207,6 +231,8 @@ public static class WidgetThemes
         ("mono", "Terminal", "Consolas, bottom-left, with seconds."),
         ("minimal", "Corner", "A small time and date in the top-right corner."),
         ("focus", "Focus desk", "Clock, focus timer, to-do list, weather and what's playing."),
+        ("planner", "Planner", "Clock and date, this month's calendar and a countdown to the next big day."),
+        ("traveller", "Traveller", "Your time big, three world clocks and the weather."),
     ];
 
     public static IReadOnlyList<string> Ids { get; } = All.Select(t => t.Id).ToList();
@@ -245,6 +271,21 @@ public static class WidgetThemes
                 Text: "Today\n[ ] Plan the week\n[ ] Inbox to zero\n[x] Set up Wavelit"),
             new("weather", DesktopWidget.Weather, X: 0.94, Y: 0.12, Align: "right", Font: "segoe", Weight: 400, Size: 1.5, Format: "c"),
             new("music", DesktopWidget.Music, X: 0.94, Y: 0.86, Align: "right", Font: "segoe", Weight: 400, Size: 1.45),
+        ],
+        "planner" =>
+        [
+            new("clock", DesktopWidget.Clock, X: 0.94, Y: 0.12, Align: "right", Font: "segoe", Weight: 200, Size: 7, Format: "24"),
+            new("date", DesktopWidget.Date, X: 0.94, Y: 0.19, Align: "right", Font: "segoe", Weight: 400, Size: 1.6, Upper: true, Spacing: 0.3, Format: "long", Opacity: 0.85),
+            new("calendar", DesktopWidget.Calendar, X: 0.94, Y: 0.45, Align: "right", Font: "segoe", Weight: 400, Size: 1.45, Format: "mon"),
+            new("countdown", DesktopWidget.Countdown, X: 0.94, Y: 0.74, Align: "right", Font: "segoe", Weight: 400, Size: 1.45, Text: "New Year"),
+        ],
+        "traveller" =>
+        [
+            new("clock", DesktopWidget.Clock, X: 0.06, Y: 0.14, Align: "left", Font: "segoe", Weight: 200, Size: 8, Format: "24"),
+            new("date", DesktopWidget.Date, X: 0.062, Y: 0.22, Align: "left", Font: "segoe", Weight: 400, Size: 1.6, Upper: true, Spacing: 0.3, Format: "long", Opacity: 0.85),
+            new("world", DesktopWidget.WorldClock, X: 0.062, Y: 0.4, Align: "left", Font: "segoe", Weight: 400, Size: 1.45, Format: "24",
+                Text: "America/New_York,Europe/London,Asia/Tokyo"),
+            new("weather", DesktopWidget.Weather, X: 0.94, Y: 0.12, Align: "right", Font: "segoe", Weight: 400, Size: 1.5, Format: "c"),
         ],
         "minimal" =>
         [

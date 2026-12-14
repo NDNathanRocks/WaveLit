@@ -30,7 +30,7 @@
     ink: "'Ink Free', 'Segoe Print', cursive",
     mono: "Consolas, 'Cascadia Mono', monospace",
   };
-  const KINDS = ['clock', 'date', 'title', 'greeting', 'divider', 'note', 'timer', 'weather', 'music'];
+  const KINDS = ['clock', 'date', 'title', 'greeting', 'divider', 'note', 'timer', 'weather', 'music', 'calendar', 'countdown', 'worldclock', 'battery'];
   const clamp = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
   const hex = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : '#FFFFFF');
   const pad = (n) => String(n).padStart(2, '0');
@@ -134,7 +134,7 @@
   // A note or checklist, the focus timer, the weather and what's playing: drawn as a quiet translucent card in the
   // widget's own font and colour. Live values arrive from Wavelit as data (setData); everything is set with
   // textContent, never HTML. Buttons carry data-action; Wavelit hit-tests desktop clicks against them (click()).
-  const CARD_KINDS = ['note', 'timer', 'weather', 'music'];
+  const CARD_KINDS = ['note', 'timer', 'weather', 'music', 'calendar', 'countdown', 'worldclock', 'battery'];
   const ICON_FONT = "'Segoe Fluent Icons', 'Segoe MDL2 Assets'";
   const GLYPH = { play: '\uE768', pause: '\uE769', next: '\uE893', prev: '\uE892', reset: '\uE72C', skip: '\uE893' };
   // Weather icons: a few simple shapes drawn as inline SVG (crisp at any size, no icon font needed), keyed by the MET
@@ -214,7 +214,35 @@
     focus: { phase: 'focus', running: false, remaining: 1500, length: 1500, today: 2 },
     weather: { temp: 18, symbol: 'partlycloudy_day', hi: 21, lo: 12, place: 'Your city' },
     music: { title: 'Song title', artist: 'Artist', playing: true },
+    battery: { level: 0.82, charging: false },
   };
+
+  // Round 15 cards: everything they show is computed on this PC (no feed). The battery comes from the browser's
+  // Battery Status API; a desktop PC without one reports "plugged in" at 100%.
+  let battery = null;
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const zoneOk = (z) => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (e) { return false; } };
+  const zoneName = (z) => z.split('/').pop().replace(/_/g, ' ');
+  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  function countdownTarget(format, now) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(format || '');
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return new Date(now.getFullYear() + 1, 0, 1);   // no date picked: the next New Year
+  }
+  function zoneTime(zone, d, twelve) {
+    return new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: twelve }).format(d);
+  }
+  // Hours ahead of (or behind) this PC, e.g. "+8h", "-5h30".
+  function zoneOffset(zone, d) {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+      .formatToParts(d).reduce((o, p) => { o[p.type] = p.value; return o; }, {});
+    const there = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
+    const here = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes());
+    const mins = Math.round((there - here) / 60000);
+    if (mins === 0) return 'Same time';
+    const h = Math.trunc(Math.abs(mins) / 60), mm = Math.abs(mins) % 60;
+    return (mins > 0 ? '+' : '-') + h + 'h' + (mm ? pad(mm) : '');
+  }
 
   // Builds or refreshes a card's contents. Returns nothing; only touches the DOM when a value changed.
   function drawCard(el, w, data) {
@@ -284,6 +312,85 @@
       el.appendChild(top);
       el.appendChild(node('div', 'wrow', WEATHER_TEXT[weatherKey(x.symbol).replace('thunder', '')] || (weatherKey(x.symbol) === 'thunder' ? 'Thunder' : '')));
       el.appendChild(node('div', 'wmuted', `H ${deg(x.hi)}  L ${deg(x.lo)}  \u00B7  ${typeof x.place === 'string' ? x.place.slice(0, 40) : ''}`));
+      return;
+    }
+    if (w.kind === 'calendar') {
+      const now = new Date();
+      const mondayFirst = w.format !== 'sun';
+      const key = dayKey(now) + w.format;
+      if (el.dataset.drawn === key) return;
+      el.dataset.drawn = key;
+      el.replaceChildren();
+      el.appendChild(node('div', 'whead', `${MONTHS[now.getMonth()]} ${now.getFullYear()}`));
+      const grid = node('div', 'wcal');
+      const names = mondayFirst ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      for (const n of names) grid.appendChild(node('span', 'wcalhead', n));
+      const first = new Date(now.getFullYear(), now.getMonth(), 1);
+      const lead = (first.getDay() + (mondayFirst ? 6 : 0)) % 7;
+      const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      for (let i = 0; i < lead; i++) grid.appendChild(node('span', 'wcalday blank', ''));
+      for (let day = 1; day <= days; day++) {
+        const weekday = new Date(now.getFullYear(), now.getMonth(), day).getDay();
+        grid.appendChild(node('span', 'wcalday' + (day === now.getDate() ? ' today' : '') + (weekday === 0 || weekday === 6 ? ' weekend' : ''), String(day)));
+      }
+      el.appendChild(grid);
+      return;
+    }
+    if (w.kind === 'countdown') {
+      const now = new Date();
+      const target = countdownTarget(w.format, now);
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = Math.round((target - today) / 86400000);
+      const label = typeof w.text === 'string' && w.text.trim() ? w.text.slice(0, 80) : (w.format ? 'The big day' : 'New Year');
+      const key = [dayKey(now), w.format, label].join('|');
+      if (el.dataset.drawn === key) return;
+      el.dataset.drawn = key;
+      el.replaceChildren();
+      el.appendChild(node('div', 'wlabel', label));
+      if (days > 0) {
+        const row = node('div', 'wcount');
+        row.append(node('span', 'wbig', String(days)), node('span', 'wunit', days === 1 ? 'day to go' : 'days to go'));
+        el.appendChild(row);
+      } else {
+        el.appendChild(node('div', 'wbig wtoday', days === 0 ? 'Today' : 'Done'));
+      }
+      el.appendChild(node('div', 'wmuted', target.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
+      return;
+    }
+    if (w.kind === 'worldclock') {
+      const now = new Date();
+      const zones = (typeof w.text === 'string' ? w.text : '').split(',').map(z => z.trim()).filter(z => z && zoneOk(z)).slice(0, 3);
+      const twelve = w.format === '12';
+      const key = [now.getHours(), now.getMinutes(), w.text, w.format].join('|');
+      if (el.dataset.drawn === key) return;
+      el.dataset.drawn = key;
+      el.replaceChildren();
+      if (!zones.length) { el.appendChild(node('div', 'wmuted', 'Pick cities in Wavelit')); return; }
+      for (const z of zones) {
+        const row = node('div', 'wzone');
+        const left = node('div', 'winfo');
+        left.append(node('div', 'wcity', zoneName(z)), node('div', 'wmuted', zoneOffset(z, now)));
+        row.append(left, node('span', 'wztime', zoneTime(z, now, twelve)));
+        el.appendChild(row);
+      }
+      return;
+    }
+    if (w.kind === 'battery') {
+      const b = d === SAMPLE ? SAMPLE.battery : battery;
+      const level = b && Number.isFinite(b.level) ? Math.round(b.level * 100) : null;
+      const key = b ? [level, b.charging].join('|') : 'none';
+      if (el.dataset.drawn === key) return;
+      el.dataset.drawn = key;
+      el.replaceChildren();
+      el.appendChild(node('div', 'wlabel', 'Battery'));
+      if (level === null) { el.appendChild(node('div', 'wmuted', 'No battery found')); return; }
+      el.appendChild(node('div', 'wbig', level + '%'));
+      const bar = node('div', 'wbar');
+      const fill = node('div', 'wfill' + (level <= 15 && !b.charging ? ' low' : ''));
+      fill.style.width = level + '%';
+      bar.appendChild(fill);
+      el.appendChild(bar);
+      el.appendChild(node('div', 'wmuted', b.charging ? (level >= 100 ? 'Plugged in, full' : 'Charging') : 'On battery'));
       return;
     }
     if (w.kind === 'music') {
@@ -411,6 +518,17 @@
       items.push({ w, el });
     }
     let timer = 0;
+    let unhookBattery = null, disposed = false;
+    if (items.some(i => i.w.kind === 'battery') && !(opts && opts.editing) && navigator.getBattery) {
+      navigator.getBattery().then((b) => {
+        if (disposed) return;
+        const read = () => { battery = { level: b.level, charging: b.charging }; update(); };
+        b.addEventListener('levelchange', read);
+        b.addEventListener('chargingchange', read);
+        unhookBattery = () => { b.removeEventListener('levelchange', read); b.removeEventListener('chargingchange', read); };
+        read();
+      }).catch(() => {});
+    }
     // Live values for the cards (focus timer, weather, music); the editor shows samples instead.
     let data = opts && opts.editing ? SAMPLE : (opts && opts.data) || {};
     // Seconds ticking: a clock with seconds, or a focus timer (its countdown).
@@ -524,6 +642,8 @@
       resume() { paused = false; start(); },
       dispose() {
         clearTimeout(timer);
+        disposed = true;
+        if (unhookBattery) unhookBattery();
         stop();
         document.removeEventListener('visibilitychange', onVisible);
         layer.remove();

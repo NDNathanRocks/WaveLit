@@ -136,7 +136,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             {
                 var (fromFolder, folderId) = Context.Actions.AddFolder(dir);
                 if (fromFolder.Count == 0) { Context.Notify("Nothing to add", $"“{Path.GetFileName(Path.TrimEndingDirectorySeparator(dir))}” has no videos or pictures Wavelit can use.", NoticeLevel.Warning); continue; }
-                Context.Notify("Folder added", $"{fromFolder.Count} wallpaper{(fromFolder.Count == 1 ? "" : "s")} in a new Library folder.", NoticeLevel.Success);
+                Context.Notify("Folder added", $"{fromFolder.Count} wallpaper{(fromFolder.Count == 1 ? "" : "s")} " + (folderId is null ? "added. You have the most folders Wavelit keeps, so they're under All." : "in a new Library folder."), NoticeLevel.Success);
                 SyncSections();
                 if (Sections.FirstOrDefault(sec => sec.Id == folderId) is { } section) SelectedSection = section;
             }
