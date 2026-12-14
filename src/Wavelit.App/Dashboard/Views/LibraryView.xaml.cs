@@ -39,7 +39,7 @@ public partial class LibraryView : UserControl
 
         menu.Items.Add(Item("Set as wallpaper", SymbolRegular.Desktop20, () => _ = vm.SetAsync(card)));
         if (LibraryViewModel.CanOpenInStudio(item))
-            menu.Items.Add(Item(item.IsBuiltIn ? "Open a copy in Studio" : "Open in Studio", SymbolRegular.Sparkle20, () => vm.OpenInStudio(card)));
+            menu.Items.Add(Item(item.IsBuiltIn ? "Remix in Studio" : "Open in Studio", SymbolRegular.Sparkle20, () => vm.OpenInStudio(card)));
         if (vm.Context.Actions.PictureFile(item) is { } picture)
             menu.Items.Add(Item("Bring to life", SymbolRegular.Wand20, () => vm.Context.OpenInStudio(new StudioRequest(Remix: true, PicturePath: picture))));
         menu.Items.Add(new Separator());

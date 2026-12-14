@@ -37,10 +37,10 @@
                 </ui:TextBox.InputBindings>
             </ui:TextBox>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0">
-                <ToggleButton Content="Videos" IsChecked="{Binding IncludeVideos}" Padding="14,6" />
-                <ToggleButton Content="Images" IsChecked="{Binding IncludeImages}" Padding="14,6" Margin="12,0,0,0" />
-                <ToggleButton Content="Shaders" IsChecked="{Binding IncludeShaders}" Padding="14,6" Margin="12,0,0,0" />
-                <ToggleButton IsChecked="{Binding FitOnly}" Padding="12,6" Margin="12,0,0,0"
+                <ToggleButton Style="{StaticResource SoftToggle}" Content="Videos" IsChecked="{Binding IncludeVideos}" Padding="14,6" />
+                <ToggleButton Style="{StaticResource SoftToggle}" Content="Images" IsChecked="{Binding IncludeImages}" Padding="14,6" Margin="12,0,0,0" />
+                <ToggleButton Style="{StaticResource SoftToggle}" Content="Shaders" IsChecked="{Binding IncludeShaders}" Padding="14,6" Margin="12,0,0,0" />
+                <ToggleButton Style="{StaticResource SoftToggle}" IsChecked="{Binding FitOnly}" Padding="12,6" Margin="12,0,0,0"
                               ToolTip="Only the best: videos and pictures sharp enough for your screens and shaped like them, from the best-curated libraries. Turn off to see everything."
                               AutomationProperties.Name="HD only">
                     <StackPanel Orientation="Horizontal">

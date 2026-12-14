@@ -66,6 +66,8 @@
             <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Add files" Margin="{StaticResource WlButtonGap}" Command="{Binding AddFilesCommand}" />
             <ui:Button Icon="{ui:SymbolIcon Sparkle24}" Content="New in Studio" Margin="{StaticResource WlButtonGap}" Command="{Binding NewInStudioCommand}"
                        ToolTip="Make a live wallpaper or an overlay in the Studio" />
+            <ui:Button Icon="{ui:SymbolIcon FolderAdd24}" Content="Add a folder" Margin="{StaticResource WlButtonGap}" Command="{Binding AddFolderCommand}"
+                       ToolTip="Adds every video and picture in a folder, kept together in a Library folder" />
             <ui:Button Icon="{ui:SymbolIcon Globe24}" Content="Add web page" Margin="{StaticResource WlButtonGap}" Command="{Binding ToggleAddUrlCommand}" />
             <ui:Button Icon="{ui:SymbolIcon Code24}" Content="Paste a shader" Margin="{StaticResource WlButtonGap}" Command="{Binding TogglePasteShaderCommand}" />
         </WrapPanel>

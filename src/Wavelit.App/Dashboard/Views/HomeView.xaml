@@ -102,6 +102,88 @@
                 </Grid>
             </Border>
 
+            <!-- Make something new (round 15): AI, your picture, your files -->
+            <TextBlock Text="Make something new" Style="{StaticResource SectionHeader}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,16" Text="Describe a living wallpaper, bring a picture you love to life, or bring your own collection." />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MinWidth="360" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Create with AI -->
+                <Border CornerRadius="{StaticResource WlRadiusCard}" BorderThickness="1" BorderBrush="{DynamicResource WlStrokeBrush}" Background="{DynamicResource WlRaisedBrush}">
+                    <Grid>
+                        <Border CornerRadius="11" Background="{DynamicResource WlHeroWashBrush}" />
+                        <StackPanel Margin="24,22,24,22">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource WlBrandGradientBrush}">
+                                    <ui:SymbolIcon Symbol="Sparkle24" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Create with AI" FontSize="17" FontWeight="SemiBold" />
+                                    <TextBlock Text="A live wallpaper written for your screens, checked on your graphics card" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox Text="{Binding Idea, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Describe it: a mood, a place, a motion…" MaxLength="400"
+                                            AutomationProperties.Name="Describe a live wallpaper" MinHeight="40" VerticalContentAlignment="Center">
+                                    <ui:TextBox.InputBindings>
+                                        <KeyBinding Key="Enter" Command="{Binding CreateWithAiCommand}" />
+                                    </ui:TextBox.InputBindings>
+                                </ui:TextBox>
+                                <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" MinHeight="40" Content="Create" Icon="{ui:SymbolIcon ArrowRight24}"
+                                           Command="{Binding CreateWithAiCommand}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{x:Static vm:HomeViewModel.IdeaSamples}" Margin="0,14,0,-8" Focusable="False">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ui:Button Content="{Binding}" Appearance="Transparent" Padding="12,4" MinHeight="30" FontSize="12.5" Margin="0,0,8,8"
+                                                   BorderBrush="{DynamicResource WlStrokeStrongBrush}" BorderThickness="1"
+                                                   Command="{Binding DataContext.UseIdeaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Bring a picture to life -->
+                <Button Grid.Column="2" Style="{StaticResource StepTile}" Margin="0" Command="{Binding BringToLifeCommand}" AutomationProperties.Name="Bring a picture to life">
+                    <StackPanel>
+                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}">
+                            <ui:SymbolIcon Symbol="Wand24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" />
+                        </Border>
+                        <TextBlock Text="Bring a picture to life" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" TextWrapping="Wrap" />
+                        <TextBlock Text="Sharpened to your screens, with motion and an overlay that suits it." FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource WlMutedBrush}" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Import your own -->
+                <Border Grid.Column="4" Padding="20,18" CornerRadius="{StaticResource WlRadiusCard}" Background="{DynamicResource WlRaisedBrush}"
+                        BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}">
+                            <ui:SymbolIcon Symbol="ArrowImport24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" />
+                        </Border>
+                        <TextBlock Text="Import your own" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" />
+                        <TextBlock Text="Videos and pictures you love." FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource WlMutedBrush}" />
+                        <ui:Button Margin="0,14,0,0" HorizontalAlignment="Stretch" Content="Choose files" Icon="{ui:SymbolIcon DocumentAdd24}" Command="{Binding ImportFilesCommand}" />
+                        <ui:Button Margin="0,8,0,0" HorizontalAlignment="Stretch" Content="A whole folder" Icon="{ui:SymbolIcon FolderAdd24}" Command="{Binding ImportFolderCommand}" />
+                        <ui:Button Margin="0,8,0,0" HorizontalAlignment="Stretch" Appearance="Transparent" Content="My Windows wallpaper" Icon="{ui:SymbolIcon Desktop24}"
+                                   Command="{Binding ImportWindowsWallpaperCommand}" ToolTip="Copies the picture Windows shows now into Wavelit, then brings it to life. Windows' own setting doesn't change." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
             <!-- Your presets (round 13): saved looks, one click to switch -->
             <TextBlock Text="Your presets" Style="{StaticResource SectionHeader}" />
             <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,16" TextWrapping="Wrap" MaxWidth="{StaticResource WlTextMaxWidth}" HorizontalAlignment="Left"
@@ -189,11 +271,11 @@
                         <TextBlock Text="{Binding WidgetSummary}" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Studio" AutomationProperties.Name="Studio">
+                <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Library" AutomationProperties.Name="Library">
                     <StackPanel>
-                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}"><ui:SymbolIcon Symbol="Sparkle24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" /></Border>
-                        <TextBlock Text="Create your own" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" />
-                        <TextBlock Text="Describe it, Wavelit makes it" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
+                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}"><ui:SymbolIcon Symbol="ImageMultiple24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" /></Border>
+                        <TextBlock Text="Library" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" />
+                        <TextBlock Text="Everything you've made and saved" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Displays" AutomationProperties.Name="Displays">

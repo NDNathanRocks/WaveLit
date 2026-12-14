@@ -61,6 +61,66 @@ public sealed class LibraryActions(
         return added;
     }
 
+    /// <summary>Most files one folder import adds (a guard against pointing it at a whole drive).</summary>
+    public const int MaxFolderFiles = 500;
+
+    /// <summary>
+    /// Adds every video and picture in a folder (and its direct subfolders) to the library, inside a Library folder
+    /// with the same name. Returns what was added and that folder's id.
+    /// </summary>
+    public (IReadOnlyList<WallpaperItem> Added, string? FolderId) AddFolder(string folder)
+    {
+        var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 1, IgnoreInaccessible = true };
+        var files = Directory.EnumerateFiles(folder, "*", options)
+            .Where(f => LocalFiles.IsVideo(f) || LocalFiles.IsImage(f))
+            .Take(MaxFolderFiles).ToList();
+        var added = AddLocalFiles(files);
+        string? folderId = null;
+        if (added.Count > 0)
+        {
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+            settings.Update(s =>
+            {
+                var next = LibraryOrganizer.AddFolder(s, string.IsNullOrWhiteSpace(name) ? "Imported" : name, out var created);
+                if (created is null) return next;
+                folderId = created.Id;
+                return LibraryOrganizer.AddToFolder(next, created.Id, added.Select(a => a.Id));
+            });
+        }
+        return (added, folderId);
+    }
+
+    /// <summary>
+    /// Copies the picture Windows is showing as the desktop background into Wavelit and adds it. Read-only towards
+    /// Windows: its wallpaper setting is never changed. Null when there is no picture (a solid colour, or none found).
+    /// </summary>
+    public WallpaperItem? AddWindowsWallpaper()
+    {
+        var buffer = new char[1024];
+        string? source = null;
+        if (Wavelit.Core.Interop.NativeMethods.SystemParametersInfo(Wavelit.Core.Interop.NativeMethods.SPI_GETDESKWALLPAPER, (uint)buffer.Length, buffer, 0))
+        {
+            string path = new string(buffer).Split('\0')[0];
+            if (path.Length > 0 && File.Exists(path)) source = path;
+        }
+        // Slideshows and Spotlight show a converted copy instead.
+        string transcoded = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Windows", "Themes", "TranscodedWallpaper");
+        if (source is null && File.Exists(transcoded)) source = transcoded;
+        if (source is null) return null;
+
+        byte[] bytes = File.ReadAllBytes(source);
+        string ext = bytes.Length > 4 && bytes[0] == 0x89 && bytes[1] == (byte)'P' ? ".png"
+            : bytes.Length > 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 ? ".jpg"
+            : LocalFiles.IsImage(source) ? Path.GetExtension(source).ToLowerInvariant() : ".jpg";
+        string folder = Path.Combine(paths.Root, "imported");
+        Directory.CreateDirectory(folder);
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..12].ToLowerInvariant();
+        string target = Path.Combine(folder, $"windows-wallpaper-{hash}{ext}");
+        if (!File.Exists(target)) File.WriteAllBytes(target, bytes);
+        var item = LocalFiles.CreateItem(target) with { Title = "My Windows wallpaper" };
+        return library.Upsert(item);
+    }
+
     public WallpaperItem? AddUrl(string text)
     {
         var item = LocalFiles.CreateUrlItem(text);

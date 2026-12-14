@@ -119,9 +119,34 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         if (dialog.ShowDialog() == true) AddPaths(dialog.FileNames);
     }
 
+    [RelayCommand]
+    private void AddFolder()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Add a folder of wallpapers" };
+        if (dialog.ShowDialog() == true) AddPaths([dialog.FolderName]);
+    }
+
+    /// <summary>Files go into the library (or the open folder); a dropped or chosen folder becomes a Library folder.</summary>
     public void AddPaths(IEnumerable<string> paths)
     {
-        var list = paths.ToList();
+        var all = paths.ToList();
+        foreach (var dir in all.Where(Directory.Exists))
+        {
+            try
+            {
+                var (fromFolder, folderId) = Context.Actions.AddFolder(dir);
+                if (fromFolder.Count == 0) { Context.Notify("Nothing to add", $"“{Path.GetFileName(Path.TrimEndingDirectorySeparator(dir))}” has no videos or pictures Wavelit can use.", NoticeLevel.Warning); continue; }
+                Context.Notify("Folder added", $"{fromFolder.Count} wallpaper{(fromFolder.Count == 1 ? "" : "s")} in a new Library folder.", NoticeLevel.Success);
+                SyncSections();
+                if (Sections.FirstOrDefault(sec => sec.Id == folderId) is { } section) SelectedSection = section;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Context.Notify("Couldn't read that folder", "Check that it still exists and you can open it.", NoticeLevel.Error);
+            }
+        }
+        var list = all.Where(p => !Directory.Exists(p)).ToList();
+        if (list.Count == 0) return;
         var added = Context.Actions.AddLocalFiles(list);
         // Added while a folder is open: they go into it.
         if (added.Count > 0 && SelectedSection is { IsFolder: true } folder)

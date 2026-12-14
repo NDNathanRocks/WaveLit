@@ -243,6 +243,14 @@ public sealed partial class StudioViewModel : ObservableObject, IDisposable
     {
         if (IsBusy) { Context.Notify("The Studio is busy", "Wait for it to finish, then try again.", NoticeLevel.Warning); return; }
         if (request.Remix) { StartRemix(request.PicturePath); return; }   // no shader lab needed
+        if (request.Describe is { } idea)
+        {
+            // Home's "Create with AI": a new live-wallpaper project with the idea already written in.
+            Choose(StudioMode.Wallpaper);
+            UseRecipe = false;
+            Prompt = idea.Trim();
+            return;
+        }
         _pendingRequest = request;
         if (_surface is not null) _ = RunPendingAsync();   // otherwise when the page attaches
     }

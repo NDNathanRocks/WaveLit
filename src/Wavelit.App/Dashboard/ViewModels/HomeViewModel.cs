@@ -98,6 +98,92 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand] private void Go(string page) => _context.RequestNavigation(page);
+
+    // ---------------------------------------------------------------- Create (round 15)
+
+    /// <summary>The idea typed into Home's "Create with AI" box.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateWithAiCommand))]
+    private string _idea = "";
+
+    public static IReadOnlyList<string> IdeaSamples { get; } =
+        ["Aurora over a frozen lake", "Rain on a neon city at night", "Slow ink clouds in deep blue", "Fireflies in a summer forest"];
+
+    private bool CanCreateWithAi() => Idea.Trim().Length > 0;
+
+    [RelayCommand(CanExecute = nameof(CanCreateWithAi))]
+    private void CreateWithAi()
+    {
+        _context.OpenInStudio(new StudioRequest(Describe: Idea));
+        Idea = "";
+    }
+
+    [RelayCommand] private void UseIdea(string idea) => Idea = idea;
+
+    [RelayCommand] private void BringToLife() => _context.OpenInStudio(new StudioRequest(Remix: true));
+
+    /// <summary>Import your own: files become the wallpaper at once (the first one), and stay in the Library.</summary>
+    [RelayCommand]
+    private void ImportFiles()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Import your wallpapers",
+            Multiselect = true,
+            Filter = "Videos and pictures|*.mp4;*.m4v;*.webm;*.mov;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif;*.avif",
+        };
+        if (dialog.ShowDialog() != true) return;
+        UseImported(_context.Actions.AddLocalFiles(dialog.FileNames), dialog.FileNames.Length);
+    }
+
+    [RelayCommand]
+    private void ImportFolder()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Import a folder of wallpapers" };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var (added, _) = _context.Actions.AddFolder(dialog.FolderName);
+            if (added.Count == 0) { _context.Notify("Nothing to import", "That folder has no videos or pictures Wavelit can use.", NoticeLevel.Warning); return; }
+            _context.Actions.Assign(added[0].Id, _context.TargetMonitorId);
+            _context.Notify("Folder imported", $"{added.Count} wallpaper{(added.Count == 1 ? "" : "s")} added to a Library folder called “{Path.GetFileName(Path.TrimEndingDirectorySeparator(dialog.FolderName))}”.", NoticeLevel.Success);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Notify("Couldn't read that folder", "Check that it still exists and you can open it.", NoticeLevel.Error);
+        }
+    }
+
+    [RelayCommand]
+    private void ImportWindowsWallpaper()
+    {
+        try
+        {
+            if (_context.Actions.AddWindowsWallpaper() is not { } item)
+            {
+                _context.Notify("No picture to import", "Windows isn't showing a picture as your background right now.", NoticeLevel.Warning);
+                return;
+            }
+            _context.Notify("Imported", "Your Windows wallpaper is in your Library. Bring it to life in the Studio, or set it with an overlay.", NoticeLevel.Success);
+            _context.OpenInStudio(new StudioRequest(Remix: true, PicturePath: item.FilePath));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _context.Notify("Couldn't import it", "Windows didn't let Wavelit read your current wallpaper.", NoticeLevel.Error);
+        }
+    }
+
+    private void UseImported(IReadOnlyList<WallpaperItem> added, int asked)
+    {
+        if (added.Count == 0)
+        {
+            _context.Notify("Nothing imported", "Wavelit plays MP4, M4V, WebM and MOV videos and JPG, PNG, WebP, GIF and AVIF pictures.", NoticeLevel.Warning);
+            return;
+        }
+        _context.Actions.Assign(added[0].Id, _context.TargetMonitorId);
+        string rest = added.Count > 1 ? $" The other {added.Count - 1} are in your Library." : " It's saved in your Library.";
+        _context.Notify("Wallpaper set", $"“{added[0].Title}” is on your desktop.{rest}" + (asked > added.Count ? " Some files weren't a format Wavelit plays." : ""), NoticeLevel.Success);
+    }
     [RelayCommand] private void TogglePause() => _wallpapers.SetUserPaused(!_context.Snapshot.UserPaused);
 
     private void Refresh()
