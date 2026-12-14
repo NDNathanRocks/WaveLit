@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Wavelit.Core.Create;
 using Wavelit.Core.Library;
+using Wavelit.Core.Library.Sources;
 using Wavelit.Core.Storage;
 using Wavelit.Core.Sharing;
 
@@ -100,4 +101,15 @@ public class Round15Tests
         PictureLook.AutoTone(full, 256, 1);
         Assert.True(full.Zip(before).Max(p => Math.Abs(p.First - p.Second)) <= 2);
     }
+
+    [Theory]
+    [InlineData(3840, 2160, 1920, 1080, true)]   // 4K on Full HD
+    [InlineData(1920, 1080, 1920, 1080, true)]
+    [InlineData(1600, 900, 1920, 1080, true)]    // 1.2x: still sharp
+    [InlineData(1280, 720, 1920, 1080, false)]   // 1.5x upscale
+    [InlineData(1080, 1920, 1920, 1080, false)]  // portrait on landscape: crops too much
+    [InlineData(null, null, 1920, 1080, false)]  // unknown size
+    [InlineData(5760, 1080, 3000, 1920, false)]  // too short for the tall display
+    public void HD_only_keeps_sharp_screen_shaped_media(int? w, int? h, int cw, int ch, bool expected)
+        => Assert.Equal(expected, Fit.IsHighQuality(w, h, cw, ch));
 }

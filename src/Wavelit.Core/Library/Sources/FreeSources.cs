@@ -28,7 +28,7 @@ public sealed class WallhavenSource(IHttpClientFactory http, ContentGuard guard,
         // most-favourited over a year, with portraits excluded. purity 100 = SFW only.
         string url = $"https://wallhaven.cc/api/v1/search?purity=100&page={page}"
             + (q.Length > 0
-                ? $"&categories=110&q={Uri.EscapeDataString(q)}&sorting=relevance"
+                ? $"&categories=110&q={Uri.EscapeDataString(q)}&sorting=" + (query.FitOnly ? "favorites" : "relevance")
                 : $"&categories={mood.WallhavenCategories}&q={Uri.EscapeDataString(Curation.WallhavenQuery(mood, query.Today))}&sorting=favorites&topRange=1y")
             + (query.FitOnly
                 ? $"&ratios={Fit.NearestRatios(query.CanvasWidth, query.CanvasHeight)}&atleast={Math.Min(query.CanvasWidth, 7680)}x{Math.Min(query.CanvasHeight, 4320)}"
@@ -259,7 +259,7 @@ public sealed class PixabaySource(IHttpClientFactory http, ContentGuard guard, S
     {
         string q = text.Trim();
         return $"https://pixabay.com/api/videos/?key={Uri.EscapeDataString(key)}&safesearch=true&per_page={perPage}&page={page}&min_width=1920"
-            + (q.Length > 0 ? $"&q={Uri.EscapeDataString(q)}" : "&editors_choice=true&order=popular");
+            + (q.Length > 0 ? $"&q={Uri.EscapeDataString(q)}&order=popular" : "&editors_choice=true&order=popular");
     }
 
     internal static SearchPage Parse(JsonElement root, int page)

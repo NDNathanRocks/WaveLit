@@ -124,6 +124,20 @@ public static class Fit
         return FitRating.Crops;
     }
 
+    /// <summary>
+    /// "HD only" (round 15, on by default): the size is known, the picture covers the canvas with at most 20% upscaling,
+    /// and "cover" keeps at least 75% of it. Anything smaller or unknown stays out of Discover until the user turns it off.
+    /// </summary>
+    public static bool IsHighQuality(int? mediaWidth, int? mediaHeight, int canvasWidth, int canvasHeight)
+    {
+        if (mediaWidth is not > 0 || mediaHeight is not > 0 || canvasWidth <= 0 || canvasHeight <= 0) return false;
+        double mediaAspect = (double)mediaWidth.Value / mediaHeight.Value, canvasAspect = (double)canvasWidth / canvasHeight;
+        double aspectMatch = Math.Min(mediaAspect, canvasAspect) / Math.Max(mediaAspect, canvasAspect);
+        // Measured against the canvas share one display shows at most (an Extend canvas is wide, not tall).
+        double upscale = Math.Max(Math.Min(canvasWidth, 3840) / (double)mediaWidth.Value, Math.Min(canvasHeight, 2160) / (double)mediaHeight.Value);
+        return upscale <= 1.2 && aspectMatch >= 0.75;
+    }
+
     public static string? Label(FitRating rating) => rating switch
     {
         FitRating.Perfect => "Perfect fit",

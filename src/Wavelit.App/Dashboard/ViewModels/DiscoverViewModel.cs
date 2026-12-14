@@ -31,7 +31,8 @@ public sealed partial class DiscoverViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _includeVideos = true;
     [ObservableProperty] private bool _includeImages = true;
     [ObservableProperty] private bool _includeShaders = true;
-    [ObservableProperty] private bool _fitOnly;
+    /// <summary>"HD only" (round 15: on by default): sharp, screen-shaped media only, from the best-curated sources.</summary>
+    [ObservableProperty] private bool _fitOnly = true;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsInitialLoading))]
     private bool _isLoading;
@@ -96,7 +97,14 @@ public sealed partial class DiscoverViewModel : ObservableObject, IDisposable
     }
 
     private IEnumerable<IWallpaperSource> ActiveSources => _sources.Where(s => s.IsAvailable
-        && (s.Kind == SourceKind.Videos ? IncludeVideos : IncludeImages));
+        && (s.Kind == SourceKind.Videos ? IncludeVideos : IncludeImages)
+        // Openverse mixes snapshots and scans in; with HD only it stays out.
+        && !(FitOnly && s.Id == WallpaperSources.Openverse));
+
+    /// <summary>What HD only lets through: shaders, and media sharp enough for the screens.</summary>
+    private static bool PassesQuality(WallpaperItem item, SourceQuery q)
+        => !q.FitOnly || item.Kind is not (WallpaperKind.Image or WallpaperKind.Video)
+           || Fit.IsHighQuality(item.Width, item.Height, q.CanvasWidth, q.CanvasHeight);
 
     [RelayCommand]
     private Task SearchAsync()
@@ -198,7 +206,7 @@ public sealed partial class DiscoverViewModel : ObservableObject, IDisposable
                 _paging[id] = (n + 1, page?.HasMore == true);
                 var cards = (page?.Results ?? [])
                     .Select(r => new CardViewModel(r, Context.ApplyAsync) { FitLabel = FitLabel(r.Item, query) })
-                    .Where(c => !query.FitOnly || c.FitLabel is "Perfect fit" or "Good fit" || c.FitLabel is null)
+                    .Where(c => PassesQuality(c.Item, query))
                     .ToList();
                 lists.Add(cards);
             }
@@ -211,7 +219,9 @@ public sealed partial class DiscoverViewModel : ObservableObject, IDisposable
 
             if (errors.Count > 0 && Results.Count > 0) Context.Notify("Some sources didn't answer", errors[0], NoticeLevel.Warning);
             if (Results.Count == 0)
-                EmptyMessage = errors.Count > 0 ? errors[0] : query.Text.Length == 0 ? "Nothing to show yet." : $"No results for “{query.Text}”. Try another word.";
+                EmptyMessage = errors.Count > 0 ? errors[0]
+                    : query.FitOnly ? "Nothing sharp enough for your screens here yet. Try another word, or turn off HD only to see everything."
+                    : query.Text.Length == 0 ? "Nothing to show yet." : $"No results for “{query.Text}”. Try another word.";
         }
         catch (OperationCanceledException) { }
         finally
