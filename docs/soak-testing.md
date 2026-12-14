@@ -16,7 +16,7 @@ dotnet src/Wavelit.App/bin/Release/net10.0-windows/Wavelit.dll --soak
 ## Scenarios (at least 12 h each; 72 h for the release candidate)
 
 1. A 4K video with the same wallpaper on every display (loop crossfade on).
-2. A multipass Shadertoy shader with a texture.
+2. A live shader wallpaper (a built-in, or one pasted in Library → Paste a shader).
 3. A web page wallpaper.
 4. Normal daily use: games, fullscreen video, locking the PC, sleep and wake, plugging and unplugging a monitor.
 

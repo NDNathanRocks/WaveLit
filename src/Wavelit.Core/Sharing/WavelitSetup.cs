@@ -209,9 +209,8 @@ public static partial class SetupFile
             case WallpaperKind.Shader when w.Source == WallpaperSources.BuiltIn:
                 if (BuiltInShaders.Find("builtin-" + w.ShaderId) is null) throw new SetupException("This setup uses a built-in wallpaper this version of Wavelit doesn't have. Update Wavelit to use it.");
                 return clean with { ShaderCode = null, RemoteUrl = null, ImageEntry = null };
-            case WallpaperKind.Shader when w.Source == WallpaperSources.Shadertoy:
-                if (w.ShaderId is null || !ShadertoyId().IsMatch(w.ShaderId)) throw new SetupException("This setup's Shadertoy wallpaper isn't valid.");
-                return clean with { ShaderCode = null, RemoteUrl = null, ImageEntry = null };
+            case WallpaperKind.Shader when WallpaperSources.RetiredSources.Contains(w.Source):
+                throw new SetupException("This setup uses a Shadertoy wallpaper, which Wavelit no longer supports.");
             case WallpaperKind.Shader:
                 if (string.IsNullOrWhiteSpace(w.ShaderCode) || w.ShaderCode.Length > MaxShaderChars) throw new SetupException("This setup's live wallpaper is missing or too large.");
                 if (ShaderLint.Check(w.ShaderCode, ShaderKind.Wallpaper).Count > 0) throw new SetupException("This setup's live wallpaper didn't pass Wavelit's safety checks.");
@@ -259,7 +258,6 @@ public static partial class SetupFile
         return item switch
         {
             { IsBuiltIn: true } => (w, null),
-            { Source: WallpaperSources.Shadertoy } => (w, null),
             { Kind: WallpaperKind.Shader, ShaderCode: { Length: > 0 } code } => (w with { ShaderCode = code, ShaderId = null }, null),
             { Kind: WallpaperKind.Image, IsLocalFile: true } => (w with { RemoteUrl = null }, null),   // the picture goes in the file
             { Kind: WallpaperKind.Image or WallpaperKind.Video } when RemoteSources.Contains(item.Source) && item.RemoteUrl is not null => (w, null),
@@ -273,8 +271,7 @@ public static partial class SetupFile
     public static WallpaperItem ToItem(SetupWallpaper w, string? imagePath)
     {
         if (w.Source == WallpaperSources.BuiltIn) return BuiltInShaders.Find("builtin-" + w.ShaderId)!;
-        string id = w.Source == WallpaperSources.Shadertoy ? "shadertoy-" + w.ShaderId
-            : "shared-" + Hash(w.Kind + "|" + w.Source + "|" + (w.ShaderCode ?? w.RemoteUrl ?? imagePath ?? w.Title));
+        string id = "shared-" + Hash(w.Kind + "|" + w.Source + "|" + (w.ShaderCode ?? w.RemoteUrl ?? imagePath ?? w.Title));
         return new WallpaperItem
         {
             Id = id,
@@ -313,9 +310,6 @@ public static partial class SetupFile
 
     [GeneratedRegex("^custom-[A-Za-z0-9_-]{1,40}$")]
     private static partial Regex CustomId();
-
-    [GeneratedRegex("^[A-Za-z0-9]{4,12}$")]
-    private static partial Regex ShadertoyId();
 
     [GeneratedRegex(@"^wallpaper\.(jpg|png|webp)$")]
     private static partial Regex ImageEntryName();

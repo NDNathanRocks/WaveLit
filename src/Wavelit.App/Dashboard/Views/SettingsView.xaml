@@ -280,33 +280,6 @@
                         </StackPanel>
                     </ui:CardExpander>
 
-                    <ui:CardExpander Icon="{ui:SymbolIcon Sparkle24}" IsExpanded="True" Margin="0,0,0,4">
-                        <ui:CardExpander.Header>
-                            <StackPanel>
-                                <TextBlock Text="Shadertoy live shaders" FontWeight="SemiBold" />
-                                <TextBlock Text="Real-time GPU art from the Shadertoy community." Style="{StaticResource Caption}" />
-                            </StackPanel>
-                        </ui:CardExpander.Header>
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
-                                1. Sign in at shadertoy.com and open
-                                <Hyperlink Command="{Binding OpenLinkCommand}" CommandParameter="https://www.shadertoy.com/myapps">shadertoy.com/myapps</Hyperlink>.
-                                2. Create an app key and paste it below. Only shaders their authors share through the API appear in search.
-                            </TextBlock>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ui:PasswordBox Password="{Binding ShadertoyKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                PlaceholderText="Shadertoy app key" AutomationProperties.Name="Shadertoy API key" />
-                                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Save &amp; test"
-                                           Command="{Binding SaveShadertoyKeyCommand}" />
-                            </Grid>
-                            <TextBlock Margin="0,6,0,0" Text="{Binding ShadertoyStatus}" Style="{StaticResource Caption}" />
-                        </StackPanel>
-                    </ui:CardExpander>
-
                     <TextBlock Text="Studio (AI wallpapers)" Style="{StaticResource SectionHeader}" />
                     <ui:CardExpander Icon="{ui:SymbolIcon Code24}" IsExpanded="False" Margin="0,0,0,4">
                         <ui:CardExpander.Header>

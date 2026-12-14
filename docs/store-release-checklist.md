@@ -20,7 +20,7 @@ Status checked 2026-12-13 for rounds 10–14. Tick each box as it's done.
 
 ## 2. Partner Center submission (first round: private)
 
-- [ ] **Pricing and availability:** price (about $3) with a **7-day free trial**; Visibility → **Private audience** (your own Microsoft account) for the first round.
+- [ ] **Pricing and availability:** **Free** (no trial); Visibility → **Private audience** (your own Microsoft account) for the first round.
 - [ ] **Properties:** category Personalization; privacy policy URL above.
 - [ ] **Age ratings:** complete the questionnaire (user-generated / AI content: yes; web access: yes; safe-search only).
 - [ ] **Packages:** upload the `.msix` and confirm it validates.
@@ -45,7 +45,6 @@ Status checked 2026-12-13 for rounds 10–14. Tick each box as it's done.
 ## 4. Before going public
 
 - [ ] Formal trademark search for "Wavelit" (reserving the Store name is not a trademark check).
-- [ ] Decide on Shadertoy in the paid build: get Shadertoy's written OK, or keep Shadertoy search in the GitHub build only (`plan.md` §10).
 - [ ] Try one Studio creation with an AI (a chat paste is free).
 - [ ] Switch Visibility to public and resubmit. Each upload needs a higher version; CI uses `0.1.<run number>.0`.
 

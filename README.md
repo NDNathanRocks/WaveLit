@@ -35,7 +35,7 @@ Free and open source. No account, no telemetry, and ~0% GPU whenever you can't s
 | 🎨 **Studio** | Pick what you want to make: a live wallpaper, an overlay or a picture. Build an overlay in the **Overlay Designer** from choices alone (shape, motion, cursor, music; no key or account), or describe anything in words and an AI writes it as a shader. Everything is checked for safety and speed on your own GPU before you see it, with sliders to tweak it. Bring your own Claude key, use a free Cloudflare account, or paste from any chat AI. Every try is kept as a version in a named **project**, a wallpaper and its matching overlay stay together, and nothing reaches your Library until you publish it. |
 | 📚 **Your Library** | Folders (drag wallpapers onto them), favourites, search and sort, hide the included wallpapers you don't use, pick several at once, rename, change a picture or open a shader in the Studio. Save your whole look as a **preset** and switch from Home or the tray. |
 | 🖼️ **Create pictures** | Wallpapers shaped exactly like your screens, generated on your own GPU (private, unlimited) or in the cloud, then sharpened to full resolution. |
-| 🌍 **Discover** | Wallhaven, NASA space videos and Openverse with no keys, plus Pixabay, Pexels and Shadertoy with free keys. Your own videos, images, web pages and Shadertoy-style shaders work too. |
+| 🌍 **Discover** | Wallhaven, NASA space videos and Openverse with no keys, plus Pixabay and Pexels with free keys. Your own videos, images, web pages and GLSL shaders (a `mainImage` function) work too. |
 | 🌗 **Smart** | Day and night wallpapers switched at your local sunrise and sunset, wallpapers remembered for each monitor setup, and seamless crossfaded video loops. |
 
 <p align="center">
@@ -62,7 +62,7 @@ All 19 built-ins are original shaders written for Wavelit. They need no download
 
 | Option | For |
 |---|---|
-| **Microsoft Store** (coming soon) | One-click install, automatic updates, signed by Microsoft. |
+| **Microsoft Store** (coming soon, free) | One-click install, automatic updates, signed by Microsoft. |
 | **Build from source** (below) | Developers. Free forever. |
 
 > Windows 11 **Smart App Control** blocks unsigned programs. Source builds run fine with `dotnet Wavelit.dll`. The Store build is signed by Microsoft and is never blocked.
@@ -102,11 +102,11 @@ The Microsoft Store build declares only `runFullTrust`. Because Windows virtuali
 - **Pixabay** (instant): sign up at [pixabay.com](https://pixabay.com/accounts/register/) and copy your key from [the API docs](https://pixabay.com/api/docs/). Paste it in *Settings → Pixabay videos*.
 - **Cloudflare Workers AI** (free daily allowance): copy your Account ID and create an API token with the "Workers AI" template. Paste both in *Settings → Cloudflare*.
 - **Anthropic** (best Studio results, billed to your own account): create a key at [console.anthropic.com](https://console.anthropic.com) and paste it in *Settings → Studio*.
-- **Pexels** keys are paused by Pexels; existing keys still work. **Shadertoy** needs an account, or use *Library → Paste a shader*.
+- **Pexels** keys are paused by Pexels; existing keys still work.
 
 ## How it works
 
-Wavelit places a child window between the desktop wallpaper and the icons. This is the standard "WorkerW" technique, and it supports both the classic layout and the Windows 11 24H2+ layout. Each monitor's window hosts a WebView2 that plays video (hardware-decoded), runs a Shadertoy-compatible WebGL2 runtime, or shows a web page. A governor watches windows, display power, the lock screen and battery: covered screens freeze, then fully suspend. If frames start dropping, an adaptive guard lowers the resolution and recovers it later.
+Wavelit places a child window between the desktop wallpaper and the icons. This is the standard "WorkerW" technique, and it supports both the classic layout and the Windows 11 24H2+ layout. Each monitor's window hosts a WebView2 that plays video (hardware-decoded), runs a multi-pass WebGL2 shader runtime, or shows a web page. A governor watches windows, display power, the lock screen and battery: covered screens freeze, then fully suspend. If frames start dropping, an adaptive guard lowers the resolution and recovers it later.
 
 Privacy: [privacy policy](docs/privacy-policy.md). AI-made content is labelled "Made with AI" and can be reported from inside the app ([issues](https://github.com/NDNathanRocks/WaveLit/issues)).
 

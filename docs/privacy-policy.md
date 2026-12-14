@@ -1,6 +1,6 @@
 # Wavelit Privacy Policy
 
-_Last updated: 13 December 2026_
+_Last updated: 14 December 2026_
 
 Wavelit is a live-wallpaper app for Windows. This policy explains what data it handles.
 
@@ -70,7 +70,6 @@ Wavelit only connects to these services when you use the matching feature. Like 
 | Openverse (`api.openverse.org`) and the sites hosting its images | Discover searches with Images on | Your search text |
 | Pixabay (`pixabay.com`) | You searched with a Pixabay key | Your search text and your Pixabay key |
 | Pexels (`api.pexels.com`, `videos.pexels.com`, `images.pexels.com`) | You searched with a Pexels key | Your search text and your Pexels key |
-| Shadertoy (`www.shadertoy.com`) | You searched with a Shadertoy key | Your search text and your Shadertoy key |
 | Pollinations (`image.pollinations.ai`) | You create with **Quick try** | Your prompt and the image size |
 | Cloudflare Workers AI (`api.cloudflare.com`) | You create with **Cloudflare** (pictures or shaders) | Your prompt and options, the image size, for shaders Wavelit's shader instructions plus the previous shader code and its error messages when fixing or refining, and your Cloudflare account ID and token |
 | Anthropic (`api.anthropic.com`) | You make a live wallpaper or overlay with **Claude** in the Studio, or test your key in Settings | Your prompt and options, Wavelit's shader instructions, the previous shader code and its error messages when fixing or refining, and your Anthropic API key. Anthropic bills your own account. |
@@ -84,7 +83,7 @@ Wavelit only connects to these services when you use the matching feature. Like 
 
 **"Any AI chat"** in the Studio sends nothing: Wavelit copies a prompt to your clipboard, and you choose where to paste it. While that option is open in the Studio, Wavelit looks at the text on your clipboard when you switch back to its window, only to offer to check a shader you copied from your chat; that text stays on your PC, isn't saved unless you check it, and the clipboard isn't read anywhere else in the app. No screenshots, files or other data are ever sent to an AI service, and AI-written shaders are only run as graphics code on your PC after Wavelit has checked them.
 
-These services have their own privacy policies: [Wallhaven](https://wallhaven.cc/privacy), [Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy), [NASA](https://www.nasa.gov/privacy/), [Openverse](https://openverse.org/privacy), [Pixabay](https://pixabay.com/service/privacy/), [Pexels](https://www.pexels.com/privacy-policy/), [Shadertoy](https://www.shadertoy.com/terms), [Pollinations](https://pollinations.ai), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Anthropic](https://www.anthropic.com/legal/privacy), [OpenStreetMap](https://osmfoundation.org/wiki/Privacy_Policy), [MET Norway](https://www.met.no/en/About-us/privacy), [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Hugging Face](https://huggingface.co/privacy).
+These services have their own privacy policies: [Wallhaven](https://wallhaven.cc/privacy), [Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy), [NASA](https://www.nasa.gov/privacy/), [Openverse](https://openverse.org/privacy), [Pixabay](https://pixabay.com/service/privacy/), [Pexels](https://www.pexels.com/privacy-policy/), [Pollinations](https://pollinations.ai), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Anthropic](https://www.anthropic.com/legal/privacy), [OpenStreetMap](https://osmfoundation.org/wiki/Privacy_Policy), [MET Norway](https://www.met.no/en/About-us/privacy), [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) and [Hugging Face](https://huggingface.co/privacy).
 
 ## Children
 

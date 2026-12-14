@@ -6,7 +6,7 @@ public sealed class AppPaths
     {
         Root = root ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wavelit");
         Directory.CreateDirectory(Root);
-        foreach (var dir in new[] { CacheRoot, MediaCache, ShadertoyCache, ThumbnailCache, Logs, WebView2, Models, Creations })
+        foreach (var dir in new[] { CacheRoot, MediaCache, ThumbnailCache, Logs, WebView2, Models, Creations })
             Directory.CreateDirectory(dir);
     }
 
@@ -16,8 +16,8 @@ public sealed class AppPaths
     public string SecretsFile => Path.Combine(Root, "secrets.dat");
     public string CacheRoot => Path.Combine(Root, "cache");
     public string MediaCache => Path.Combine(CacheRoot, "media");
-    public string ShadertoyCache => Path.Combine(CacheRoot, "shadertoy");
-    public string ShadertoyMedia => Path.Combine(ShadertoyCache, "media");
+    /// <summary>Shader cache of the retired Shadertoy source; deleted on start (round 15).</summary>
+    public string RetiredShadertoyCache => Path.Combine(CacheRoot, "shadertoy");
     public string ThumbnailCache => Path.Combine(CacheRoot, "thumbs");
     public string Logs => Path.Combine(Root, "logs");
     public string WebView2 => Path.Combine(Root, "WebView2");

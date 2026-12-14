@@ -4,7 +4,7 @@ Wallpaper apps spread through **video**: people share a 10-second clip of their 
 
 ## Before you post anything
 
-- [ ] The Store listing is public, with the 7-day free trial on (Partner Center → Pricing and availability).
+- [ ] The Store listing is public and set to **Free** (Partner Center → Pricing and availability).
 - [ ] The GitHub README links to the Store page at the top (add the "Get it from Microsoft" badge once the listing is live).
 - [ ] GitHub repo: add topics (`live-wallpaper`, `wallpaper`, `windows`, `desktop-customization`, `music-visualizer`, `shaders`, `wpf`) and set `docs/images/social-preview.png` as the social preview (Settings → General).
 - [ ] Record 3–5 clips of 10–20 s with the Xbox Game Bar (Win + Alt + R): Synthwave Drive with music, fireflies parting around the cursor, a game launching and Wavelit pausing, a setup applied from Community in one click, the wallpaper spanning both monitors (the portrait one shows it off best). Hide desktop icons with personal file names first.
@@ -19,7 +19,7 @@ Wallpaper apps spread through **video**: people share a 10-second clip of their 
 | Product Hunt | Launch page with the clips and screenshots | Free. Schedule for a Tuesday–Thursday. |
 | AlternativeTo | Add Wavelit as an alternative to other wallpaper apps | Free listing; people search there. |
 | GitHub "awesome" lists | Pull request to awesome-windows style lists | Open-source projects are welcome there. |
-| Tech news tip lines | Short email to Neowin, Windows Central, XDA "tips" addresses with one clip | "Open-source, $3 on the Store, free on GitHub, no telemetry." |
+| Tech news tip lines | Short email to Neowin, Windows Central, XDA "tips" addresses with one clip | "Open-source, free on the Microsoft Store and GitHub, no telemetry." |
 
 ## Built-in loops that keep it spreading
 

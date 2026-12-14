@@ -85,9 +85,6 @@
             <Hyperlink NavigateUri="https://commons.wikimedia.org" RequestNavigate="OnLink">Videos from Wikimedia Commons</Hyperlink>
             <Run Text=" (CC licences, credited on each card) · " />
             <Hyperlink NavigateUri="https://www.pexels.com" RequestNavigate="OnLink">Videos provided by Pexels</Hyperlink>
-            <Run Text=" · " />
-            <Hyperlink NavigateUri="https://www.shadertoy.com" RequestNavigate="OnLink">Shaders from Shadertoy</Hyperlink>
-            <Run Text=" · Shadertoy shaders belong to their authors (CC BY-NC-SA 3.0 unless stated)." />
         </TextBlock>
     </Grid>
 </UserControl>

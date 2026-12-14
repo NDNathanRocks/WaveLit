@@ -2,7 +2,7 @@ namespace Wavelit.Core.Library.BuiltIn;
 
 /// <summary>
 /// Original shaders that ship with Wavelit (written for this project, MIT-compatible, no API key needed).
-/// They use the Shadertoy mainImage convention so they run through the same runtime.
+/// They use the common mainImage convention so they run through the same runtime.
 /// They are canvas-aware: coordinates are measured from <c>iFocus</c> (the primary display's centre)
 /// in units of that display's short side, so on several displays the picture continues across the
 /// bezels with its subject on the primary screen, and keeps the same scale in portrait.

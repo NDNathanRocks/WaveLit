@@ -1,7 +1,7 @@
 namespace Wavelit.Core.Library;
 
 /// <summary>
-/// Defence-in-depth search filter. Pexels and Shadertoy content is already moderated; this just keeps
+/// Defence-in-depth search filter. Pexels content is already moderated; this just keeps
 /// obviously adult queries from reaching them (a Microsoft Store certification expectation).
 /// </summary>
 public sealed class ContentGuard

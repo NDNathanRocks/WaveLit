@@ -9,7 +9,9 @@ public static class WallpaperSources
 {
     public const string BuiltIn = "builtin";
     public const string Pexels = "pexels";
-    public const string Shadertoy = "shadertoy";
+    /// <summary>Retired in round 15 (its licence rules out a commercial build): such library items are removed at
+    /// start (<see cref="RetiredSources"/>) and setups that use it are rejected.</summary>
+    public const string RetiredShadertoy = "shadertoy";
     public const string Local = "local";
     public const string Url = "url";
     public const string Pixabay = "pixabay";
@@ -23,6 +25,9 @@ public static class WallpaperSources
     public const string Pasted = "pasted";
     /// <summary>A live wallpaper written in the Studio (AI-written GLSL, checked before it was saved).</summary>
     public const string GeneratedShader = "generated-shader";
+
+    /// <summary>Sources Wavelit no longer supports; their library items are removed on start.</summary>
+    public static readonly IReadOnlySet<string> RetiredSources = new HashSet<string> { RetiredShadertoy };
 }
 
 /// <summary>
@@ -38,7 +43,7 @@ public sealed record WallpaperItem
 
     public string? Author { get; init; }
     public string? AuthorUrl { get; init; }
-    /// <summary>Public page for the item (Pexels/Shadertoy page) used for attribution links.</summary>
+    /// <summary>Public page for the item (e.g. the Pexels page) used for attribution links.</summary>
     public string? PageUrl { get; init; }
     public string? License { get; init; }
     public string? ThumbnailUrl { get; init; }
@@ -59,9 +64,9 @@ public sealed record WallpaperItem
     /// <summary>Source-specific id used to fetch details later (e.g. NASA's asset id).</summary>
     public string? SourceRef { get; init; }
 
-    /// <summary>Shader: built-in key or Shadertoy id.</summary>
+    /// <summary>Shader: built-in key.</summary>
     public string? ShaderId { get; init; }
-    /// <summary>Shader: GLSL source for pasted shaders (Shadertoy mainImage convention).</summary>
+    /// <summary>Shader: GLSL source for pasted shaders (a <c>mainImage</c> function).</summary>
     public string? ShaderCode { get; init; }
 
     /// <summary>Image: optional "living still" motion effect (see <see cref="ImageEffects"/>).</summary>

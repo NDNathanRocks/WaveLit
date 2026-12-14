@@ -4,7 +4,6 @@ using Wavelit.App.Wallpaper;
 using Wavelit.Core.Desktop;
 using Wavelit.Core.Library;
 using Wavelit.Core.Library.BuiltIn;
-using Wavelit.Core.Library.Shadertoy;
 using Wavelit.Core.Storage;
 
 namespace Wavelit.App.Services;
@@ -14,7 +13,6 @@ public sealed class LibraryActions(
     LibraryStore library,
     SettingsStore settings,
     WallpaperResolver resolver,
-    ShadertoyClient shadertoy,
     MediaCache cache,
     WallpaperService wallpapers,
     AppPaths paths,
@@ -35,11 +33,6 @@ public sealed class LibraryActions(
             if (sources.FirstOrDefault(s => s.Id == item.Source) is { } source)
                 prepared = await source.PrepareAsync(prepared, ct);
             item = await resolver.AcquireAsync(prepared, TargetHeight(monitorId), progress, ct);
-        }
-        else if (item.Source == WallpaperSources.Shadertoy)
-        {
-            // Validates the shader and pre-downloads its textures so the wallpaper switch is instant.
-            await shadertoy.BuildProgramAsync(item.ShaderId ?? "", ct);
         }
 
         library.Upsert(item);
@@ -109,6 +102,27 @@ public sealed class LibraryActions(
         }
         try { File.Delete(WallpaperService.CapturedThumbnailPath(paths, item.Id)); }
         catch (IOException) { }
+    }
+
+    /// <summary>
+    /// Removes library items whose source Wavelit no longer supports (Shadertoy, round 15), with everything that
+    /// points at them, plus that source's key and cache. Returns how many items went; 0 after the first run.
+    /// </summary>
+    public int RetireUnsupportedSources(SecretStore secrets)
+    {
+        var retired = library.All.Where(i => WallpaperSources.RetiredSources.Contains(i.Source)).ToList();
+        foreach (var item in retired) Remove(item);
+        if (secrets.Has(SecretNames.RetiredShadertoyApiKey)) secrets.Set(SecretNames.RetiredShadertoyApiKey, null);
+        try
+        {
+            if (Directory.Exists(paths.RetiredShadertoyCache)) Directory.Delete(paths.RetiredShadertoyCache, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogDebug(ex, "Could not delete the retired shader cache");
+        }
+        if (retired.Count > 0) logger.LogInformation("Removed {Count} wallpapers from a retired source", retired.Count);
+        return retired.Count;
     }
 
     public async Task TrimCacheAsync()

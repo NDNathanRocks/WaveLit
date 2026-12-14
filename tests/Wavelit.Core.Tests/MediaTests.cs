@@ -69,7 +69,7 @@ public class PastedShaderTests
     private const string Valid = "void mainImage(out vec4 c, in vec2 p) { c = vec4(p / iResolution.xy, 0.5, 1.0); }";
 
     [Fact]
-    public void Accepts_a_shadertoy_style_shader()
+    public void Accepts_a_mainImage_shader()
     {
         Assert.Null(PastedShader.Validate(Valid));
         var item = PastedShader.CreateItem("Gradient", Valid);

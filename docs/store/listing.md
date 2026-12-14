@@ -95,4 +95,4 @@ Personalization
 - **Privacy policy URL:** https://ndnathanrocks.github.io/WaveLit/privacy-policy
 - **Website:** https://github.com/NDNathanRocks/WaveLit
 - **Support contact:** https://github.com/NDNathanRocks/WaveLit/issues
-- **Free trial:** Pricing and availability → Free trial → 7 days. A trial lets people try it before paying, which helps conversions a lot for a $3 app.
+- **Price:** Pricing and availability → **Free**. No trial is needed. Paid extras (a "Wavelit Plus" add-on) may come later as an in-app purchase; the free app stays complete.

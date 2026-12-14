@@ -7,7 +7,8 @@ namespace Wavelit.Core.Storage;
 public static class SecretNames
 {
     public const string PexelsApiKey = "pexels";
-    public const string ShadertoyApiKey = "shadertoy";
+    /// <summary>Retired in round 15; removed on start.</summary>
+    public const string RetiredShadertoyApiKey = "shadertoy";
     public const string PixabayApiKey = "pixabay";
     public const string CloudflareAccountId = "cloudflare-account";
     public const string CloudflareApiToken = "cloudflare-token";
@@ -79,7 +80,7 @@ public sealed class SecretStore
 
 public static class Redact
 {
-    /// <summary>Removes query strings (Shadertoy puts the API key there) before a URL is logged.</summary>
+    /// <summary>Removes query strings (some APIs put keys there) before a URL is logged.</summary>
     public static string Url(string? url)
     {
         if (string.IsNullOrEmpty(url)) return string.Empty;

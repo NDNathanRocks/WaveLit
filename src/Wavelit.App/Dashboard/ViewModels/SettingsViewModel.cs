@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 using Wavelit.App.Services;
 using Wavelit.Core.Create.Shaders;
 using Wavelit.Core.Library.Pexels;
-using Wavelit.Core.Library.Shadertoy;
 using Wavelit.Core.Library;
 using Wavelit.Core.Library.Sources;
 using Wavelit.Core.Playback;
@@ -22,7 +21,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly SettingsStore _settings;
     private readonly SecretStore _secrets;
     private readonly PexelsClient _pexels;
-    private readonly ShadertoyClient _shadertoy;
     private readonly MediaCache _cache;
     private readonly AppPaths _paths;
     private readonly PixabaySource _pixabay;
@@ -30,9 +28,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly ClaudeShaderAuthor _claude;
 
     [ObservableProperty] private string _pexelsKey = "";
-    [ObservableProperty] private string _shadertoyKey = "";
     [ObservableProperty] private string? _pexelsStatus;
-    [ObservableProperty] private string? _shadertoyStatus;
     [ObservableProperty] private string _cacheSize = "";
     [ObservableProperty] private string _pixabayKey = "";
     [ObservableProperty] private string? _pixabayStatus;
@@ -42,7 +38,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _anthropicKey = "";
     [ObservableProperty] private string? _anthropicStatus;
 
-    public SettingsViewModel(DashboardContext context, SecretStore secrets, PexelsClient pexels, ShadertoyClient shadertoy, MediaCache cache, AppPaths paths,
+    public SettingsViewModel(DashboardContext context, SecretStore secrets, PexelsClient pexels, MediaCache cache, AppPaths paths,
         PixabaySource pixabay, IHttpClientFactory http, LocalAiViewModel localAi, ClaudeShaderAuthor claude)
     {
         _pixabay = pixabay;
@@ -60,13 +56,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _settings = context.Settings;
         _secrets = secrets;
         _pexels = pexels;
-        _shadertoy = shadertoy;
         _cache = cache;
         _paths = paths;
         _pexelsKey = secrets.Get(SecretNames.PexelsApiKey) ?? "";
-        _shadertoyKey = secrets.Get(SecretNames.ShadertoyApiKey) ?? "";
         _pexelsStatus = secrets.Has(SecretNames.PexelsApiKey) ? "Key saved" : null;
-        _shadertoyStatus = secrets.Has(SecretNames.ShadertoyApiKey) ? "Key saved" : null;
         RefreshCacheSize();
     }
 
@@ -284,22 +277,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         bool ok = await _pexels.TestKeyAsync(key, CancellationToken.None);
         if (ok) _secrets.Set(SecretNames.PexelsApiKey, key);
         PexelsStatus = ok ? "Connected ✓" : "That key didn't work. Copy it again from pexels.com/api.";
-    }
-
-    [RelayCommand]
-    private async Task SaveShadertoyKeyAsync()
-    {
-        ShadertoyStatus = "Checking…";
-        string key = ShadertoyKey.Trim();
-        if (key.Length == 0)
-        {
-            _secrets.Set(SecretNames.ShadertoyApiKey, null);
-            ShadertoyStatus = "Key removed";
-            return;
-        }
-        bool ok = await _shadertoy.TestKeyAsync(key, CancellationToken.None);
-        if (ok) _secrets.Set(SecretNames.ShadertoyApiKey, key);
-        ShadertoyStatus = ok ? "Connected ✓" : "That key didn't work. Check it at shadertoy.com/myapps.";
     }
 
     [RelayCommand]

@@ -4,7 +4,7 @@ using Wavelit.Core.Storage;
 namespace Wavelit.Core.Library;
 
 /// <summary>
-/// "Paste a shader": GLSL in the Shadertoy <c>mainImage</c> convention, copied from any site, used without
+/// "Paste a shader": GLSL with a <c>mainImage</c> function (your own, or code its author lets you use), used without
 /// an API key. The code is data for <c>gl.shaderSource</c> only; the WebGL compiler is the validator.
 /// </summary>
 public static partial class PastedShader
@@ -17,7 +17,7 @@ public static partial class PastedShader
         if (string.IsNullOrWhiteSpace(code)) return "Paste some shader code first.";
         if (code.Length > MaxLength) return "That shader is too long (64 KB max).";
         if (!MainImage().IsMatch(code))
-            return "Wavelit needs a Shadertoy-style shader with a mainImage(out vec4, in vec2) function.";
+            return "Wavelit needs GLSL with a mainImage(out vec4, in vec2) function.";
         if (code.Contains("#version", StringComparison.Ordinal))
             return "Remove the #version line; Wavelit adds it for you.";
         return null;

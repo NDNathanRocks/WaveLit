@@ -91,7 +91,7 @@
                 Visibility="{Binding IsPastingShader, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
                 <TextBlock TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,0,0,8"
-                           Text="Paste GLSL in the Shadertoy style (a mainImage function), for example from a shader's Image tab on shadertoy.com. Only use code its author allows you to use. The Studio checks it on your graphics card first and draws its picture; nothing changes if it doesn't pass." />
+                           Text="Paste GLSL with a mainImage function: your own code, or code its author lets you use. The Studio checks it on your graphics card first and draws its picture; nothing changes if it doesn't pass." />
                 <ui:TextBox Text="{Binding ShaderTitle, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Name (optional)" MaxLength="40"
                             AutomationProperties.Name="Shader name" Margin="0,0,0,6" />
                 <TextBox Text="{Binding ShaderCode, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"

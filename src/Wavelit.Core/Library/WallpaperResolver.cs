@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Wavelit.Core.Library.BuiltIn;
 using Wavelit.Core.Library.Pexels;
-using Wavelit.Core.Library.Shadertoy;
 using Wavelit.Core.Storage;
 
 namespace Wavelit.Core.Library;
@@ -66,7 +65,7 @@ public static class LocalFiles
     }
 }
 
-public sealed class WallpaperResolver(MediaCache cache, ShadertoyClient shadertoy, ILogger<WallpaperResolver> logger)
+public sealed class WallpaperResolver(MediaCache cache, ILogger<WallpaperResolver> logger)
 {
     public async Task<ResolvedWallpaper> ResolveAsync(WallpaperItem item, CancellationToken ct)
     {
@@ -83,7 +82,7 @@ public sealed class WallpaperResolver(MediaCache cache, ShadertoyClient shaderto
                     ? BuiltInShaders.Program(item.ShaderId ?? "") ?? throw new LibrarySourceException("Unknown built-in shader.")
                     : item.Source is WallpaperSources.Pasted or WallpaperSources.GeneratedShader
                         ? PastedShader.Program(item)
-                        : await shadertoy.BuildProgramAsync(item.ShaderId ?? "", ct).ConfigureAwait(false);
+                        : throw new LibrarySourceException("This live wallpaper's source is no longer supported.");
                 if (ShaderProgram.ClampScale(item.MaxRenderScale) is { } cap) program = program with { MaxScale = cap };
                 return new ResolvedWallpaper.Shader(item, program);
 

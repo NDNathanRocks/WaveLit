@@ -95,7 +95,6 @@ public sealed partial class CardViewModel : ObservableObject
                 WallpaperSources.Nasa => "NASA",
                 WallpaperSources.Openverse => "Openverse",
                 WallpaperSources.Commons => "Wikimedia Commons",
-                WallpaperSources.Shadertoy => "Shadertoy",
                 WallpaperSources.Pasted => "Your shader",
                 WallpaperSources.Generated => "Created by you",
                 WallpaperSources.GeneratedShader => "Made in Studio",

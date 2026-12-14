@@ -17,7 +17,6 @@ using Wavelit.Core.Diagnostics;
 using Wavelit.Core.Library;
 using Wavelit.Core.Library.BuiltIn;
 using Wavelit.Core.Library.Pexels;
-using Wavelit.Core.Library.Shadertoy;
 using Wavelit.Core.Library.Sources;
 using Wavelit.Core.Storage;
 
@@ -102,6 +101,11 @@ public partial class App : Application
         };
         _ = ApplyStartupAsync(startWithWindows, notify: false);
         wallpapers.Error += (_, message) => _tray.Notify("Wavelit", message);
+        int retired = _services.GetRequiredService<LibraryActions>().RetireUnsupportedSources(_services.GetRequiredService<SecretStore>());
+        if (retired > 0)
+            _tray.Notify("Shadertoy wallpapers removed", retired == 1
+                ? "Wavelit no longer supports Shadertoy, so 1 wallpaper was removed. Paste code you own in Library → Paste a shader."
+                : $"Wavelit no longer supports Shadertoy, so {retired} wallpapers were removed. Paste code you own in Library → Paste a shader.");
         if (!e.Args.Contains("--no-wallpaper")) await wallpapers.StartAsync(); // --no-wallpaper: dashboard-only diagnostics
         _services.GetRequiredService<TaskbarService>().Start();
 
@@ -164,7 +168,6 @@ public partial class App : Application
         services.AddSingleton<ContentGuard>();
         services.AddSingleton<MediaCache>();
         services.AddSingleton<PexelsClient>();
-        services.AddSingleton<ShadertoyClient>();
         // Online libraries, in the order their results are interleaved.
         services.AddSingleton<IWallpaperSource, WallhavenSource>();
         services.AddSingleton<IWallpaperSource, PixabaySource>();
@@ -209,7 +212,7 @@ public partial class App : Application
             return new MainViewModel(ctx,
                 new HomeViewModel(ctx, community, wallpapers, new PresetsViewModel(ctx, sp.GetRequiredService<PresetService>(), community.Setups)),
                 community,
-                new DiscoverViewModel(ctx, sp.GetServices<IWallpaperSource>(), sp.GetRequiredService<ShadertoyClient>(), sp.GetRequiredService<CreateService>()),
+                new DiscoverViewModel(ctx, sp.GetServices<IWallpaperSource>(), sp.GetRequiredService<CreateService>()),
                 new StudioViewModel(ctx,
                     new CreateViewModel(ctx, sp.GetRequiredService<CreateService>(), new LocalAiViewModel(localAi, paths), sp.GetRequiredService<SecretStore>()),
                     sp.GetRequiredService<ShaderStudioServices>()),
@@ -218,24 +221,17 @@ public partial class App : Application
                 new OverlaysViewModel(ctx, paths),
                 new DesktopViewModel(ctx, sp.GetRequiredService<TaskbarService>(), paths, sp.GetRequiredService<WeatherClient>()),
                 new SettingsViewModel(ctx, sp.GetRequiredService<SecretStore>(), sp.GetRequiredService<PexelsClient>(),
-                    sp.GetRequiredService<ShadertoyClient>(), sp.GetRequiredService<MediaCache>(), paths,
+                    sp.GetRequiredService<MediaCache>(), paths,
                     sp.GetServices<IWallpaperSource>().OfType<PixabaySource>().Single(), sp.GetRequiredService<IHttpClientFactory>(),
                     new LocalAiViewModel(localAi, paths), sp.GetRequiredService<ClaudeShaderAuthor>()),
                 new AboutViewModel(wallpapers),
                 wallpapers);
         });
 
-        // Request logging is removed everywhere: Shadertoy puts the API key in the query string.
+        // Request logging is removed everywhere: some APIs put the key in the query string.
         services.AddHttpClient(PexelsClient.HttpClientName, c =>
             {
                 c.BaseAddress = new Uri("https://api.pexels.com/");
-                c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
-            })
-            .RemoveAllLoggers()
-            .AddStandardResilienceHandler();
-        services.AddHttpClient(ShadertoyClient.HttpClientName, c =>
-            {
-                c.BaseAddress = new Uri("https://www.shadertoy.com/");
                 c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
             })
             .RemoveAllLoggers()

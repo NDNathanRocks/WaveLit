@@ -30,7 +30,7 @@ public static partial class LibraryOrganizer
     private static readonly HashSet<string> MadeSources = [WallpaperSources.Pasted, WallpaperSources.GeneratedShader, WallpaperSources.Generated];
     private static readonly HashSet<string> DownloadSources =
     [
-        WallpaperSources.Pexels, WallpaperSources.Shadertoy, WallpaperSources.Pixabay, WallpaperSources.Wallhaven,
+        WallpaperSources.Pexels, WallpaperSources.Pixabay, WallpaperSources.Wallhaven,
         WallpaperSources.Nasa, WallpaperSources.Openverse, WallpaperSources.Commons,
     ];
 

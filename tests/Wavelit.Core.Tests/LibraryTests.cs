@@ -2,7 +2,6 @@ using System.Text.Json;
 using Wavelit.Core.Library;
 using Wavelit.Core.Library.BuiltIn;
 using Wavelit.Core.Library.Pexels;
-using Wavelit.Core.Library.Shadertoy;
 
 namespace Wavelit.Core.Tests;
 
@@ -126,50 +125,6 @@ public class PexelsParsingTests
     [InlineData(null, null)]
     public void Title_comes_from_the_page_slug(string? url, string? expected)
         => Assert.Equal(expected, PexelsClient.TitleFromUrl(url));
-}
-
-public class ShadertoyParsingTests
-{
-    private const string MultipassJson = """
-    {"Shader":{"ver":"0.1","info":{"id":"Ms2SD1","name":"Seascape","username":"TDM","description":"","likes":3000},
-     "renderpass":[
-       {"inputs":[{"id":"4dXGR8","src":"/media/previz/buffer00.png","ctype":"buffer","channel":0,"sampler":{"filter":"linear","wrap":"clamp","vflip":"true"}}],
-        "outputs":[{"id":"4dfGRr","channel":0}],"code":"void mainImage(out vec4 c, in vec2 f){c=texture(iChannel0,f/iResolution.xy);}","name":"Image","type":"image"},
-       {"inputs":[{"id":30,"src":"/media/a/abc123.png","ctype":"texture","channel":1,"sampler":{"filter":"mipmap","wrap":"repeat","vflip":false}}],
-        "outputs":[{"id":"4dXGR8","channel":0}],"code":"void mainImage(out vec4 c, in vec2 f){c=vec4(1);}","name":"Buffer A","type":"buffer"},
-       {"inputs":[],"outputs":[],"code":"float k(){return 1.;}","name":"Common","type":"common"}
-     ]}}
-    """;
-
-    [Fact]
-    public void Parses_multipass_shader_with_mixed_types()
-    {
-        using var doc = JsonDocument.Parse(MultipassJson);
-        var shader = ShadertoyClient.Parse(doc.RootElement);
-        Assert.Equal("Seascape", shader.Name);
-        Assert.Equal("TDM", shader.Author);
-        Assert.Equal(3, shader.Passes.Count);
-        var image = shader.Passes[0];
-        Assert.Equal("buffer", image.Inputs[0].CType);
-        Assert.True(image.Inputs[0].VFlip);
-        Assert.Equal("30", shader.Passes[1].Inputs[0].Id); // numeric ids become strings
-        Assert.Null(ShadertoyClient.UnsupportedReason(shader));
-    }
-
-    [Fact]
-    public void Webcam_input_is_unsupported()
-    {
-        string json = MultipassJson.Replace("\"ctype\":\"texture\"", "\"ctype\":\"webcam\"");
-        using var doc = JsonDocument.Parse(json);
-        Assert.Equal("needs webcam input", ShadertoyClient.UnsupportedReason(ShadertoyClient.Parse(doc.RootElement)));
-    }
-
-    [Fact]
-    public void Error_response_throws()
-    {
-        using var doc = JsonDocument.Parse("""{"Error":"Shader not found"}""");
-        Assert.Throws<LibrarySourceException>(() => ShadertoyClient.Parse(doc.RootElement));
-    }
 }
 
 public class LocalFilesTests

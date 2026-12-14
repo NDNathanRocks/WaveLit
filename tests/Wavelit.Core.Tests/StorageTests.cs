@@ -105,7 +105,7 @@ public sealed class StorageTests : IDisposable
     [Fact]
     public void Redaction_removes_query_strings()
     {
-        Assert.Equal("https://www.shadertoy.com/api/v1/shaders?…", Redact.Url("https://www.shadertoy.com/api/v1/shaders?key=SECRET"));
+        Assert.Equal("https://api.example.com/v1/items?…", Redact.Url("https://api.example.com/v1/items?key=SECRET"));
         Assert.Equal("https://a/b", Redact.Url("https://a/b"));
     }
 
