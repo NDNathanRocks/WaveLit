@@ -21,6 +21,29 @@
     <SolidColorBrush x:Key="WlStrongHoverFillBrush" Color="#14101320" />
     <SolidColorBrush x:Key="WlPlaceholderBrush" Color="#DFE1E7" />
 
+    <!-- Brand (round 15), light: deeper violet so white text keeps 6.4:1 and accent text 6.4:1 on white. -->
+    <Color x:Key="WlAccent">#7C5CFF</Color>
+    <Color x:Key="WlAccentFill">#5B3BEB</Color>
+    <Color x:Key="WlAccentFillHover">#6747F2</Color>
+    <Color x:Key="WlAccentFillPressed">#4A2DD6</Color>
+    <Color x:Key="WlAccentTextColor">#5B3BEB</Color>
+    <Color x:Key="WlBrandPink">#E64FBF</Color>
+    <Color x:Key="WlBrandCyan">#3CC8E6</Color>
+    <SolidColorBrush x:Key="WlAccentFillBrush" Color="{StaticResource WlAccentFill}" />
+    <SolidColorBrush x:Key="WlAccentTextBrush" Color="{StaticResource WlAccentTextColor}" />
+    <SolidColorBrush x:Key="WlOnAccentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WlAccentSoftBrush" Color="#1F5B3BEB" />
+    <LinearGradientBrush x:Key="WlBrandGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="{StaticResource WlBrandPink}" />
+        <GradientStop Offset="0.5" Color="{StaticResource WlAccent}" />
+        <GradientStop Offset="1" Color="{StaticResource WlBrandCyan}" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="WlHeroWashBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#1FE64FBF" />
+        <GradientStop Offset="0.5" Color="#147C5CFF" />
+        <GradientStop Offset="1" Color="#143CC8E6" />
+    </LinearGradientBrush>
+
     <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="{StaticResource WlBase}" />
     <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="{StaticResource WlSurface}" />
     <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="{StaticResource WlRaised}" />

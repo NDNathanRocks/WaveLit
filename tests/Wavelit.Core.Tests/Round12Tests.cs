@@ -90,12 +90,26 @@ public class Round12Tests
     [Fact]
     public void Token_brushes_are_dynamic_so_the_theme_can_change_live()
     {
+        // Theme tokens (colours) must be dynamic; layout tokens in Styles.xaml (spacing, radius) never change and may be static.
+        var themed = Tokens("Dark").Keys.ToHashSet();
         foreach (var file in AppXaml().Where(f => !f.Contains("Themes")))
         {
             var bad = Regex.Matches(File.ReadAllText(file), "StaticResource (Wl\\w+)").Select(m => m.Groups[1].Value)
-                .Where(k => k is not ("WlFocusVisual" or "WlDisplayFont")).ToList();
+                .Where(themed.Contains).ToList();
             Assert.True(bad.Count == 0, $"{Path.GetFileName(file)}: {string.Join(", ", bad)}");
         }
+    }
+
+    /// <summary>Round 15: the brand accent keeps WCAG AA (4.5:1) for white text on fills and for accent text on cards.</summary>
+    [Theory]
+    [InlineData("Dark", "#17181F")]
+    [InlineData("Light", "#FFFFFF")]
+    public void Brand_accent_has_readable_contrast(string theme, string card)
+    {
+        var t = Tokens(theme);
+        Assert.True(Contrast("#FFFFFF", t["WlAccentFill"]) >= 4.5, $"{theme}: white on accent fill");
+        Assert.True(Contrast(t["WlAccentTextColor"], card) >= 4.5, $"{theme}: accent text on cards");
+        Assert.True(Contrast(t["WlAccentTextColor"], t["WlBase"]) >= 4.5, $"{theme}: accent text on the page");
     }
 
     [Fact]

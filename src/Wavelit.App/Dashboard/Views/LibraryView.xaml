@@ -16,7 +16,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Bg" CornerRadius="6" Padding="10,7" Margin="0,0,0,2" Background="Transparent">
+                        <Border x:Name="Bg" CornerRadius="8" Padding="12,9" Margin="0,0,0,2" Background="Transparent">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontSize="11" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -31,12 +31,12 @@
                                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource WlAccentSoftBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                             <Trigger Property="Tag" Value="drop">
-                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource WlAccentFillBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource WlOnAccentBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -45,7 +45,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,20,20,0">
+    <Grid Margin="40,32,24,0" MaxWidth="1680">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -55,22 +55,22 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,8,14">
+        <StackPanel Grid.Row="0" Margin="0,0,16,24">
             <TextBlock Text="Library" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Your wallpapers: included shaders, downloads, creations, your own videos, images and web pages. Make folders, favourite what you love, and drag files onto this window to add them."
+            <TextBlock Text="Everything you can put on your desktop: included live wallpapers, your creations, downloads and your own videos and pictures. Drag files onto this window to add them."
                        Style="{StaticResource PageSubtitle}" TextWrapping="Wrap" />
         </StackPanel>
 
         <!-- Add -->
-        <WrapPanel Grid.Row="1" Margin="0,0,8,10">
-            <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Add files" Margin="0,0,8,6" Command="{Binding AddFilesCommand}" />
-            <ui:Button Icon="{ui:SymbolIcon Globe24}" Content="Add web page" Margin="0,0,8,6" Command="{Binding ToggleAddUrlCommand}" />
-            <ui:Button Icon="{ui:SymbolIcon Code24}" Content="Paste a shader" Margin="0,0,8,6" Command="{Binding TogglePasteShaderCommand}" />
-            <ui:Button Icon="{ui:SymbolIcon Sparkle24}" Content="New in Studio" Margin="0,0,8,6" Command="{Binding NewInStudioCommand}"
+        <WrapPanel Grid.Row="1" Margin="0,0,16,12">
+            <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Add files" Margin="{StaticResource WlButtonGap}" Command="{Binding AddFilesCommand}" />
+            <ui:Button Icon="{ui:SymbolIcon Sparkle24}" Content="New in Studio" Margin="{StaticResource WlButtonGap}" Command="{Binding NewInStudioCommand}"
                        ToolTip="Make a live wallpaper or an overlay in the Studio" />
+            <ui:Button Icon="{ui:SymbolIcon Globe24}" Content="Add web page" Margin="{StaticResource WlButtonGap}" Command="{Binding ToggleAddUrlCommand}" />
+            <ui:Button Icon="{ui:SymbolIcon Code24}" Content="Paste a shader" Margin="{StaticResource WlButtonGap}" Command="{Binding TogglePasteShaderCommand}" />
         </WrapPanel>
 
-        <Grid Grid.Row="2" Margin="0,0,8,12" Visibility="{Binding IsAddingUrl, Converter={StaticResource BoolToVisibility}}">
+        <Grid Grid.Row="2" Margin="0,0,16,16" Visibility="{Binding IsAddingUrl, Converter={StaticResource BoolToVisibility}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -82,10 +82,10 @@
                     <KeyBinding Key="Enter" Command="{Binding AddUrlCommand}" />
                 </ui:TextBox.InputBindings>
             </ui:TextBox>
-            <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Primary" Content="Add" Command="{Binding AddUrlCommand}" />
+            <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" Content="Add" Command="{Binding AddUrlCommand}" />
         </Grid>
 
-        <Border Grid.Row="3" Margin="0,0,8,12" Padding="14" CornerRadius="8"
+        <Border Grid.Row="3" Margin="0,0,16,16" Padding="20" CornerRadius="{StaticResource WlRadiusCard}"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                 Visibility="{Binding IsPastingShader, Converter={StaticResource BoolToVisibility}}">
@@ -97,28 +97,28 @@
                 <TextBox Text="{Binding ShaderCode, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"
                          Height="160" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                          FontFamily="Cascadia Mono, Consolas" FontSize="12" AutomationProperties.Name="Shader code" />
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <ui:Button Appearance="Primary" Content="Check, add and set as wallpaper" Icon="{ui:SymbolIcon Play24}" Command="{Binding AddShaderCommand}" />
-                    <ui:Button Margin="8,0,0,0" Content="Cancel" Command="{Binding TogglePasteShaderCommand}" />
+                    <ui:Button Margin="12,0,0,0" Content="Cancel" Command="{Binding TogglePasteShaderCommand}" />
                 </StackPanel>
             </StackPanel>
         </Border>
 
         <!-- Search, sort, show, select -->
         <!-- Wraps onto a second line in narrow windows instead of cutting "Apply to" off. -->
-        <WrapPanel Grid.Row="4" Margin="196,0,8,10">
-            <ui:TextBox Width="220" Margin="0,0,10,6" Icon="{ui:SymbolIcon Search24}" PlaceholderText="Search your library"
+        <WrapPanel Grid.Row="4" Margin="224,0,16,8">
+            <ui:TextBox Width="240" Margin="{StaticResource WlButtonGap}" Icon="{ui:SymbolIcon Search24}" PlaceholderText="Search your library"
                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" AutomationProperties.Name="Search your library"
                         ClearButtonEnabled="True" />
-            <ComboBox MinWidth="150" Margin="0,0,10,6" ItemsSource="{x:Static vm:LibraryViewModel.Sorts}" SelectedItem="{Binding SelectedSort}"
+            <ComboBox MinWidth="160" Margin="{StaticResource WlButtonGap}" ItemsSource="{x:Static vm:LibraryViewModel.Sorts}" SelectedItem="{Binding SelectedSort}"
                       DisplayMemberPath="Label" AutomationProperties.Name="Sort by" ToolTip="Sort by" />
-            <ComboBox MinWidth="130" Margin="0,0,10,6" ItemsSource="{x:Static vm:LibraryViewModel.Filters}" SelectedItem="{Binding Filter}"
+            <ComboBox MinWidth="140" Margin="{StaticResource WlButtonGap}" ItemsSource="{x:Static vm:LibraryViewModel.Filters}" SelectedItem="{Binding Filter}"
                       DisplayMemberPath="Label" AutomationProperties.Name="Show" ToolTip="Show everything, only AI-made, or nothing AI-made" />
-            <ui:Button Margin="0,0,10,6" Icon="{ui:SymbolIcon SelectAllOn24}" Content="Select"
+            <ui:Button Margin="{StaticResource WlButtonGap}" Icon="{ui:SymbolIcon SelectAllOn24}" Content="Select"
                        Command="{Binding ToggleSelectModeCommand}" ToolTip="Pick several wallpapers to favourite, put in a folder or remove at once"
                        Visibility="{Binding SelectMode, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                <TextBlock Text="Apply to" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <TextBlock Text="Apply to" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <ComboBox MinWidth="170" ItemsSource="{Binding Context.Targets}" SelectedItem="{Binding Context.SelectedTarget}"
                           DisplayMemberPath="Label" AutomationProperties.Name="Apply to display" />
             </StackPanel>
@@ -126,14 +126,14 @@
 
         <Grid Grid.Row="5">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="184" />
-                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="24" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <!-- Sections and folders -->
-            <DockPanel Grid.Column="0" Margin="0,0,0,16">
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <DockPanel Grid.Column="0" Margin="0,0,0,24">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                     <ui:Button Icon="{ui:SymbolIcon FolderAdd20}" Content="New folder" HorizontalAlignment="Stretch" Command="{Binding NewFolderCommand}"
                                ToolTip="Make a folder; drag wallpapers onto it, or use “…” on a card" />
                     <ui:HyperlinkButton Margin="0,6,0,0" Padding="4,2" Content="{Binding HiddenLabel}" Command="{Binding ToggleShowHiddenCommand}"
@@ -154,15 +154,15 @@
                 </Grid.RowDefinitions>
 
                 <!-- Selection bar -->
-                <Border Grid.Row="0" Margin="0,0,8,10" Padding="12,8" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                <Border Grid.Row="0" Margin="0,0,16,16" Padding="16,10" CornerRadius="{StaticResource WlRadiusCard}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                         Visibility="{Binding SelectMode, Converter={StaticResource BoolToVisibility}}">
                     <WrapPanel>
                         <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0" MinWidth="80" />
-                        <ui:Button Content="Select all" Margin="0,0,8,0" Appearance="Secondary" Command="{Binding SelectAllCommand}" />
-                        <ui:Button x:Name="SelectionFolderButton" Content="Add to folder" Icon="{ui:SymbolIcon FolderArrowRight20}" Margin="0,0,8,0" Click="OnSelectionToFolder" />
-                        <ui:Button Content="Favourite" Icon="{ui:SymbolIcon Heart20}" Margin="0,0,8,0" Command="{Binding FavouriteSelectedCommand}" />
-                        <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete20}" Margin="0,0,8,0" Command="{Binding RemoveSelectedCommand}" />
+                        <ui:Button Content="Select all" Margin="0,0,12,0" Appearance="Secondary" Command="{Binding SelectAllCommand}" />
+                        <ui:Button x:Name="SelectionFolderButton" Content="Add to folder" Icon="{ui:SymbolIcon FolderArrowRight20}" Margin="0,0,12,0" Click="OnSelectionToFolder" />
+                        <ui:Button Content="Favourite" Icon="{ui:SymbolIcon Heart20}" Margin="0,0,12,0" Command="{Binding FavouriteSelectedCommand}" />
+                        <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete20}" Margin="0,0,12,0" Command="{Binding RemoveSelectedCommand}" />
                         <ui:Button Content="Done" Appearance="Primary" Command="{Binding ToggleSelectModeCommand}" />
                     </WrapPanel>
                 </Border>

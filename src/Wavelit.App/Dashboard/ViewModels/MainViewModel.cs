@@ -35,15 +35,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _wallpapers = wallpapers;
         NavItems =
         [
+            // Round 15: grouped around the core: wallpapers, making things (AI, overlays, widgets), then the PC.
             new("Home", "Home", SymbolRegular.Home24, home),
+            new("Library", "Library", SymbolRegular.ImageMultiple24, library, "Wallpapers"),
             new("Discover", "Discover", SymbolRegular.CompassNorthwest24, discover),
             new("Community", "Community", SymbolRegular.PeopleCommunity24, community),
-            new("Studio", "Studio", SymbolRegular.Sparkle24, studio, "Make it yours"),
+            new("Studio", "Studio", SymbolRegular.Sparkle24, studio, "Make"),
             new("Overlays", "Overlays", SymbolRegular.Layer24, overlays),
             new("Desktop", "Widgets", SymbolRegular.Apps24, desktop),
-            new("Library", "Library", SymbolRegular.ImageMultiple24, library),
-            new("Displays", "Displays", SymbolRegular.Desktop24, displays),
-            new("Settings", "Settings", SymbolRegular.Settings24, settings, "App"),
+            new("Displays", "Displays", SymbolRegular.Desktop24, displays, "This PC"),
+            new("Settings", "Settings", SymbolRegular.Settings24, settings),
             new("About", "About", SymbolRegular.Info24, about),
         ];
         _selectedNav = NavItems[0];

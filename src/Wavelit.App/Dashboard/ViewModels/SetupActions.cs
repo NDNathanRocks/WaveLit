@@ -103,7 +103,7 @@ public sealed partial class SetupActions(DashboardContext context, SetupSharing 
             BusyText = $"Setting up “{contents.Setup.Name}”…";
             await sharing.ApplyAsync(contents, null, CancellationToken.None);
             RememberForUndo(before, contents.Setup.Name);
-            context.Notify("Setup applied", $"“{contents.Setup.Name}” is on your desktop. Make it yours on the Overlays and Desktop pages.", NoticeLevel.Success);
+            context.Notify("Setup applied", $"“{contents.Setup.Name}” is on your desktop. Make it yours on the Overlays and Widgets pages.", NoticeLevel.Success);
         }
         catch (Exception ex) when (ex is SetupException or LibrarySourceException or HttpRequestException or IOException or TaskCanceledException or InvalidOperationException)
         {

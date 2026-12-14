@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Serilog;
@@ -47,7 +48,8 @@ public sealed class ThemeService : IDisposable
         {
             string name = theme == ApplicationTheme.Light ? "Light" : "Dark";
             var tokens = new ResourceDictionary { Source = new Uri($"pack://application:,,,/Dashboard/Themes/{name}.xaml", UriKind.Absolute) };
-            ApplicationThemeManager.Apply(theme, WindowBackdropType.Mica, updateAccent: true);
+            ApplicationThemeManager.Apply(theme, WindowBackdropType.Mica, updateAccent: false);
+            ApplyBrandAccent(tokens);
             var dictionaries = Application.Current.Resources.MergedDictionaries;
             int index = -1;
             for (int i = 0; i < dictionaries.Count; i++)
@@ -62,6 +64,39 @@ public sealed class ThemeService : IDisposable
         {
             Log.Warning(ex, "Theme: couldn't apply {Theme}", theme);
         }
+    }
+
+    /// <summary>
+    /// The brand violet replaces the Windows accent in WPF-UI's resources (round 15). WPF-UI fills accent controls with
+    /// the "secondary" accent in dark mode and the "primary" one in light mode, and picks black text for bright fills,
+    /// so both fills get our colour and the text on them is set to white afterwards.
+    /// </summary>
+    private static void ApplyBrandAccent(ResourceDictionary tokens)
+    {
+        Color C(string key) => tokens[key] is Color c ? c : throw new InvalidOperationException($"Theme token {key} is missing");
+        Color accent = C("WlAccent"), fill = C("WlAccentFill"), hover = C("WlAccentFillHover"), pressed = C("WlAccentFillPressed");
+        ApplicationAccentColorManager.Apply(accent, fill, fill, pressed);
+        var r = Application.Current.Resources;
+        var onAccent = Colors.White;
+        r["TextOnAccentFillColorPrimary"] = onAccent;
+        r["TextOnAccentFillColorSecondary"] = Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF);
+        r["TextOnAccentFillColorSelectedText"] = onAccent;
+        r["TextOnAccentFillColorPrimaryBrush"] = Frozen(onAccent);
+        r["TextOnAccentFillColorSecondaryBrush"] = Frozen(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF));
+        r["AccentFillColorSecondaryBrush"] = Frozen(hover);
+        r["AccentFillColorTertiaryBrush"] = Frozen(pressed);
+        var text = C("WlAccentTextColor");
+        r["AccentTextFillColorPrimaryBrush"] = Frozen(text);
+        r["AccentTextFillColorSecondaryBrush"] = Frozen(text);
+        r["AccentTextFillColorTertiaryBrush"] = Frozen(text);
+        r["SystemFillColorAttentionBrush"] = Frozen(text);
+    }
+
+    private static SolidColorBrush Frozen(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
     }
 
     private void OnSettingsChanged(object? sender, AppSettings s)

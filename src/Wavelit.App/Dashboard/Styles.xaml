@@ -3,7 +3,8 @@
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                     xmlns:local="clr-namespace:Wavelit.App.Dashboard"
                     xmlns:vm="clr-namespace:Wavelit.App.Dashboard.ViewModels"
-                    xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel">
+                    xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <local:BoolToVisibilityConverter x:Key="BoolToVisibility" />
     <local:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibility" />
@@ -13,6 +14,33 @@
     <!-- Design tokens (colours, WPF-UI brush overrides) live in Themes/Dark.xaml and Themes/Light.xaml. -->
 
     <FontFamily x:Key="WlDisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+
+    <!-- Spacing (round 15): one 4-px scale for every gap. Pages use WlPagePadding; groups of buttons keep at least
+         WlSpace3 (12) between them; sections are WlSpace6/7 (32/48) apart. -->
+    <sys:Double x:Key="WlSpace1">4</sys:Double>
+    <sys:Double x:Key="WlSpace2">8</sys:Double>
+    <sys:Double x:Key="WlSpace3">12</sys:Double>
+    <sys:Double x:Key="WlSpace4">16</sys:Double>
+    <sys:Double x:Key="WlSpace5">24</sys:Double>
+    <sys:Double x:Key="WlSpace6">32</sys:Double>
+    <sys:Double x:Key="WlSpace7">48</sys:Double>
+    <sys:Double x:Key="WlSpace8">64</sys:Double>
+    <Thickness x:Key="WlPagePadding">40,32,40,64</Thickness>
+    <!-- After a button or chip in a row: 12 to the right, 12 below when the row wraps. -->
+    <Thickness x:Key="WlButtonGap">0,0,12,12</Thickness>
+    <CornerRadius x:Key="WlRadiusControl">8</CornerRadius>
+    <CornerRadius x:Key="WlRadiusCard">12</CornerRadius>
+    <CornerRadius x:Key="WlRadiusHero">16</CornerRadius>
+    <!-- Content never gets wider than this; wider windows centre it. -->
+    <sys:Double x:Key="WlPageMaxWidth">1440</sys:Double>
+    <sys:Double x:Key="WlTextMaxWidth">720</sys:Double>
+
+    <!-- Buttons: 36 px tall, 8 px corners, comfortable padding (WPF-UI's default is 32 px and tight). -->
+    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="CornerRadius" Value="{StaticResource WlRadiusControl}" />
+    </Style>
 
     <!-- Keyboard focus (Tab) only; a mouse click doesn't draw it. -->
     <Style x:Key="WlFocusVisual">
@@ -34,12 +62,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <StackPanel>
-                        <TextBlock x:Name="Group" Text="{Binding Group}" Margin="14,18,0,6" FontSize="11" FontWeight="SemiBold"
+                        <TextBlock x:Name="Group" Text="{Binding Group}" Margin="14,22,0,8" FontSize="11" FontWeight="SemiBold" Typography.Capitals="AllSmallCaps"
                                    Foreground="{DynamicResource WlMutedBrush}" Visibility="Collapsed" />
-                        <Border x:Name="Row" Height="38" CornerRadius="8" Margin="0,1" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                        <Border x:Name="Row" Height="40" CornerRadius="8" Margin="0,2" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
                             <Grid>
-                                <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" Margin="1,0,0,0"
-                                        Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0" />
+                                <Border x:Name="Bar" Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left" Margin="1,0,0,0"
+                                        Background="{DynamicResource WlBrandGradientBrush}" Opacity="0" />
                                 <StackPanel Orientation="Horizontal" Margin="14,0,8,0" VerticalAlignment="Center">
                                     <ui:SymbolIcon x:Name="Icon" Symbol="{Binding Icon}" FontSize="18" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <TextBlock x:Name="Label" Text="{Binding Label}" Margin="12,0,0,0" FontSize="14" VerticalAlignment="Center"
@@ -58,11 +86,11 @@
                             <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource WlSelectedFillBrush}" />
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource WlAccentSoftBrush}" />
                             <Setter TargetName="Bar" Property="Opacity" Value="1" />
                             <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                             <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
-                            <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource WlAccentTextBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -122,15 +150,15 @@
         <Setter Property="Background" Value="{DynamicResource WlRaisedBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource WlStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Padding" Value="18" />
+        <Setter Property="CornerRadius" Value="{StaticResource WlRadiusCard}" />
+        <Setter Property="Padding" Value="24" />
     </Style>
 
     <!-- Small uppercase label above a group of things ("TRY A SETUP"). -->
     <Style x:Key="Eyebrow" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="11.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource WlMutedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource WlAccentTextBrush}" />
         <Setter Property="Margin" Value="0,0,0,10" />
     </Style>
 
@@ -142,30 +170,33 @@
         <Setter Property="Margin" Value="0,0,6,0" />
     </Style>
 
+    <!-- Type ramp (round 15): page 32 / hero 26 / section 20 / body 14 / caption 13. -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource WlDisplayFont}" />
-        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontSize" Value="32" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
     <Style x:Key="PageSubtitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="MaxWidth" Value="{StaticResource WlTextMaxWidth}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
     </Style>
 
     <Style x:Key="SectionHeader" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource WlDisplayFont}" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,28,0,10" />
+        <Setter Property="Margin" Value="0,40,0,4" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
     <Style x:Key="Caption" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
     </Style>
@@ -176,10 +207,14 @@
         <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0" />
+        <!-- Cards stretch to fill the row (min = the panel's ItemSize) but never past these. -->
+        <Setter Property="MaxWidth" Value="460" />
+        <Setter Property="MaxHeight" Value="262" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <ContentPresenter Margin="8" TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <ContentPresenter Margin="0,0,16,16" TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -200,7 +235,7 @@
         <Setter Property="ItemsPanel">
             <Setter.Value>
                 <ItemsPanelTemplate>
-                    <vwp:VirtualizingWrapPanel ItemSize="296,230" SpacingMode="StartAndEndOnly" StretchItems="False" />
+                    <vwp:VirtualizingWrapPanel ItemSize="300,262" SpacingMode="None" StretchItems="True" />
                 </ItemsPanelTemplate>
             </Setter.Value>
         </Setter>
@@ -223,7 +258,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Pill" Margin="0,0,8,0" Padding="14,5" CornerRadius="14" BorderThickness="1"
+                    <Border x:Name="Pill" Margin="0,0,10,10" Padding="16,7" CornerRadius="16" BorderThickness="1"
                             Background="{DynamicResource ControlFillColorDefaultBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                         <TextBlock x:Name="Text" Text="{Binding Label}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -233,9 +268,9 @@
                             <Setter TargetName="Pill" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                            <Setter TargetName="Text" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            <Setter TargetName="Pill" Property="Background" Value="{DynamicResource WlAccentFillBrush}" />
+                            <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
+                            <Setter TargetName="Text" Property="Foreground" Value="{DynamicResource WlOnAccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -265,106 +300,110 @@
         </Setter>
     </Style>
 
+    <!-- Wallpaper card v2 (round 15): the picture leads (rounded at any width, so the grid can stretch cards to fill
+         the row), the title and one line below, the actions on hover or keyboard focus. -->
     <DataTemplate x:Key="WallpaperCard" DataType="{x:Type vm:CardViewModel}">
-        <Border x:Name="Root" Width="280" Height="214" CornerRadius="12"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+        <Border x:Name="Root" CornerRadius="{StaticResource WlRadiusCard}"
+                Background="{DynamicResource WlRaisedBrush}"
+                BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1"
                 ToolTip="{Binding Attribution}">
             <Grid>
-                <Grid.Clip>
-                    <RectangleGeometry Rect="0,0,278,212" RadiusX="11" RadiusY="11" />
-                </Grid.Clip>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="156" />
+                    <RowDefinition Height="180" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Rectangle>
-                    <Rectangle.Fill>
+                <Border CornerRadius="11,11,0,0">
+                    <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                             <GradientStop Offset="0" Color="{Binding PlaceholderStart}" />
                             <GradientStop Offset="1" Color="{Binding PlaceholderEnd}" />
                         </LinearGradientBrush>
-                    </Rectangle.Fill>
-                </Rectangle>
-                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border.Background>
+                </Border>
+                <Border CornerRadius="11,11,0,0">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border.Background>
+                </Border>
 
-                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="7,3"
-                        CornerRadius="4" Background="#B3000000">
-                    <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold" Foreground="White" />
+                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="8,3"
+                        CornerRadius="6" Background="#B3000000">
+                    <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="White" />
                 </Border>
 
                 <!-- Favourite (Library) -->
-                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" Padding="5,4" CornerRadius="4" Background="#B3000000"
+                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" Padding="6,5" CornerRadius="6" Background="#B3000000"
                         Visibility="{Binding IsFavourite, Converter={StaticResource BoolToVisibility}}" ToolTip="Favourite">
                     <ui:SymbolIcon Symbol="Heart16" Filled="True" FontSize="12" Foreground="#FF7A9C" />
                 </Border>
-                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Padding="7,3" CornerRadius="4"
-                        Background="{DynamicResource AccentFillColorDefaultBrush}"
+                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Padding="8,3" CornerRadius="6"
+                        Background="{DynamicResource WlAccentFillBrush}"
                         Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Checkmark12" FontSize="11" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                        <TextBlock Margin="4,0,0,0" Text="IN USE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                        <ui:SymbolIcon Symbol="Checkmark12" FontSize="11" Foreground="{DynamicResource WlOnAccentBrush}" />
+                        <TextBlock Margin="4,0,0,0" Text="IN USE" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource WlOnAccentBrush}" />
                     </StackPanel>
                 </Border>
 
-                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" Padding="7,3"
-                        CornerRadius="4" Background="#B3000000"
+                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" Padding="8,3"
+                        CornerRadius="6" Background="#B3000000"
                         Visibility="{Binding FitLabel, Converter={StaticResource NotEmptyToVisibility}}"
                         ToolTip="How well this fills your screens">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Desktop16" FontSize="11" Foreground="White" />
-                        <TextBlock Margin="4,0,0,0" Text="{Binding FitLabel}" FontSize="10" FontWeight="SemiBold" Foreground="White" />
+                        <TextBlock Margin="4,0,0,0" Text="{Binding FitLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="White" />
                     </StackPanel>
                 </Border>
 
-                <Grid x:Name="Overlay" Background="#A6000000" Opacity="0">
+                <Border x:Name="Overlay" CornerRadius="11,11,0,0" Background="#B0000000" Opacity="0">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <ui:Button Appearance="Primary" Content="Set as wallpaper" Icon="{ui:SymbolIcon Desktop24}"
                                    Command="{Binding SetCommand}" HorizontalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
-                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Open24}" ToolTip="Open source page"
-                                       Command="{Binding OpenPageCommand}" Foreground="White"
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Open24}" ToolTip="Open source page" Padding="8" Margin="2,0"
+                                       Command="{Binding OpenPageCommand}" Foreground="White" AutomationProperties.Name="Open source page"
                                        Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
-                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Flag24}" ToolTip="Report this AI creation"
-                                       Command="{Binding ReportCommand}" Foreground="White"
+                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Flag24}" ToolTip="Report this AI creation" Padding="8" Margin="2,0"
+                                       Command="{Binding ReportCommand}" Foreground="White" AutomationProperties.Name="Report this AI creation"
                                        Visibility="{Binding CanReport, Converter={StaticResource BoolToVisibility}}" />
-                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete24}" ToolTip="Remove from library"
+                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete24}" ToolTip="Remove from library" Padding="8" Margin="2,0"
                                        Command="{Binding RemoveCommand}" Foreground="White" AutomationProperties.Name="Remove from library"
                                        Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}" />
-                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon MoreHorizontal24}" ToolTip="More: rename, favourite, folders, picture, Studio…"
+                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon MoreHorizontal24}" ToolTip="More: rename, favourite, folders, picture, Studio…" Padding="8" Margin="2,0"
                                        Command="{Binding MoreCommand}" CommandParameter="{Binding RelativeSource={RelativeSource Self}}" Foreground="White"
                                        AutomationProperties.Name="{Binding Title, StringFormat=More for {0}}"
                                        Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </StackPanel>
-                </Grid>
+                </Border>
 
                 <!-- Selecting several (Library): a tick box over the whole picture -->
-                <Grid Visibility="{Binding SelectMode, Converter={StaticResource BoolToVisibility}}" Background="Transparent" Cursor="Hand">
+                <Grid Grid.RowSpan="2" Visibility="{Binding SelectMode, Converter={StaticResource BoolToVisibility}}" Background="Transparent" Cursor="Hand">
                     <Grid.InputBindings>
                         <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleSelectedCommand}" />
                     </Grid.InputBindings>
-                    <Border x:Name="SelectWash" Background="#40000000" />
-                    <CheckBox HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,8,0,0" IsChecked="{Binding IsSelected}"
+                    <Border x:Name="SelectWash" CornerRadius="11" Background="#40000000" />
+                    <CheckBox HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,10,0,0" IsChecked="{Binding IsSelected}"
                               AutomationProperties.Name="{Binding Title, StringFormat=Select {0}}" />
                 </Grid>
                 <ProgressBar VerticalAlignment="Bottom" Height="4" Margin="0" Minimum="0" Maximum="100"
                              Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
 
-                <StackPanel Grid.Row="1" Margin="12,8,12,0">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"
+                <StackPanel Grid.Row="1" Margin="16,12,16,14" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <TextBlock Text="{Binding Subtitle}" Margin="0,2,0,0" FontSize="12" TextTrimming="CharacterEllipsis"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{Binding Subtitle}" Margin="0,3,0,0" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource WlMutedBrush}" />
                 </StackPanel>
             </Grid>
         </Border>
         <DataTemplate.Triggers>
             <Trigger SourceName="Root" Property="IsMouseOver" Value="True">
                 <Setter TargetName="Overlay" Property="Opacity" Value="1" />
-                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
+                <Setter TargetName="Root" Property="Background" Value="{DynamicResource WlRaisedHoverBrush}" />
             </Trigger>
             <Trigger SourceName="Root" Property="IsKeyboardFocusWithin" Value="True">
                 <Setter TargetName="Overlay" Property="Opacity" Value="1" />
@@ -373,18 +412,18 @@
                 <Setter TargetName="Overlay" Property="Opacity" Value="1" />
                 <Setter TargetName="Overlay" Property="IsEnabled" Value="False" />
             </DataTrigger>
-                    <DataTrigger Binding="{Binding SelectMode}" Value="True">
+            <DataTrigger Binding="{Binding SelectMode}" Value="True">
                 <Setter TargetName="Overlay" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                 <Setter TargetName="Root" Property="BorderThickness" Value="2" />
-                <Setter TargetName="SelectWash" Property="Background" Value="#14FFFFFF" />
+                <Setter TargetName="SelectWash" Property="Background" Value="{DynamicResource WlAccentSoftBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsHidden}" Value="True">
                 <Setter TargetName="Root" Property="Opacity" Value="0.55" />
             </DataTrigger>
-</DataTemplate.Triggers>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- Local AI pack card: shared by the Create page, Settings and first-run setup. -->
@@ -434,7 +473,7 @@
     </DataTemplate>
     <!-- A setup card (Home and Community): a big preview, the name, who made it, and one action. -->
     <DataTemplate x:Key="SetupCardTemplate" DataType="{x:Type vm:SetupCard}">
-        <Border x:Name="Root" Width="300" Margin="0,0,16,16" CornerRadius="12" Background="{DynamicResource WlRaisedBrush}"
+        <Border x:Name="Root" Width="300" Margin="0,0,16,16" CornerRadius="{StaticResource WlRadiusCard}" Background="{DynamicResource WlRaisedBrush}"
                 BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1" ClipToBounds="False">
             <StackPanel>
                 <Grid Height="169">
@@ -446,7 +485,7 @@
                     <ui:ProgressRing IsIndeterminate="True" Width="28" Height="28"
                                      Visibility="{Binding IsApplying, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
-                <Grid Margin="14,12,12,14">
+                <Grid Margin="16,14,14,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -455,7 +494,7 @@
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Byline}" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource WlMutedBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <ui:Button Grid.Column="1" Appearance="Primary" Content="Use" Padding="16,6" Command="{Binding UseCommand}"
+                    <ui:Button Grid.Column="1" Appearance="Primary" Content="Use" Padding="18,6" Command="{Binding UseCommand}"
                                AutomationProperties.Name="{Binding Name, StringFormat='Use the {0} setup'}" />
                 </Grid>
             </StackPanel>

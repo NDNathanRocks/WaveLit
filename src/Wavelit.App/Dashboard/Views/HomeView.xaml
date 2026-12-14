@@ -16,7 +16,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="B" CornerRadius="12" Background="{DynamicResource WlRaisedBrush}" BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1.5">
+                        <Border x:Name="B" CornerRadius="{StaticResource WlRadiusCard}" Background="{DynamicResource WlRaisedBrush}" BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1.5">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -25,7 +25,7 @@
                                 <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource WlStrokeStrongBrush}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="True">
-                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource WlAccentFillBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -36,14 +36,14 @@
         <!-- A next-step tile: icon, title, one line of status, the whole tile is the button. -->
         <Style x:Key="StepTile" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="Margin" Value="0,0,16,0" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource WlFocusVisual}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="B" Padding="16,14" CornerRadius="12" Background="{DynamicResource WlRaisedBrush}"
+                        <Border x:Name="B" Padding="20,18" CornerRadius="{StaticResource WlRadiusCard}" Background="{DynamicResource WlRaisedBrush}"
                                 BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
@@ -60,69 +60,73 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="32,24,24,80" MaxWidth="1100" HorizontalAlignment="Left">
+        <StackPanel Margin="{StaticResource WlPagePadding}" MaxWidth="{StaticResource WlPageMaxWidth}">
             <TextBlock Text="{Binding Greeting}" Style="{StaticResource PageTitle}" />
             <TextBlock Text="Here's your desktop. Change anything in a click." Style="{StaticResource PageSubtitle}" />
 
-            <!-- Now on your desktop -->
-            <Border Margin="0,22,0,0" CornerRadius="16" Background="{DynamicResource WlRaisedBrush}" BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1">
+            <!-- Now on your desktop: the live wallpaper leads, on a soft wash of the brand colours -->
+            <Border Margin="0,28,0,0" CornerRadius="{StaticResource WlRadiusHero}" Background="{DynamicResource WlRaisedBrush}"
+                    BorderBrush="{DynamicResource WlStrokeBrush}" BorderThickness="1">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="400" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid Height="225">
-                        <Grid.Clip>
-                            <RectangleGeometry Rect="0,0,400,225" RadiusX="15" RadiusY="15" />
-                        </Grid.Clip>
-                        <Rectangle Fill="{DynamicResource WlPlaceholderBrush}" />
-                        <Image Source="{Binding CurrentThumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Border CornerRadius="15" Background="{DynamicResource WlHeroWashBrush}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="11*" MinWidth="360" />
+                            <ColumnDefinition Width="9*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Margin="12" CornerRadius="10" MinHeight="250" Background="{DynamicResource WlPlaceholderBrush}">
+                            <Border CornerRadius="10">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{Binding CurrentThumbnail}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Border.Background>
+                            </Border>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="20,28,32,24" VerticalAlignment="Center">
+                            <TextBlock Text="NOW ON YOUR DESKTOP" Style="{StaticResource Eyebrow}" />
+                            <TextBlock Text="{Binding CurrentTitle}" FontFamily="{StaticResource WlDisplayFont}" FontSize="26" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="72" />
+                            <TextBlock Text="{Binding CurrentDetail}" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,24,0,0">
+                                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon CompassNorthwest24}" Content="Change wallpaper" Margin="{StaticResource WlButtonGap}"
+                                           Command="{Binding GoCommand}" CommandParameter="Discover" />
+                                <ui:Button Icon="{ui:SymbolIcon Share24}" Content="Share setup" Margin="{StaticResource WlButtonGap}"
+                                           Command="{Binding Setups.ExportCommand}" />
+                                <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Content="Open a setup" Margin="{StaticResource WlButtonGap}"
+                                           Command="{Binding Setups.ImportCommand}" />
+                                <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon ArrowUndo24}" Content="{Binding Setups.UndoLabel}" Margin="{StaticResource WlButtonGap}"
+                                           Command="{Binding Setups.UndoCommand}"
+                                           Visibility="{Binding Setups.CanUndo, Converter={StaticResource BoolToVisibility}}" />
+                            </WrapPanel>
+                        </StackPanel>
                     </Grid>
-                    <StackPanel Grid.Column="1" Margin="28,24,24,22" VerticalAlignment="Center">
-                        <TextBlock Text="NOW ON YOUR DESKTOP" Style="{StaticResource Eyebrow}" />
-                        <TextBlock Text="{Binding CurrentTitle}" FontFamily="{StaticResource WlDisplayFont}" FontSize="24" FontWeight="SemiBold"
-                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="64" />
-                        <TextBlock Text="{Binding CurrentDetail}" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                        <WrapPanel Margin="0,20,0,0">
-                            <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon CompassNorthwest24}" Content="Change wallpaper" Margin="0,0,8,8"
-                                       Command="{Binding GoCommand}" CommandParameter="Discover" />
-                            <ui:Button Icon="{ui:SymbolIcon Share24}" Content="Share setup" Margin="0,0,8,8"
-                                       Command="{Binding Setups.ExportCommand}" />
-                            <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Content="Open a setup" Margin="0,0,8,8"
-                                       Command="{Binding Setups.ImportCommand}" />
-                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon ArrowUndo24}" Content="{Binding Setups.UndoLabel}" Margin="0,0,8,8"
-                                       Command="{Binding Setups.UndoCommand}"
-                                       Visibility="{Binding Setups.CanUndo, Converter={StaticResource BoolToVisibility}}" />
-                        </WrapPanel>
-                    </StackPanel>
                 </Grid>
             </Border>
 
             <!-- Your presets (round 13): saved looks, one click to switch -->
-            <TextBlock Text="Your presets" Style="{StaticResource SectionHeader}" Margin="0,32,0,2" />
-            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12" TextWrapping="Wrap"
+            <TextBlock Text="Your presets" Style="{StaticResource SectionHeader}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,16" TextWrapping="Wrap" MaxWidth="{StaticResource WlTextMaxWidth}" HorizontalAlignment="Left"
                        Text="Save your wallpaper, overlays and widgets as a preset, then switch between them by mood. They're in the tray menu too." />
             <ItemsControl ItemsSource="{Binding Presets.Tiles}" Focusable="False" AutomationProperties.Name="Your presets">
                 <ItemsControl.Resources>
                     <DataTemplate DataType="{x:Type vm:PresetCard}">
-                        <Grid Width="208" Margin="0,0,12,12">
+                        <Grid Width="224" Margin="0,0,16,16">
                             <Button Style="{StaticResource PresetTile}" Tag="{Binding IsCurrent}" AutomationProperties.Name="{Binding Name}"
                                     ToolTip="Switch to this look"
                                     Command="{Binding DataContext.Presets.ApplyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                                 <StackPanel>
-                                    <Grid Height="117">
+                                    <Grid Height="126">
                                         <Grid.Clip>
-                                            <RectangleGeometry Rect="0,0,205,117" RadiusX="10" RadiusY="10" />
+                                            <RectangleGeometry Rect="0,0,221,126" RadiusX="10" RadiusY="10" />
                                         </Grid.Clip>
                                         <Rectangle Fill="{DynamicResource WlPlaceholderBrush}" />
                                         <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                                         <Border Margin="8" Padding="8,3" CornerRadius="9" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                                Background="{DynamicResource WlAccentFillBrush}"
                                                 Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="On now" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                            <TextBlock Text="On now" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource WlOnAccentBrush}" />
                                         </Border>
                                     </Grid>
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="12,9,40,11" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="14,12,44,14" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>
                             <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon MoreHorizontal20}" Padding="6,4" Margin="0,0,6,5"
@@ -149,15 +153,15 @@
                         </Grid>
                     </DataTemplate>
                     <DataTemplate DataType="{x:Type vm:SavePresetTile}">
-                        <Button Style="{StaticResource PresetTile}" Width="208" Height="161" Margin="0,0,12,12" VerticalAlignment="Top" AutomationProperties.Name="Save current look"
+                        <Button Style="{StaticResource PresetTile}" Width="224" Height="174" Margin="0,0,16,16" VerticalAlignment="Top" AutomationProperties.Name="Save current look"
                                 Command="{Binding DataContext.Presets.SaveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" ToolTip="{Binding DataContext.Presets.SaveHint, RelativeSource={RelativeSource AncestorType=UserControl}}">
                             <StackPanel Margin="16,0" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <Border Width="40" Height="40" CornerRadius="20" HorizontalAlignment="Center" Background="{DynamicResource AccentFillColorDefaultBrush}">
-                                    <ui:SymbolIcon Symbol="Add24" FontSize="18" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border Width="44" Height="44" CornerRadius="22" HorizontalAlignment="Center" Background="{DynamicResource WlBrandGradientBrush}">
+                                    <ui:SymbolIcon Symbol="Add24" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <StackPanel Margin="0,10,0,0" HorizontalAlignment="Center">
                                     <TextBlock Text="Save current look" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="{Binding DataContext.Presets.SaveSubtitle, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource WlMutedBrush}" />
+                                    <TextBlock Text="{Binding DataContext.Presets.SaveSubtitle, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Center" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
                                 </StackPanel>
                             </StackPanel>
                         </Button>
@@ -169,44 +173,44 @@
             </ItemsControl>
 
             <!-- Make it yours -->
-            <TextBlock Text="Make it yours" Style="{StaticResource SectionHeader}" Margin="0,32,0,12" />
-            <UniformGrid Columns="4" Margin="0,0,-12,0">
+            <TextBlock Text="Make it yours" Style="{StaticResource SectionHeader}" Margin="0,24,0,16" />
+            <UniformGrid Columns="4" Margin="0,0,-16,0">
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Overlays" AutomationProperties.Name="Overlays">
                     <StackPanel>
-                        <ui:SymbolIcon Symbol="Layer24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Overlays" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="{Binding OverlaySummary}" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
+                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}"><ui:SymbolIcon Symbol="Layer24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" /></Border>
+                        <TextBlock Text="Overlays" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" />
+                        <TextBlock Text="{Binding OverlaySummary}" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Desktop" AutomationProperties.Name="Widgets">
                     <StackPanel>
-                        <ui:SymbolIcon Symbol="Apps24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Widgets" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="{Binding WidgetSummary}" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
+                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}"><ui:SymbolIcon Symbol="Apps24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" /></Border>
+                        <TextBlock Text="Widgets" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" />
+                        <TextBlock Text="{Binding WidgetSummary}" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Studio" AutomationProperties.Name="Studio">
                     <StackPanel>
-                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Create your own" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="Describe it, Wavelit makes it" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
+                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}"><ui:SymbolIcon Symbol="Sparkle24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" /></Border>
+                        <TextBlock Text="Create your own" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" />
+                        <TextBlock Text="Describe it, Wavelit makes it" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource StepTile}" Command="{Binding GoCommand}" CommandParameter="Displays" AutomationProperties.Name="Displays">
                     <StackPanel>
-                        <ui:SymbolIcon Symbol="Desktop24" FontSize="22" HorizontalAlignment="Left" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                        <TextBlock Text="Displays" FontWeight="SemiBold" FontSize="15" Margin="0,10,0,2" />
-                        <TextBlock Text="One across all, or one each" FontSize="12" Foreground="{DynamicResource WlMutedBrush}" />
+                        <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Background="{DynamicResource WlAccentSoftBrush}"><ui:SymbolIcon Symbol="Desktop24" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource WlAccentTextBrush}" /></Border>
+                        <TextBlock Text="Displays" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,3" />
+                        <TextBlock Text="One across all, or one each" FontSize="12.5" Foreground="{DynamicResource WlMutedBrush}" />
                     </StackPanel>
                 </Button>
             </UniformGrid>
 
             <!-- Try a setup -->
-            <DockPanel Margin="0,20,0,12">
+            <DockPanel Margin="0,40,0,16">
                 <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Content="See all" Icon="{ui:SymbolIcon ArrowRight24}"
                            Command="{Binding GoCommand}" CommandParameter="Community" />
                 <StackPanel>
-                    <TextBlock Text="Try a setup" Style="{StaticResource SectionHeader}" Margin="0" />
+                    <TextBlock Text="Try a setup" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
                     <TextBlock Text="A wallpaper, overlays and widgets that go together. One click, and you can undo it." Style="{StaticResource Caption}" />
                 </StackPanel>
             </DockPanel>
